@@ -1,41 +1,60 @@
 /**
  * Motores de geração de imagem — todos gratuitos:
- *  - pollinations: serviço público gratuito, sem chave (nuvem de terceiros).
+ *  - horde: AI Horde (aihorde.net), rede comunitária e gratuita de GPUs
+ *    voluntárias, sem cadastro (chave anônima). Fila assíncrona.
  *  - webgpu: SD-Turbo rodando no próprio aparelho (experimental).
  *  - a1111: servidor Stable Diffusion WebUI/Forge do próprio usuário (ex.: Termux).
  */
 import { createWorkerClient } from '../lib/worker-rpc.js';
-import { rgbaToBlob } from '../lib/image.js';
+import { rgbaToBlob, dimsForRatio } from '../lib/image.js';
 import { validateEndpoint, joinUrl } from '../lib/url.js';
 
-export const IMAGE_ENGINES = ['pollinations', 'webgpu', 'a1111'];
+export const IMAGE_ENGINES = ['horde', 'webgpu', 'a1111'];
 
-export const POLLINATIONS_MODELS = [
-  { id: 'flux', label: 'FLUX (qualidade)' },
-  { id: 'turbo', label: 'Turbo (rápido)' },
+/** Normaliza motores salvos em versões antigas (ex.: "pollinations"). */
+export function normalizeImageEngine(engine) {
+  return IMAGE_ENGINES.includes(engine) ? engine : 'horde';
+}
+
+export const HORDE_API = 'https://aihorde.net/api/v2';
+export const HORDE_ANON_KEY = '0000000000';
+export const HORDE_CLIENT_AGENT = 'faisca:1.1.0:unknown';
+
+export const HORDE_MODELS = [
+  { id: '', label: 'Automático (mais rápido)' },
+  { id: 'AlbedoBase XL (SDXL)', label: 'AlbedoBase XL (SDXL)' },
+  { id: 'Deliberate', label: 'Deliberate' },
+  { id: 'Dreamshaper', label: 'Dreamshaper' },
+  { id: 'stable_diffusion', label: 'Stable Diffusion 1.5' },
 ];
 
 const MAX_PROMPT = 1800;
 
-/** Monta a URL de geração do Pollinations (testável). */
-export function buildPollinationsUrl({ base, prompt, width, height, seed, model, enhance = false }) {
-  const params = new URLSearchParams({
-    width: String(width),
-    height: String(height),
-    seed: String(seed),
-    model: model || 'flux',
-    nologo: 'true',
-    private: 'true',
-    safe: 'true',
-  });
-  if (enhance) params.set('enhance', 'true');
-  const cleanPrompt = String(prompt).replace(/\s+/g, ' ').trim().slice(0, MAX_PROMPT);
-  return `${joinUrl(base, 'prompt')}/${encodeURIComponent(cleanPrompt)}?${params}`;
-}
-
-function timeoutSignal(signal, ms) {
-  const t = AbortSignal.timeout(ms);
-  return signal && AbortSignal.any ? AbortSignal.any([signal, t]) : (signal || t);
+/** Corpo do pedido assíncrono de imagem da AI Horde (testável). */
+export function buildHordeImagePayload({ prompt, negative, width, height, seed, model, steps = 20, cfg = 7 }) {
+  const clean = String(prompt).replace(/\s+/g, ' ').trim().slice(0, MAX_PROMPT);
+  const neg = String(negative || '').replace(/#/g, ' ').replace(/\s+/g, ' ').trim();
+  const payload = {
+    prompt: neg ? `${clean} ### ${neg}` : clean,
+    params: {
+      sampler_name: 'k_euler_a',
+      cfg_scale: Math.round(Number(cfg) * 100) / 100,
+      seed: String(seed),
+      width,
+      height,
+      steps,
+      n: 1,
+      karras: true,
+    },
+    nsfw: false,
+    censor_nsfw: true,
+    trusted_workers: false,
+    slow_workers: true,
+    shared: false,
+    r2: false,
+  };
+  if (model) payload.models = [model];
+  return payload;
 }
 
 const sleep = (ms, signal) => new Promise((res, rej) => {
@@ -43,35 +62,93 @@ const sleep = (ms, signal) => new Promise((res, rej) => {
   signal?.addEventListener('abort', () => { clearTimeout(id); rej(new DOMException('Cancelado', 'AbortError')); }, { once: true });
 });
 
-async function generatePollinations(opts, settings) {
-  const check = validateEndpoint(settings.pollinationsImageUrl);
-  if (!check.ok) throw new Error('Endereço do Pollinations inválido nos Ajustes.');
-  const url = buildPollinationsUrl({ ...opts, base: check.url });
-  const headers = {};
-  if (settings.pollinationsToken) headers.Authorization = `Bearer ${settings.pollinationsToken}`;
-  let lastErr;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    opts.onProgress?.({ stage: 'running', attempt });
+function hordeHeaders(settings) {
+  return {
+    'Content-Type': 'application/json',
+    apikey: (settings.hordeKey || '').trim() || HORDE_ANON_KEY,
+    'Client-Agent': HORDE_CLIENT_AGENT,
+  };
+}
+
+async function hordeError(res) {
+  let body = {};
+  try { body = await res.json(); } catch { /* sem corpo */ }
+  const rc = body.rc || '';
+  const msg = body.message || `HTTP ${res.status}`;
+  if (res.status === 429) return Object.assign(new Error('Muitos pedidos ao mesmo tempo. Aguarde alguns segundos.'), { rc });
+  if (rc === 'KudosUpfront') return Object.assign(new Error('Pedido grande demais para uso anônimo.'), { rc });
+  return Object.assign(new Error(`AI Horde: ${msg}`), { rc });
+}
+
+/** Converte o campo img (base64 webp ou URL) em Blob. */
+async function hordeImgToBlob(img, signal) {
+  if (/^https?:\/\//.test(img)) {
+    const res = await fetch(img, { signal, referrerPolicy: 'no-referrer' });
+    if (!res.ok) throw new Error(`Falha ao baixar a imagem (HTTP ${res.status}).`);
+    return res.blob();
+  }
+  const b64 = img.replace(/^data:image\/\w+;base64,/, '');
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const type = bytes[0] === 0x89 ? 'image/png' : bytes[0] === 0xff ? 'image/jpeg' : 'image/webp';
+  return new Blob([bytes], { type });
+}
+
+async function submitHorde(payload, settings, signal) {
+  let res;
+  try {
+    res = await fetch(`${HORDE_API}/generate/async`, { method: 'POST', headers: hordeHeaders(settings), body: JSON.stringify(payload), signal });
+  } catch (err) {
+    if (err.name === 'AbortError') throw err;
+    throw new Error('Sem conexão com a AI Horde. Verifique a internet.');
+  }
+  if (!res.ok) throw await hordeError(res);
+  const json = await res.json();
+  if (!json.id) throw new Error('A AI Horde não aceitou o pedido.');
+  return json.id;
+}
+
+async function generateHorde(opts, settings) {
+  const keyed = !!(settings.hordeKey || '').trim();
+  const sizes = [dimsForRatio(opts.ratio || '1:1', keyed ? 1024 : 768), dimsForRatio(opts.ratio || '1:1', 512)];
+  let id;
+  let size;
+  for (const candidate of sizes) {
+    size = candidate;
     try {
-      const res = await fetch(url, { headers, signal: timeoutSignal(opts.signal, 150_000), referrerPolicy: 'no-referrer' });
-      if (res.status === 429 || res.status >= 500) {
-        lastErr = new Error(res.status === 429 ? 'Muitas solicitações — o serviço gratuito pediu uma pausa.' : `Serviço indisponível (HTTP ${res.status}).`);
-        await sleep(3000 * (attempt + 1), opts.signal);
-        continue;
-      }
-      if (!res.ok) throw new Error(`O serviço recusou o pedido (HTTP ${res.status}).`);
-      const type = res.headers.get('content-type') || '';
-      if (!type.startsWith('image/')) throw new Error('A resposta não é uma imagem. Tente outro prompt.');
-      return { blob: await res.blob(), width: opts.width, height: opts.height };
+      id = await submitHorde(buildHordeImagePayload({ ...opts, ...candidate }), settings, opts.signal);
+      break;
     } catch (err) {
-      if (err.name === 'AbortError') throw err;
-      if (err.name === 'TimeoutError') { lastErr = new Error('Tempo esgotado. O serviço gratuito pode estar lotado.'); continue; }
-      lastErr = err;
-      if (!/HTTP 5|indisponível|Failed to fetch|NetworkError/i.test(String(err.message))) throw err;
-      await sleep(2000 * (attempt + 1), opts.signal);
+      if (err.rc !== 'KudosUpfront' || candidate === sizes.at(-1)) throw err;
     }
   }
-  throw lastErr || new Error('Falha ao gerar a imagem.');
+  const cancel = () => fetch(`${HORDE_API}/generate/status/${id}`, { method: 'DELETE', headers: { 'Client-Agent': HORDE_CLIENT_AGENT } }).catch(() => {});
+  opts.signal?.addEventListener('abort', cancel, { once: true });
+
+  const started = Date.now();
+  try {
+    for (;;) {
+      await sleep(2500, opts.signal);
+      const res = await fetch(`${HORDE_API}/generate/check/${id}`, { headers: { 'Client-Agent': HORDE_CLIENT_AGENT }, signal: opts.signal });
+      if (res.status === 404) throw new Error('O pedido expirou na fila da AI Horde. Tente de novo.');
+      if (!res.ok) continue;
+      const st = await res.json();
+      if (st.faulted) throw new Error('Um servidor voluntário falhou ao gerar. Tente de novo.');
+      if (st.is_possible === false) throw new Error('Nenhum servidor disponível para este modelo agora. Escolha "Automático".');
+      if (st.done) break;
+      opts.onProgress?.({ stage: 'queue', position: st.queue_position, wait: st.wait_time, processing: st.processing > 0 });
+      if (Date.now() - started > 10 * 60_000) throw new Error('A fila está muito longa agora. Tente mais tarde.');
+    }
+    const res = await fetch(`${HORDE_API}/generate/status/${id}`, { headers: { 'Client-Agent': HORDE_CLIENT_AGENT }, signal: opts.signal });
+    if (!res.ok) throw await hordeError(res);
+    const gen = (await res.json()).generations?.[0];
+    if (!gen?.img) throw new Error('A AI Horde não devolveu imagem.');
+    if (gen.censored) throw new Error('A imagem foi bloqueada pelo filtro de segurança. Tente outro prompt.');
+    return { blob: await hordeImgToBlob(gen.img, opts.signal), width: size.width, height: size.height, model: gen.model, seed: gen.seed };
+  } finally {
+    opts.signal?.removeEventListener('abort', cancel);
+  }
 }
 
 const sdClient = createWorkerClient(() => new Worker(new URL('../workers/sd-turbo.worker.js', import.meta.url), { type: 'module' }));
@@ -138,12 +215,12 @@ async function generateA1111(opts, settings) {
 /**
  * Gera uma imagem.
  * @param {string} engine
- * @param {{prompt:string, negative?:string, width:number, height:number, seed:number, model?:string, enhance?:boolean, steps?:number, cfg?:number, signal?:AbortSignal, onProgress?:Function}} opts
+ * @param {{prompt:string, negative?:string, width:number, height:number, ratio?:string, seed:number, model?:string, steps?:number, cfg?:number, signal?:AbortSignal, onProgress?:Function}} opts
  * @param {object} settings
  */
 export async function generateImage(engine, opts, settings) {
   if (!String(opts.prompt || '').trim()) throw new Error('Escreva um prompt.');
   if (engine === 'webgpu') return generateWebGPU(opts);
   if (engine === 'a1111') return generateA1111(opts, settings);
-  return generatePollinations(opts, settings);
+  return generateHorde(opts, settings);
 }

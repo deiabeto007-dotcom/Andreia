@@ -134,12 +134,10 @@ export function createPage() {
       row(t('settings.autoSave'), t('settings.autoSaveDesc'), toggle('', s.autoSave, (v) => set({ autoSave: v }))),
       h('p', { class: 'subtle' }, t('settings.privacyText'))),
 
-    section('cloud', t('settings.pollinations'),
-      h('p', { class: 'subtle' }, t('settings.pollinationsText')),
-      textSetting('pollinationsImageUrl', t('settings.pollImageUrl'), { validate: true }),
-      textSetting('pollinationsTextUrl', t('settings.pollTextUrl'), { validate: true }),
-      textSetting('pollinationsTextModel', t('settings.pollTextModel')),
-      textSetting('pollinationsToken', t('settings.pollToken'), { type: 'password', hint: t('settings.pollTokenHint') })),
+    section('cloud', t('settings.horde'),
+      h('p', { class: 'subtle' }, t('settings.hordeText')),
+      textSetting('hordeKey', t('settings.hordeKey'), { type: 'password', hint: t('settings.hordeKeyHint') }),
+      h('a', { href: 'https://aihorde.net/register', target: '_blank', rel: 'noopener noreferrer' }, t('settings.hordeRegister'))),
 
     section('server', t('settings.server'),
       h('p', { class: 'subtle' }, t('settings.serverText')),

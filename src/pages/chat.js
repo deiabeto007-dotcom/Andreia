@@ -8,7 +8,7 @@ import { toast } from '../ui/toast.js';
 import { openModal, confirmDialog } from '../ui/modal.js';
 import { renderMarkdown } from '../lib/markdown.js';
 import { trimHistory, chatTitle } from '../lib/chat-utils.js';
-import { chat, stripThinking, WEBLLM_MODELS, SYSTEM_PRESETS, isWebLLMCached, webllmLoadedModel } from '../providers/text.js';
+import { chat, stripThinking, WEBLLM_MODELS, SYSTEM_PRESETS, isWebLLMCached, webllmLoadedModel, listHordeTextModels, normalizeChatEngine } from '../providers/text.js';
 
 const SUGGESTIONS = ['chat.s1', 'chat.s2', 'chat.s3', 'chat.s4'];
 
@@ -133,7 +133,7 @@ export function createPage() {
     setSending(true);
     let pending = false;
     try {
-      await chat(settings.chatEngine, {
+      await chat(normalizeChatEngine(settings.chatEngine), {
         messages: history,
         temperature: settings.temperature,
         signal: controller.signal,
@@ -142,9 +142,14 @@ export function createPage() {
             loadCard.hidden = false;
             loadText.textContent = `${t('chat.loadingModel')} ${Math.round(p.progress)}%`;
             loadBar.set(p.progress);
+          } else if (p.stage === 'queue') {
+            loadCard.hidden = false;
+            loadText.textContent = p.model ? t('chat.hordeQueueModel', { model: p.model }) : t('chat.hordeQueue');
+            loadBar.set(null);
           } else if (p.stage === 'ready' || p.stage === 'running') loadCard.hidden = true;
         },
         onToken: (piece) => {
+          loadCard.hidden = true;
           msg.content += piece;
           if (!pending) {
             pending = true;
@@ -155,7 +160,7 @@ export function createPage() {
     } catch (err) {
       if (err.name !== 'AbortError') {
         msg.content += `${msg.content ? '\n\n' : ''}⚠️ ${err.message || err}`;
-        if (err.code === 'NO_WEBGPU') toast(t('chat.noWebgpu'), { type: 'error', action: { label: t('chat.useCloud'), onClick: () => { set({ chatEngine: 'pollinations' }); refreshHead(); } } });
+        if (err.code === 'NO_WEBGPU') toast(t('chat.noWebgpu'), { type: 'error', action: { label: t('chat.useCloud'), onClick: () => { set({ chatEngine: 'horde' }); refreshHead(); } } });
       }
     } finally {
       loadCard.hidden = true;
@@ -230,8 +235,13 @@ export function createPage() {
         }));
         parts.push(field(t('chat.model'), select(opts, cur.webllmModel, (v) => set({ webllmModel: v })), t('chat.webllmHelp')));
         if (webllmLoadedModel()) parts.push(h('p', { class: 'subtle' }, `${t('chat.loaded')}: ${webllmLoadedModel()}`));
-      } else if (cur.chatEngine === 'pollinations') {
-        parts.push(h('p', { class: 'subtle' }, t('chat.pollinationsHelp')));
+      } else if (cur.chatEngine === 'horde') {
+        parts.push(h('p', { class: 'subtle' }, t('chat.hordeHelp')));
+        const sel = select([{ value: '', label: t('chat.hordeAuto') }], cur.hordeTextModel, (v) => set({ hordeTextModel: v }));
+        parts.push(field(t('chat.model'), sel));
+        listHordeTextModels(cur).then((list) => {
+          for (const id of list) sel.append(h('option', { value: id, selected: id === cur.hordeTextModel }, id));
+        }).catch(() => sel.append(h('option', { disabled: true }, t('chat.hordeOffline'))));
       } else {
         parts.push(h('p', { class: 'subtle' }, `${cur.openaiUrl} · ${cur.openaiModel}`), h('a', { href: '#/ajustes', onclick: () => modal.close() }, t('chat.configureServer')));
       }
@@ -244,7 +254,7 @@ export function createPage() {
     };
     const engineSeg = segmented([
       { value: 'webllm', label: t('engine.deviceShort') },
-      { value: 'pollinations', label: t('engine.cloudShort') },
+      { value: 'horde', label: t('engine.cloudShort') },
       { value: 'openai', label: t('engine.serverShort') },
     ], s.chatEngine, (v) => { set({ chatEngine: v }); renderBox(); });
     await renderBox();

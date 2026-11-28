@@ -1,6 +1,6 @@
 /**
  * Leitor de Server-Sent Events para APIs compatíveis com OpenAI
- * (Ollama, llama.cpp server, LM Studio, Pollinations).
+ * (Ollama, llama.cpp server, LM Studio, AI Horde).
  */
 
 /**

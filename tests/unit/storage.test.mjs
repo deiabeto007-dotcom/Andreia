@@ -45,7 +45,7 @@ test('backup exporta e importa mídias e conversas', async () => {
 
 test('configurações: padrões, tipos e persistência', () => {
   settings.reset();
-  assert.equal(settings.get('imageEngine'), 'pollinations');
+  assert.equal(settings.get('imageEngine'), 'horde');
   settings.set({ theme: 'dark', temperature: 0.3, desconhecida: 1, autoSave: 'sim' });
   assert.equal(settings.get('theme'), 'dark');
   assert.equal(settings.get('temperature'), 0.3);

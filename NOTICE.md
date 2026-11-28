@@ -45,8 +45,9 @@ usuário e segue a licença do seu autor.
 
 ## Serviços externos opcionais
 
-- **Pollinations** (`image.pollinations.ai`, `text.pollinations.ai`): serviço público e gratuito,
-  sem cadastro, usado apenas quando o usuário escolhe o motor "Nuvem grátis". Sujeito aos termos e
-  limites do próprio serviço.
+- **AI Horde** (`aihorde.net`, `oai.aihorde.net`): rede comunitária, gratuita e de código aberto
+  (AGPL-3.0) de GPUs voluntárias, usada apenas quando o usuário escolhe o motor "Nuvem grátis".
+  Acesso anônimo por padrão; a chave gratuita é opcional. Sujeita às regras e filas do próprio serviço.
+  (O Pollinations, usado na primeira versão, deixou de oferecer acesso gratuito sem chave e foi removido.)
 - **jsDelivr** (`cdn.jsdelivr.net`): entrega os arquivos WebAssembly do ONNX Runtime.
 - **Hugging Face** (`huggingface.co`): hospedagem dos pesos dos modelos.

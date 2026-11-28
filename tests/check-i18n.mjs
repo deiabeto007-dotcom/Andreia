@@ -29,7 +29,7 @@ for (const k of used) if (!(k in pt)) errors.push(`chave usada mas não definida
 const dynamic = [
   ...['brightness', 'contrast', 'saturate', 'hue', 'sepia', 'grayscale'].map((k) => `editor.${k}`),
   ...['original', 'vivid', 'bw', 'sepia', 'cool', 'warm', 'dream'].map((k) => `editor.preset.${k}`),
-  ...['pollinations', 'webgpu', 'a1111'].map((k) => `image.engineHelp.${k}`),
+  ...['horde', 'webgpu', 'a1111'].map((k) => `image.engineHelp.${k}`),
   ...['text', 'unet', 'vae'].map((k) => `image.step.${k}`),
   ...['assistant', 'writer', 'prompt', 'translator', 'teacher', 'coder'].map((k) => `preset.${k}`),
   ...['invalid', 'credentials', 'insecure', 'protocol'].map((k) => `settings.urlError.${k}`),

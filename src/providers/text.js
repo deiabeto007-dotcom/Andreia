@@ -1,7 +1,7 @@
 /**
  * Motores de texto (chat):
  *  - webllm: LLM rodando no aparelho via WebGPU (privado, offline após o download).
- *  - pollinations: serviço gratuito sem chave (nuvem de terceiros).
+ *  - horde: AI Horde (oai.aihorde.net), rede comunitária gratuita, sem cadastro.
  *  - openai: qualquer servidor compatível com a API OpenAI — Ollama, llama.cpp,
  *    LM Studio, vLLM… (ex.: Ollama no Termux: http://127.0.0.1:11434/v1).
  */
@@ -130,11 +130,46 @@ async function postChat(url, body, { headers = {}, signal, onToken }) {
   return readChatStream(res, onToken);
 }
 
-async function chatPollinations({ messages, signal, onToken }, settings) {
-  const check = validateEndpoint(settings.pollinationsTextUrl);
-  if (!check.ok) throw new Error('Endereço de texto do Pollinations inválido nos Ajustes.');
-  const headers = settings.pollinationsToken ? { Authorization: `Bearer ${settings.pollinationsToken}` } : {};
-  return postChat(check.url, { model: settings.pollinationsTextModel || 'openai', messages, stream: true, private: true }, { headers, signal, onToken });
+export const HORDE_OAI = 'https://oai.aihorde.net/v1';
+export const CHAT_ENGINES = ['webllm', 'horde', 'openai'];
+
+/** Normaliza motores salvos em versões antigas (ex.: "pollinations"). */
+export function normalizeChatEngine(engine) {
+  return CHAT_ENGINES.includes(engine) ? engine : 'horde';
+}
+
+let hordeModelsCache = { at: 0, list: [] };
+
+/** Lista modelos de texto disponíveis agora na AI Horde (com cache de 5 min). */
+export async function listHordeTextModels(settings, { force = false } = {}) {
+  if (!force && hordeModelsCache.list.length && Date.now() - hordeModelsCache.at < 5 * 60_000) return hordeModelsCache.list;
+  const headers = settings?.hordeKey ? { Authorization: `Bearer ${settings.hordeKey}` } : {};
+  const res = await fetch(`${HORDE_OAI}/models`, { headers, signal: AbortSignal.timeout(15000) });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const json = await res.json();
+  const list = (json.data || []).map((m) => m.id).filter(Boolean);
+  hordeModelsCache = { at: Date.now(), list };
+  return list;
+}
+
+async function chatHorde({ messages, temperature, signal, onToken, onProgress }, settings) {
+  const key = (settings.hordeKey || '').trim();
+  let model = settings.hordeTextModel;
+  if (!model) {
+    onProgress?.({ stage: 'queue' });
+    const list = await listHordeTextModels(settings).catch(() => []);
+    if (!list.length) throw new Error('Nenhum modelo de texto online na AI Horde agora. Tente em alguns minutos ou use o modelo no aparelho.');
+    [model] = list;
+  }
+  onProgress?.({ stage: 'queue', model });
+  const headers = key ? { Authorization: `Bearer ${key}` } : {};
+  return postChat(`${HORDE_OAI}/chat/completions`, {
+    model,
+    messages,
+    temperature: Math.min(2, temperature ?? 0.7),
+    max_tokens: 512,
+    stream: true,
+  }, { headers, signal, onToken });
 }
 
 async function chatOpenAI({ messages, temperature, signal, onToken }, settings) {
@@ -157,13 +192,13 @@ export async function listOpenAIModels(settings) {
 
 /**
  * Envia uma conversa e recebe a resposta em streaming.
- * @param {'webllm'|'pollinations'|'openai'} engineId
+ * @param {'webllm'|'horde'|'openai'} engineId
  * @param {{messages:{role:string,content:string}[], temperature?:number, signal?:AbortSignal, onToken?:Function, onProgress?:Function}} opts
  */
 export async function chat(engineId, opts, settings) {
   if (engineId === 'webllm') return chatWebLLM(opts, settings);
   if (engineId === 'openai') return chatOpenAI(opts, settings);
-  return chatPollinations(opts, settings);
+  return chatHorde(opts, settings);
 }
 
 /** Pergunta única, sem streaming visível (ex.: melhorar prompt). */

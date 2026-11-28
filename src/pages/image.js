@@ -7,14 +7,14 @@ import { copyText } from '../core/files.js';
 import { getGpuInfo } from '../core/device.js';
 import { toast } from '../ui/toast.js';
 import { downloadItem, shareItem } from '../ui/viewer.js';
-import { generateImage, POLLINATIONS_MODELS } from '../providers/image.js';
+import { generateImage, HORDE_MODELS, normalizeImageEngine } from '../providers/image.js';
 import { complete, webllmLoadedModel } from '../providers/text.js';
 import { ASPECT_RATIOS, dimsForRatio, ratioToCss, makeThumbnail, randomSeed } from '../lib/image.js';
 import { QUICK_PROMPTS, STYLES, applyStyle, randomPrompt, enhanceOffline, PROMPT_ENGINEER_SYSTEM, cleanLlmPrompt } from '../lib/prompts.js';
 import { CAMERAS, LENSES, FOCALS, APERTURES, DEFAULT_CINEMA, buildCinemaPrompt } from '../lib/cinema.js';
 
 const ENGINE_INFO = {
-  pollinations: { icon: 'cloud', badge: 'common.free' },
+  horde: { icon: 'cloud', badge: 'common.free' },
   webgpu: { icon: 'cpu', badge: 'common.experimental' },
   a1111: { icon: 'server', badge: 'common.local' },
 };
@@ -33,13 +33,12 @@ export function createPage() {
     mode: 'standard',
     style: 'none',
     cinema: { ...DEFAULT_CINEMA },
-    engine: s.imageEngine,
+    engine: normalizeImageEngine(s.imageEngine),
     ratio: s.imageRatio,
     model: s.imageModel,
     count: 1,
     seed: randomSeed(),
     lockSeed: false,
-    enhance: false,
     negative: '',
     steps: 20,
     cfg: 7,
@@ -104,7 +103,7 @@ export function createPage() {
   const engineHelp = h('p', { class: 'subtle' });
   const engineOptions = h('div', { class: 'stack' });
   const engineSwitch = segmented([
-    { value: 'pollinations', label: t('engine.cloudShort') },
+    { value: 'horde', label: t('engine.cloudShort') },
     { value: 'webgpu', label: t('engine.deviceShort') },
     { value: 'a1111', label: t('engine.serverShort') },
   ], state.engine, (v) => { state.engine = v; set({ imageEngine: v }); renderEngine(); }, { label: t('image.engine') });
@@ -134,18 +133,17 @@ export function createPage() {
     } else {
       parts.push(h('div', { class: 'field' }, h('span', { class: 'label' }, t('image.ratio')), ratioChips));
     }
-    if (e === 'pollinations') {
-      parts.push(field(t('image.model'), select(POLLINATIONS_MODELS.map((m) => ({ value: m.id, label: m.label })), state.model, (v) => { state.model = v; set({ imageModel: v }); })));
+    if (e === 'horde') {
+      parts.push(field(t('image.model'), select(HORDE_MODELS.map((m) => ({ value: m.id, label: m.id ? m.label : t('image.modelAuto') })), state.model, (v) => { state.model = v; set({ imageModel: v }); }), t('image.hordeHint')));
     }
     parts.push(h('div', { class: 'grid-2' },
       h('div', { class: 'field' }, h('span', { class: 'label' }, t('image.count')), countSeg),
       h('div', { class: 'field' }, h('span', { class: 'label' }, 'Seed'), seedRow)));
     parts.push(toggle(t('image.lockSeed'), state.lockSeed, (v) => { state.lockSeed = v; }));
-    if (e === 'pollinations') parts.push(toggle(t('image.autoEnhance'), state.enhance, (v) => { state.enhance = v; }));
-    if (e === 'a1111') {
+    if (e === 'horde' || e === 'a1111') {
       const neg = h('textarea', { class: 'textarea', rows: 2, value: state.negative, oninput: (ev) => { state.negative = ev.target.value; } });
       neg.style.minHeight = '70px';
-      const steps = h('input', { type: 'range', min: 4, max: 50, value: String(state.steps) });
+      const steps = h('input', { type: 'range', min: 4, max: e === 'horde' ? 40 : 50, value: String(Math.min(state.steps, e === 'horde' ? 40 : 50)) });
       const cfg = h('input', { type: 'range', min: 1, max: 15, step: 0.5, value: String(state.cfg) });
       const stepsLbl = h('span', null, String(state.steps));
       const cfgLbl = h('span', null, String(state.cfg));
@@ -154,7 +152,7 @@ export function createPage() {
       parts.push(field(t('image.negative'), neg));
       parts.push(h('div', { class: 'field' }, h('span', { class: 'label' }, t('image.steps'), stepsLbl), steps));
       parts.push(h('div', { class: 'field' }, h('span', { class: 'label' }, 'CFG', cfgLbl), cfg));
-      parts.push(h('p', { class: 'subtle' }, t('image.a1111Help'), ' ', h('a', { href: '#/ajustes' }, t('nav.settings'))));
+      if (e === 'a1111') parts.push(h('p', { class: 'subtle' }, t('image.a1111Help'), ' ', h('a', { href: '#/ajustes' }, t('nav.settings'))));
     }
     render(engineOptions, parts);
   }
@@ -202,7 +200,11 @@ export function createPage() {
   function progressText(p) {
     if (p.stage === 'download') return `${t('common.downloadingModel')} ${Math.round(p.progress || 0)}%`;
     if (p.stage === 'compile') return t('common.preparingModel');
-    if (p.stage === 'running' && p.attempt) return `${t('image.retrying')} (${p.attempt + 1}/3)`;
+    if (p.stage === 'queue') {
+      if (p.processing) return t('image.queueProcessing');
+      if (p.position) return t('image.queue', { pos: p.position, s: Math.max(1, Math.round(p.wait || 0)) });
+      return t('image.queueWaiting');
+    }
     if (p.stage === 'running' && p.step) return t(`image.step.${p.step}`);
     return t('image.generating');
   }
@@ -247,12 +249,14 @@ export function createPage() {
       card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       try {
         const out = await generateImage(engine, {
-          prompt, width, height, seed,
-          model: engine === 'pollinations' ? state.model : engine === 'webgpu' ? 'sd-turbo' : 'local',
-          enhance: state.enhance, negative: state.negative, steps: state.steps, cfg: state.cfg, signal,
+          prompt, width, height, seed, ratio: state.ratio,
+          model: engine === 'horde' ? state.model : engine === 'webgpu' ? 'sd-turbo' : 'local',
+          negative: state.negative, steps: state.steps, cfg: state.cfg, signal,
           onProgress: (p) => { status.textContent = progressText(p); bar.set(p.progress ?? null); },
         }, settings);
-        const meta = { engine: t(`engine.${engine === 'pollinations' ? 'cloud' : engine === 'webgpu' ? 'device' : 'server'}`), model: engine === 'pollinations' ? state.model : engine === 'webgpu' ? 'SD-Turbo' : 'Stable Diffusion', width: out.width, height: out.height, seed, mode: state.mode };
+        const engineName = engine === 'horde' ? 'AI Horde' : t(`engine.${engine === 'webgpu' ? 'device' : 'server'}`);
+        const modelName = engine === 'horde' ? (out.model || state.model || 'auto') : engine === 'webgpu' ? 'SD-Turbo' : 'Stable Diffusion';
+        const meta = { engine: engineName, model: modelName, width: out.width, height: out.height, seed: out.seed ?? seed, mode: state.mode };
         const item = { kind: 'image', blob: out.blob, prompt, title: raw.slice(0, 60) || prompt.slice(0, 60), meta, source: 'image-studio' };
         if (settings.autoSave) {
           item.thumb = await makeThumbnail(out.blob).catch(() => null);
