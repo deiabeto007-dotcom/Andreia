@@ -9,17 +9,15 @@ export const DEFAULTS = Object.freeze({
   locale: 'pt',
   autoSave: true, // salvar gerações na galeria
   // Imagem
-  imageEngine: 'pollinations', // pollinations | webgpu | a1111
-  imageModel: 'flux',
+  imageEngine: 'horde', // horde | webgpu | a1111
+  imageModel: '',
   imageRatio: '1:1',
-  pollinationsImageUrl: 'https://image.pollinations.ai',
-  pollinationsToken: '',
+  hordeKey: '', // chave gratuita opcional da AI Horde (melhor prioridade na fila)
+  hordeTextModel: '', // vazio = escolher automaticamente
   a1111Url: 'http://127.0.0.1:7860',
   // Texto
-  chatEngine: 'webllm', // webllm | pollinations | openai
+  chatEngine: 'webllm', // webllm | horde | openai
   webllmModel: 'Qwen2.5-1.5B-Instruct-q4f16_1-MLC',
-  pollinationsTextUrl: 'https://text.pollinations.ai/openai',
-  pollinationsTextModel: 'openai',
   openaiUrl: 'http://127.0.0.1:11434/v1',
   openaiModel: 'llama3.2:3b',
   openaiKey: '',
@@ -38,10 +36,19 @@ const listeners = new Set();
 function load() {
   try {
     const raw = JSON.parse(globalThis.localStorage?.getItem(KEY) || '{}');
-    return { ...DEFAULTS, ...sanitize(raw) };
+    return migrate({ ...DEFAULTS, ...sanitize(raw) });
   } catch {
     return { ...DEFAULTS };
   }
+}
+
+/** Ajusta valores salvos por versões antigas (o Pollinations deixou de ser gratuito). */
+export function migrate(st) {
+  const out = { ...st };
+  if (!['horde', 'webgpu', 'a1111'].includes(out.imageEngine)) out.imageEngine = 'horde';
+  if (!['webllm', 'horde', 'openai'].includes(out.chatEngine)) out.chatEngine = 'horde';
+  if (['flux', 'turbo'].includes(out.imageModel)) out.imageModel = '';
+  return out;
 }
 
 /** Aceita apenas chaves conhecidas e com o mesmo tipo do padrão. */

@@ -58,17 +58,43 @@ const consoleErrors = [];
 page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
 page.on('pageerror', (e) => consoleErrors.push(String(e)));
 
-let pollinationsImageHits = 0;
-await context.route('https://image.pollinations.ai/**', async (route) => {
-  pollinationsImageHits++;
-  const url = new URL(route.request().url());
-  assert.equal(url.searchParams.get('nologo'), 'true');
-  assert.equal(url.searchParams.get('private'), 'true');
-  await route.fulfill({ status: 200, contentType: 'image/png', body: makePng(64, 64, [255, 120, 40]) });
+let hordeSubmits = [];
+const checks = new Map();
+await context.route('https://aihorde.net/api/v2/**', async (route) => {
+  const req = route.request();
+  const url = new URL(req.url());
+  assert.match(req.headers()['client-agent'] || '', /^faisca:/);
+  if (req.method() === 'POST' && url.pathname.endsWith('/generate/async')) {
+    const body = JSON.parse(req.postData() || '{}');
+    assert.equal(req.headers().apikey, '0000000000');
+    assert.equal(typeof body.params.seed, 'string');
+    assert.equal(body.nsfw, false);
+    hordeSubmits.push(body);
+    await route.fulfill({ status: 202, contentType: 'application/json', body: JSON.stringify({ id: `req${hordeSubmits.length}`, kudos: 10 }) });
+    return;
+  }
+  const id = url.pathname.split('/').pop();
+  if (url.pathname.includes('/generate/check/')) {
+    const n = (checks.get(id) || 0) + 1;
+    checks.set(id, n);
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(n === 1 ? { done: false, faulted: false, is_possible: true, queue_position: 3, wait_time: 4, processing: 0 } : { done: true, faulted: false, is_possible: true }) });
+    return;
+  }
+  if (url.pathname.includes('/generate/status/')) {
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ done: true, generations: [{ img: makePng(64, 64, [255, 120, 40]).toString('base64'), seed: '42', model: 'Deliberate', censored: false }] }) });
+    return;
+  }
+  await route.fulfill({ status: 404, body: '{}' });
 });
-await context.route('https://text.pollinations.ai/**', async (route) => {
+await context.route('https://oai.aihorde.net/v1/**', async (route) => {
+  const url = route.request().url();
+  if (url.endsWith('/models')) {
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [{ id: 'koboldcpp/Test-8B' }] }) });
+    return;
+  }
   const body = JSON.parse(route.request().postData() || '{}');
   assert.ok(Array.isArray(body.messages));
+  assert.equal(body.model, 'koboldcpp/Test-8B');
   const pieces = ['Olá! ', 'Aqui vai **negrito**', ' e uma lista:\n\n- item 1\n- item 2\n\n', '<img src=x onerror="window.__xss=1">'];
   const sse = pieces.map((p) => `data: ${JSON.stringify({ choices: [{ delta: { content: p } }] })}\n\n`).join('') + 'data: [DONE]\n\n';
   await route.fulfill({ status: 200, contentType: 'text/event-stream', body: sse });
@@ -82,6 +108,7 @@ await step('Início carrega sem erros', async () => {
   await page.goto(base);
   await page.waitForSelector('.hero h1');
   assert.match(await page.textContent('.hero h1'), /faísca/i);
+  await page.evaluate(() => { window.__semRecarregar = 1; });
   assert.equal(await page.locator('.bottom-nav .nav-item').count(), 5);
   await shot('01-inicio');
 });
@@ -102,8 +129,9 @@ await step('Estúdio de imagem gera, salva e mostra ações', async () => {
   await page.fill('.image-studio textarea', 'um farol numa falésia durante uma tempestade');
   await shot('02-imagem');
   await page.click('.sticky-action .btn');
-  await page.waitForSelector('.result-card .result-media img', { timeout: 15000 });
-  assert.equal(pollinationsImageHits, 1);
+  await page.waitForSelector('.result-card .result-media img', { timeout: 20000 });
+  assert.equal(hordeSubmits.length, 1);
+  assert.equal(await page.evaluate(() => window.__semRecarregar), 1, 'a página não pode recarregar sozinha ao instalar o service worker');
   assert.ok(await page.locator('.result-actions .btn').count() >= 4);
   await page.waitForTimeout(300);
   await shot('03-resultado');
@@ -115,9 +143,8 @@ await step('Modo Cinema monta o prompt cinematográfico', async () => {
   assert.ok(await page.locator('.pick-card').count() > 10);
   await page.click('.pick-card:has-text("Filme 16 mm")');
   await page.click('.sticky-action .btn');
-  await page.waitForFunction(() => document.querySelectorAll('.result-card .result-media img').length >= 2, null, { timeout: 15000 });
-  const lastUrl = await page.evaluate(() => performance.getEntriesByType('resource').map((r) => r.name).filter((n) => n.includes('pollinations')).pop() || '');
-  assert.match(decodeURIComponent(lastUrl), /16mm film camera/);
+  await page.waitForFunction(() => document.querySelectorAll('.result-card .result-media img').length >= 2, null, { timeout: 20000 });
+  assert.match(hordeSubmits.at(-1).prompt, /16mm film camera/);
   await shot('04-cinema');
 });
 
@@ -134,10 +161,10 @@ await step('Galeria lista as criações e abre o visualizador', async () => {
   await page.waitForFunction(() => document.querySelectorAll('.view:not([hidden]) .media-card').length === 1);
 });
 
-await step('Chat (nuvem grátis) faz streaming e bloqueia XSS', async () => {
+await step('Chat (AI Horde) faz streaming e bloqueia XSS', async () => {
   await page.evaluate(() => {
     const s = JSON.parse(localStorage.getItem('faisca.settings') || '{}');
-    localStorage.setItem('faisca.settings', JSON.stringify({ ...s, chatEngine: 'pollinations' }));
+    localStorage.setItem('faisca.settings', JSON.stringify({ ...s, chatEngine: 'horde' }));
   });
   await page.goto(`${base}#/chat`);
   await page.reload();

@@ -35,10 +35,13 @@ export function setupPwa() {
   window.addEventListener('load', async () => {
     try {
       const reg = await navigator.serviceWorker.register('./sw.js', { scope: './' });
+      // Só recarrega quando o usuário pede a atualização — a primeira instalação
+      // do service worker (clients.claim) não deve recarregar a página.
+      let userRequestedUpdate = false;
       const offerUpdate = (worker) => {
         toast(t('pwa.update'), {
           duration: 0,
-          action: { label: t('pwa.reload'), onClick: () => worker.postMessage('SKIP_WAITING') },
+          action: { label: t('pwa.reload'), onClick: () => { userRequestedUpdate = true; worker.postMessage('SKIP_WAITING'); } },
         });
       };
       if (reg.waiting && navigator.serviceWorker.controller) offerUpdate(reg.waiting);
@@ -50,7 +53,7 @@ export function setupPwa() {
       });
       let reloaded = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (reloaded) return;
+        if (reloaded || !userRequestedUpdate) return;
         reloaded = true;
         location.reload();
       });

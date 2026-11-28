@@ -29,9 +29,9 @@ abre em tela cheia, funciona offline e aparece no menu **Compartilhar** do Andro
 
 | Área | O que faz | Onde roda | Custo |
 |---|---|---|---|
-| **Estúdio de Imagem** | Texto → imagem, 7 proporções, até 4 por vez, seed fixa, 12 estilos, atalhos, "Surpresa", melhorador de prompt (com IA ou offline) | Nuvem grátis (Pollinations), **no aparelho** (SD-Turbo via WebGPU, experimental) ou seu servidor Automatic1111/Forge | Grátis |
+| **Estúdio de Imagem** | Texto → imagem, 7 proporções, até 4 por vez, seed fixa, 12 estilos, atalhos, "Surpresa", melhorador de prompt (com IA ou offline) | Nuvem grátis (**AI Horde**, rede comunitária de voluntários), **no aparelho** (SD-Turbo via WebGPU, experimental) ou seu servidor Automatic1111/Forge | Grátis |
 | **Modo Cinema** | Câmera, lente, distância focal e abertura viram um prompt cinematográfico (herdado do projeto original) | Qualquer motor acima | Grátis |
-| **Chat** | Conversas com streaming, histórico salvo, 6 personalidades, Markdown seguro, "usar como prompt de imagem", salvar resposta na galeria | **No aparelho** (WebLLM: Qwen, Llama, Gemma, Phi), nuvem grátis ou Ollama/llama.cpp/LM Studio (inclusive no **Termux**) | Grátis |
+| **Chat** | Conversas com streaming, histórico salvo, 6 personalidades, Markdown seguro, "usar como prompt de imagem", salvar resposta na galeria | **No aparelho** (WebLLM: Qwen, Llama, Gemma, Phi), nuvem grátis (AI Horde) ou Ollama/llama.cpp/LM Studio (inclusive no **Termux**) | Grátis |
 | **Remover fundo** | Recorte automático, fundo transparente/branco/preto/cor, comparador antes/depois | No aparelho (MODNet) | Grátis |
 | **Ampliar 2×** | Super-resolução | No aparelho (Swin2SR) | Grátis |
 | **Descrever imagem** | Legenda automática, reaproveitável como prompt | No aparelho (ViT-GPT2) | Grátis |
@@ -43,7 +43,7 @@ abre em tela cheia, funciona offline e aparece no menu **Compartilhar** do Andro
 
 **Privacidade:** não há servidor do Faísca nem coleta de dados. Fotos e áudios processados
 pelas ferramentas locais nunca saem do aparelho. Só há envio de dados quando você escolhe a
-"Nuvem grátis" (Pollinations) ou o seu próprio servidor.
+"Nuvem grátis" (AI Horde) ou o seu próprio servidor.
 
 ## Tecnologias
 

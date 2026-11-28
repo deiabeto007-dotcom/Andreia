@@ -79,7 +79,7 @@ EN/ZH, tema claro/escuro, gerenciador de modelos locais (desktop).
 - **Plataforma**: PWA estática (Vite + JavaScript puro). Abre no Chrome do Galaxy S25 Ultra,
   instala como app, funciona offline e é publicada de graça no GitHub Pages.
 - **IA gratuita**: modelos rodando no próprio aparelho (WebGPU/WASM: WebLLM, transformers.js,
-  ONNX Runtime Web), serviço gratuito sem chave (Pollinations) e servidores locais opcionais
+  ONNX Runtime Web), rede comunitária gratuita (AI Horde; a primeira versão usava o Pollinations, que deixou de ser gratuito) e servidores locais opcionais
   (Ollama, llama.cpp, LM Studio, Automatic1111/Forge — inclusive via Termux).
 - **MuAPI removida do novo app** (paga). O código original continua preservado em `legacy/`.
 - **Vídeo, lip sync e agentes** dependiam 100% da MuAPI e não têm equivalente gratuito
