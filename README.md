@@ -90,9 +90,9 @@ Abra o app com `?debug=1` no endereço para ter um console de depuração dentro
 
 ## Publicação gratuita no GitHub Pages
 
-1. Junte esta branch na `main` (Pull Request → **Merge**).
-2. No GitHub: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-3. Cada push na `main` roda os testes e publica automaticamente (`.github/workflows/deploy.yml`).
+Cada push na `main` roda os testes, gera o site e o envia para a branch `gh-pages`
+(`.github/workflows/deploy.yml`), que o GitHub Pages publica em poucos minutos.
+Em **Settings → Pages**, a origem deve ser **Deploy from a branch → `gh-pages` / (root)**.
 
 ## Créditos e licença
 

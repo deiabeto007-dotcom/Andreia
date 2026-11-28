@@ -54,7 +54,7 @@ Depois abra `http://127.0.0.1:5173` no Chrome. Alterações nos arquivos recarre
 ## 3. Publicar
 
 Todo push na branch `main` dispara o workflow **"Publicar no GitHub Pages"**, que roda os testes,
-gera o build e publica. Acompanhe em **Actions** no app ou site do GitHub. O workflow **CI** roda
+gera o build e o envia para a branch `gh-pages`; o GitHub Pages publica em seguida. Acompanhe em **Actions** no app ou site do GitHub. O workflow **CI** roda
 em qualquer branch, inclusive testes ponta a ponta num viewport de celular, e guarda capturas de
 tela como artefato.
 
