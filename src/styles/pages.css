@@ -1,0 +1,84 @@
+/* ============================ Estúdio de imagem =========================== */
+.pick-row { display: flex; gap: var(--space-2); overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x proximity; scrollbar-width: none; }
+.pick-row::-webkit-scrollbar { display: none; }
+.pick-card {
+  flex: none; width: 104px; display: flex; flex-direction: column; gap: 6px; padding: 6px; scroll-snap-align: start;
+  border-radius: var(--radius-md); border: 1.5px solid var(--border); background: var(--surface); color: var(--text-2);
+  font-size: 0.74rem; font-weight: 650; line-height: 1.2; text-align: left; transition: border-color var(--dur-fast), transform var(--dur-fast);
+}
+.pick-card img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; background: var(--surface-2); }
+.pick-card span { padding: 0 2px 2px; min-height: 2.4em; }
+.pick-card[aria-pressed='true'] { border-color: var(--primary); color: var(--text); box-shadow: 0 0 0 3px var(--primary-soft); }
+.pick-card:active { transform: scale(0.97); }
+
+.sticky-action {
+  position: sticky; z-index: 5; bottom: calc(var(--nav-h) + var(--safe-bottom) + 8px);
+  padding: 6px 0; margin: 0 calc(-1 * var(--space-1));
+}
+@media (min-width: 900px) { .sticky-action { bottom: 12px; } }
+.sticky-action .btn { box-shadow: var(--shadow-2); }
+.btn.danger.lg { background: var(--danger); color: #fff; }
+
+.results .result-card { max-width: 720px; margin: 0 auto; width: 100%; }
+
+/* ================================== Chat ================================== */
+.chat-page {
+  display: flex; flex-direction: column; gap: var(--space-2);
+  min-height: calc(100dvh - var(--top-h) - var(--safe-top) - var(--nav-h) - var(--safe-bottom) - 40px);
+}
+@media (min-width: 900px) { .chat-page { min-height: calc(100dvh - var(--top-h) - 64px); } }
+.chat-head { display: flex; align-items: center; gap: var(--space-2); }
+.chat-head .chip { max-width: 52%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-flex; }
+.chat-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.98rem; }
+.chat-list { flex: 1; display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-3) 0 var(--space-2); }
+.chat-empty { display: grid; justify-items: center; text-align: center; gap: 10px; padding: var(--space-8) var(--space-2) var(--space-4); }
+.chat-empty h2 { font-size: 1.35rem; }
+.suggestions { display: grid; grid-template-columns: 1fr; gap: 8px; width: 100%; max-width: 560px; margin-top: var(--space-3); }
+@media (min-width: 600px) { .suggestions { grid-template-columns: 1fr 1fr; } }
+.suggestion { text-align: left; padding: 12px 14px; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--surface); color: var(--text-2); font-size: 0.9rem; transition: border-color var(--dur-fast); }
+.suggestion:hover { border-color: var(--primary); color: var(--text); }
+
+.bubble { display: flex; gap: 10px; align-items: flex-start; animation: fade-up var(--dur) var(--ease); }
+.bubble.user { justify-content: flex-end; }
+.bubble .avatar { flex: none; width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; background: var(--brand-gradient); color: var(--on-primary); }
+.bubble-body { min-width: 0; max-width: 100%; }
+.bubble.user .bubble-text {
+  background: var(--primary-soft); color: var(--text); padding: 10px 14px; border-radius: 18px 18px 4px 18px;
+  white-space: pre-wrap; word-break: break-word; max-width: min(85vw, 640px);
+}
+.bubble.assistant .bubble-body { flex: 1; }
+.bubble.assistant .bubble-text { padding-top: 4px; }
+.bubble-actions { display: flex; gap: 2px; margin-top: 4px; margin-left: -8px; }
+.bubble-actions .btn { width: 36px; min-height: 36px; color: var(--text-3); }
+.thinking { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.thinking .spinner { width: 14px; height: 14px; border-width: 2px; }
+
+.composer {
+  position: sticky; bottom: calc(var(--nav-h) + var(--safe-bottom) + 8px); z-index: 5;
+  display: flex; align-items: flex-end; gap: 8px; padding: 8px 8px 8px 16px;
+  border-radius: 26px; background: var(--surface); border: 1px solid var(--border-strong); box-shadow: var(--shadow-2);
+}
+@media (min-width: 900px) { .composer { bottom: 12px; } }
+.composer:focus-within { border-color: var(--primary); }
+.composer textarea { flex: 1; border: 0; outline: none; background: transparent; resize: none; max-height: 34vh; min-height: 28px; padding: 9px 0; line-height: 1.45; }
+
+/* =============================== Ferramentas ============================== */
+.tool-head { display: flex; align-items: center; gap: var(--space-3); margin: var(--space-2) 0; }
+.tool-head h1 { font-size: 1.35rem; }
+.tool-head .tile-icon { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: var(--primary-soft); color: var(--primary); flex: none; }
+.input-card { display: flex; flex-direction: column; gap: 8px; }
+.input-card .checker { border-radius: var(--radius-md); overflow: hidden; display: grid; place-items: center; }
+.input-preview { max-height: 46dvh; width: auto; object-fit: contain; }
+.editor-canvas { width: 100%; height: auto; max-height: 56dvh; object-fit: contain; border-radius: var(--radius-md); }
+.caption-text { font-size: 1.05rem; }
+.color-input { width: 44px; height: 36px; border: 1px solid var(--border-strong); border-radius: 10px; background: none; padding: 2px; }
+.subtle .icon { display: inline-block; vertical-align: -3px; width: 16px; height: 16px; }
+
+/* ================================= Ajustes ================================ */
+.settings .settings-section { display: flex; flex-direction: column; gap: var(--space-3); }
+.settings .card + .card { margin-top: 0; }
+.settings .setting-row .segmented { min-width: 220px; }
+.field-error { color: var(--danger); font-size: 0.82rem; }
+.code-block { position: relative; display: flex; flex-direction: column; gap: 6px; }
+.code-block pre { margin: 0; padding: 12px; border-radius: var(--radius-sm); background: var(--bg); border: 1px solid var(--border); overflow-x: auto; font-size: 0.82rem; }
+.code-block .btn { align-self: flex-end; }

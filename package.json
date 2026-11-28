@@ -1,0 +1,29 @@
+{
+  "name": "faisca",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --port 4173",
+    "test": "node --test \"tests/unit/*.test.mjs\"",
+    "test:e2e": "node tests/e2e/run.mjs",
+    "check:i18n": "node tests/check-i18n.mjs"
+  },
+  "dependencies": {
+    "@huggingface/tokenizers": "^0.2.0",
+    "@huggingface/transformers": "^4.3.2",
+    "@mlc-ai/web-llm": "^0.2.89",
+    "onnxruntime-web": "^1.31.1"
+  },
+  "devDependencies": {
+    "fake-indexeddb": "^6.2.8",
+    "vite": "^8.4.0"
+  },
+  "description": "Faísca — estúdio de IA criativa gratuito, de código aberto e mobile-first (PWA).",
+  "engines": {
+    "node": ">=20"
+  }
+}
