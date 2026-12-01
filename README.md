@@ -39,6 +39,7 @@ abre em tela cheia, funciona offline e aparece no menu **Compartilhar** do Andro
 | **Editor rápido** | 7 filtros, brilho/contraste/saturação/matiz, girar, espelhar, exportar JPG/PNG/WebP | No aparelho | Grátis |
 | **Transcrever áudio** | Grava do microfone ou abre arquivo (áudio/vídeo), PT/EN/ES | No aparelho (Whisper) | Grátis |
 | **Ler em voz alta** | Vozes do sistema Android, velocidade e tom | No aparelho | Grátis |
+| **Jogo 3D: Ilha Faísca** | Aventura 3D de plataforma em `jogo/`: herói com o seu rosto (foto recortada no editor, corpo proporcional à cabeça), 7 Faíscas, 8 gemas, chefão, salto triplo, chute na parede, controles de toque, teclado e controle | No aparelho (Three.js) | Grátis |
 | **Galeria** | Imagens e textos salvos no aparelho (IndexedDB), busca, favoritos, compartilhar, backup/restauração | No aparelho | Grátis |
 
 **Privacidade:** não há servidor do Faísca nem coleta de dados. Fotos e áudios processados
