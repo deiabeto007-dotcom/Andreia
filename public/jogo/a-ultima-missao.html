@@ -17610,21 +17610,21 @@ function sf(e) {
 	af = e.endsWith("/") ? e : `${e}/`;
 }
 async function cf(e = () => {}) {
-	let t = new $u(), n = Object.keys(tf), r = /* @__PURE__ */ new Map(), i = /* @__PURE__ */ new Map(), a = () => {
-		let t = 0, a = 0;
-		for (let e of n) t += r.get(e) || 0, a += i.get(e) || 0;
-		let o = n.filter((e) => nf.has(e) || of.falhas.includes(e)).length;
-		e(a ? Math.min(.99, t / a) * .85 + o / n.length * .15 : o / n.length, t, a);
+	let t = new $u(), n = typeof window < "u" && window.__ASSETS_EXT ? window.__ASSETS_EXT : ".glb", r = Object.keys(tf), i = /* @__PURE__ */ new Map(), a = /* @__PURE__ */ new Map(), o = () => {
+		let t = 0, n = 0;
+		for (let e of r) t += i.get(e) || 0, n += a.get(e) || 0;
+		let o = r.filter((e) => nf.has(e) || of.falhas.includes(e)).length;
+		e(n ? Math.min(.99, t / n) * .85 + o / r.length * .15 : o / r.length, t, n);
 	};
-	return await Promise.all(n.map((e) => new Promise((n) => {
-		t.load(af + tf[e], (t) => {
+	return await Promise.all(r.map((e) => new Promise((r) => {
+		t.load(af + tf[e].replace(/\.glb$/, n), (t) => {
 			t.scene.traverse((e) => {
 				e.isMesh && (rf.add(e.geometry), (Array.isArray(e.material) ? e.material : [e.material]).forEach((e) => rf.add(e)));
-			}), nf.set(e, t), r.set(e, i.get(e) || 1), a(), n();
+			}), nf.set(e, t), i.set(e, a.get(e) || 1), o(), r();
 		}, (t) => {
-			(t.lengthComputable || t.total) && i.set(e, t.total), r.set(e, t.loaded), a();
+			(t.lengthComputable || t.total) && a.set(e, t.total), i.set(e, t.loaded), o();
 		}, (t) => {
-			console.warn("[modelos] falhou", e, t?.message || t), of.falhas.push(e), a(), n();
+			console.warn("[modelos] falhou", e, t?.message || t), of.falhas.push(e), o(), r();
 		});
 	}))), of.pronto = !0, e(1), of;
 }
@@ -21406,7 +21406,13 @@ function dm(e, t) {
 			s.cone && (s.cone.visible = !1), s.medidor && (s.medidor.visible = !1);
 			continue;
 		}
-		let e = t.foco && Math.hypot(s.pos.x - t.foco.x, s.pos.z - t.foco.z) > 34;
+		let e = t.foco ? Math.hypot(s.pos.x - t.foco.x, s.pos.z - t.foco.z) : 0, c = e > (s.def.vagar ? 28 : 34), l = e < 15;
+		if (s.sombra !== l) {
+			s.sombra = l, s.malhas || (s.malhas = [], s.raiz.traverse((e) => {
+				e.isMesh && e.castShadow && s.malhas.push(e);
+			}));
+			for (let e of s.malhas) e.castShadow = l;
+		}
 		if (s.g && s.g.ativo && s.g.estado !== "caido" && pm(s, t), s.g && s.g.estado === "caido" && (s.rota = []), s.seguindo && !(s.g && s.g.ativo)) {
 			let e = s.seguindo.alvo === "jogador" ? r.pos : t.porId?.(s.seguindo.alvo)?.pos;
 			if (e) {
@@ -21416,9 +21422,17 @@ function dm(e, t) {
 		} else if (s.rotaLoop && !s.rota.length) s.rota = s.rotaLoop.map(([e, t]) => n.pos(e, t));
 		else if (s.casa && !s.rota.length && !(s.g && s.g.ativo) && (s.tVagar -= i, s.tVagar <= 0)) {
 			let e = s.def.vagar, t = Math.random() * Math.PI * 2, r = e * (.35 + .65 * Math.random()), i = new F(s.casa.x + Math.cos(t) * r, 0, s.casa.z + Math.sin(t) * r), a = i.clone();
-			n.resolver(a, s.raio), Math.hypot(a.x - i.x, a.z - i.z) < .05 && (s.rota = [i]), s.tVagar = (s.animal ? 3 : 5) + Math.random() * (s.animal ? 6 : 9);
+			n.resolver(a, s.raio);
+			let [o, c] = n.celDe(i), l = 0;
+			for (let [e, t] of [
+				[1, 0],
+				[-1, 0],
+				[0, 1],
+				[0, -1]
+			]) n.caminhavel(o + e, c + t) && l++;
+			l >= 3 && Math.hypot(a.x - i.x, a.z - i.z) < .05 && (s.rota = [i]), s.tVagar = (s.animal ? 3 : 5) + Math.random() * (s.animal ? 6 : 9);
 		}
-		if (s.montaria || um(s, n, i), s.raiz.visible = !e, !e) {
+		if (s.montaria || um(s, n, i), s.raiz.visible = !c, !c) {
 			if (s.p ? (s.olhar ? s.p.angAlvo = Math.atan2(s.olhar.x - s.pos.x, s.olhar.z - s.pos.z) : s.g && s.g.estado !== "caido" || (s.p.angAlvo = null), Vp(s.p, {
 				vel: s.montaria ? s.montaria.vel : s.vel,
 				dt: i,
@@ -21448,8 +21462,8 @@ function dm(e, t) {
 		for (let n = e + 1; n < s.length; n++) {
 			let e = s[n], r = e.pos.x - t.pos.x, i = e.pos.z - t.pos.z, a = Math.hypot(r, i), o = Math.max(.6, t.raio + e.raio);
 			if (a < o && a > 1e-4) {
-				let n = (o - a) / 2 / a;
-				t.pos.x -= r * n, t.pos.z -= i * n, e.pos.x += r * n, e.pos.z += i * n;
+				let n = !!t.def.vagar, s = n === !!e.def.vagar ? .5 : +!!n, c = (o - a) / a;
+				t.pos.x -= r * c * s, t.pos.z -= i * c * s, e.pos.x += r * c * (1 - s), e.pos.z += i * c * (1 - s);
 			}
 		}
 		if (r && !r.oculto) {
@@ -22357,7 +22371,15 @@ function Em(e, t, n) {
 			[0, 1],
 			[0, -1]
 		]) o(n.celula(t + i, e + a)) && r++;
-		r !== 0 && s.push([t, e]);
+		if (r === 0) continue;
+		let c = 0;
+		for (let [r, i] of [
+			[1, 0],
+			[-1, 0],
+			[0, 1],
+			[0, -1]
+		]) n.caminhavel(t + r, e + i) && c++;
+		c < 3 || s.push([t, e]);
 	}
 	let c = (e + 1) * 0x9e3779b1 >>> 0, l = () => (c = c * 1664525 + 0x3c6ef35f >>> 0) / 4294967296, u = {}, d = [];
 	return r.forEach((e, t) => {

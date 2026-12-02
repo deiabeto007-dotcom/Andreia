@@ -74,6 +74,8 @@ export function definirBase(url) { base = url.endsWith('/') ? url : `${url}/`; }
  */
 export async function carregarTudo(progresso = () => {}) {
   const loader = new GLTFLoader();
+  // hospedagens que não servem .glb recebem o mesmo glTF em JSON (buffers embutidos)
+  const ext = typeof window !== 'undefined' && window.__ASSETS_EXT ? window.__ASSETS_EXT : '.glb';
   const chaves = Object.keys(CATALOGO);
   const prog = new Map();
   const tot = new Map();
@@ -85,7 +87,7 @@ export async function carregarTudo(progresso = () => {}) {
     progresso(t ? Math.min(0.99, b / t) * 0.85 + (feitos / chaves.length) * 0.15 : feitos / chaves.length, b, t);
   };
   await Promise.all(chaves.map((k) => new Promise((resolve) => {
-    loader.load(base + CATALOGO[k], (g) => {
+    loader.load(base + CATALOGO[k].replace(/\.glb$/, ext), (g) => {
         g.scene.traverse((o) => { if (o.isMesh) { COMPARTILHADOS.add(o.geometry); (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => COMPARTILHADOS.add(m)); } });
         cache.set(k, g); prog.set(k, tot.get(k) || 1); avisar(); resolve(); },
       (e) => { if (e.lengthComputable || e.total) tot.set(k, e.total); prog.set(k, e.loaded); avisar(); },
