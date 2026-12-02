@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { DERIVADAS, cor, misturar } from './paleta.js';
 import { MAT_VC, parte, mesclar, Cil, Esf, Cx, Cone } from './geo.js';
+import { tem, mesclado, instanciarModelo, estadoCarga, COMPARTILHADOS } from './modelos.js';
 
 export const CELULA = 2; // metros
 export const ESPEC = Object.freeze({
@@ -246,6 +247,8 @@ function semente(n) {
 }
 
 const _M = new THREE.Matrix4();
+const _M2 = new THREE.Matrix4();
+const _M3 = new THREE.Matrix4();
 const _Q = new THREE.Quaternion();
 const _E = new THREE.Euler();
 const _P = new THREE.Vector3();
@@ -261,6 +264,69 @@ function instanciar(geo, material, matrizes, cores, sombra = true) {
   m.castShadow = sombra;
   m.receiveShadow = true;
   return m;
+}
+
+// ---------------------------------------------------------------- cenário GLB (modelos fornecidos)
+
+/** Peças dos kits: modelo, nós usados e escala para metros do jogo. */
+const PECAS = {
+  banca: { k: 'banca', esc: 0.2 },
+  anfora: { k: 'ceramica', nomes: ['Amphora_Tall'], esc: 0.26 },
+  anforaTampa: { k: 'ceramica', nomes: ['Amphora_Lidded'], esc: 0.26 },
+  vaso: { k: 'ceramica', nomes: ['Vase_Wide'], esc: 0.24 },
+  oliveiraA: { k: 'olival', nomes: ['OliveTree_A'], esc: 0.3 },
+  oliveiraB: { k: 'olival', nomes: ['OliveTree_B'], esc: 0.3 },
+  prensa: { k: 'olival', nomes: ['OlivePress'], esc: 0.3 },
+  cestoOlivas: { k: 'olival', nomes: ['Basket_Olives_Tall'], esc: 0.25 },
+  coluna: { k: 'colunas', nomes: ['Column_Full'], esc: 5.5 / 13 },
+  colunaPartida: { k: 'colunas', nomes: ['Column_Broken'], esc: 5.5 / 13 },
+  palmeira: { k: 'palmeira', esc: 0.62 },
+  palmeiraBaixa: { k: 'palmeira-baixa', esc: 0.8 },
+  arvoreSeca: { k: 'arvore-seca', esc: 1.1 },
+  carroca: { k: 'carroca', esc: 1 },
+  sacos: { k: 'sacos', esc: 0.7 },
+  barril: { k: 'barril', esc: 0.85 },
+  feno: { k: 'feno', esc: 1 },
+  caixote: { k: 'caixote', esc: 0.8 },
+  fogueira: { k: 'fogueira', esc: 1 },
+  poco: { k: 'poco', esc: 1 },
+  rocha1: { k: 'rocha-1', esc: 1 },
+  rocha2: { k: 'rocha-2', esc: 1 },
+  rocha3: { k: 'rocha-3', esc: 1 },
+  tocha: { k: 'tocha', esc: 1.5 },
+  tora: { k: 'tora', esc: 1 },
+  trigo: { k: 'trigo', esc: 1 },
+  trigoVerde: { k: 'trigo-verde', esc: 1 },
+  capim: { k: 'capim', esc: 1.2 },
+  arbusto: { k: 'arbusto', esc: 1.1 },
+  arbusto2: { k: 'arbusto-2', esc: 1.1 },
+  basilica: { k: 'basilica', esc: 0.42 },
+  aqueduto: { k: 'aqueduto', esc: 0.32 },
+  vila: { k: 'vila', esc: 0.4 },
+};
+const temPeca = (n) => estadoCarga.pronto && PECAS[n] && tem(PECAS[n].k);
+const partesPeca = (n) => (temPeca(n) ? mesclado(PECAS[n].k, { nomes: PECAS[n].nomes || null, escala: PECAS[n].esc }) : null);
+/** Acumula instâncias por peça e cria uma InstancedMesh por material no fim. */
+function criarLote() {
+  const lote = new Map();
+  return {
+    por(n, x, y, z, ry = 0, s = 1) {
+      if (!temPeca(n)) return false;
+      if (!lote.has(n)) lote.set(n, []);
+      lote.get(n).push(mat(x, y, z, 0, ry, 0, s, s, s));
+      this.ultimo = lote.get(n).length - 1;
+      return true;
+    },
+    montar(grupo, { sombra = true } = {}) {
+      const saida = {};
+      for (const [n, ms] of lote) {
+        const g = instanciarModelo(partesPeca(n), ms, { sombra, receber: true });
+        grupo.add(g);
+        saida[n] = { g, ms };
+      }
+      return saida;
+    },
+  };
 }
 
 const SOLIDO_CHEIO = new Set(['#', ' ', 'C', 'G']);
@@ -322,6 +388,18 @@ export function construirFase(def, { maxLuzes = 5 } = {}) {
   const celula = (c, r) => (r >= 0 && r < H && c >= 0 && c < W ? mapa[r][c] : ' ');
   const temPiso = (ch) => ch !== '#' && ch !== ' ';
   const celDe = (p) => [Math.round(p.x / CELULA + (W - 1) / 2), Math.round(p.z / CELULA + (H - 1) / 2)];
+  // rotação que vira a frente (+Z do modelo) para o lado com mais chão livre (prefere o sul, a câmera)
+  const frenteLivre = (c, r) => {
+    let melhor = 0;
+    let pts = -1;
+    for (const [dc, dr, ry] of FACES) {
+      let n = 0;
+      for (let k = 1; k <= 3; k++) if (temPiso(celula(c + dc * k, r + dr * k)) && celula(c + dc * k, r + dr * k) !== 'C') n++; else break;
+      if (dr === 1) n += 0.5;
+      if (n > pts) { pts = n; melhor = ry; }
+    }
+    return melhor;
+  };
 
   const perfilJarro = [[0, 0], [0.12, 0.02], [0.2, 0.15], [0.22, 0.3], [0.17, 0.48], [0.08, 0.56], [0.07, 0.64], [0.1, 0.66]].map(([a, b]) => new THREE.Vector2(a, b));
   const lampioes = [];
@@ -329,6 +407,8 @@ export function construirFase(def, { maxLuzes = 5 } = {}) {
   const colunas = [];
   const fogueiras = [];
   const copas = []; // copas de árvores que encolhem quando tapam o jogador
+  const lote = criarLote(); // cenário GLB instanciado
+  const arvores = []; // árvores GLB: {n, i, x, z, alt, esc, base}
   const decos = {};
   let inicio = new THREE.Vector3();
   let saida = null;
@@ -436,7 +516,10 @@ export function construirFase(def, { maxLuzes = 5 } = {}) {
       if (aleat() < 0.3) detalhes.push(parte(Cx(1.1, 0.04, 0.7), ['veste3', 'veste2', 'veste1', 'veste5'][(c + r) % 4], ponto(0, 0.33, 2.0), [0.3 * dr, ry, -0.3 * dc]));
       if (aleat() < 0.35) {
         const p = ponto((aleat() - 0.5) * 1.2, 0.25, 0);
-        if (aleat() < 0.5) detalhes.push(parte(Cil(0.2, 0.16, 0.34, 8), 'madeira', [p[0], 0.17, p[2]]));
+        const bens = ['sacos', 'barril', 'caixote', 'anfora', 'feno', 'vaso'];
+        const n = bens[Math.floor(aleat() * bens.length)];
+        if (lote.por(n, p[0], 0, p[2], aleat() * 6, n === 'sacos' ? 0.55 : 0.85)) { /* GLB */ }
+        else if (aleat() < 0.5) detalhes.push(parte(Cil(0.2, 0.16, 0.34, 8), 'madeira', [p[0], 0.17, p[2]]));
         else detalhes.push(parte(new THREE.LatheGeometry(perfilJarro, 8), 'barro', p, [0, 0, 0], [0.9, 0.9, 0.9]));
       }
     }
@@ -517,7 +600,16 @@ export function construirFase(def, { maxLuzes = 5 } = {}) {
     const ch = mapa[r][c];
     const x = cx(c) + (aleat() - 0.5) * 0.4;
     const z = cz(r) + (aleat() - 0.5) * 0.4;
-    if (ch === 'T') {
+    if (ch === 'T' && temPeca('oliveiraA')) {
+      const n = aleat() < 0.5 ? 'oliveiraA' : 'oliveiraB';
+      const s = 0.85 + aleat() * 0.3;
+      lote.por(n, x, 0, z, aleat() * 6, s);
+      arvores.push({ n, i: lote.ultimo, x, z, alt: 3.2 * s, raio: 2.0 * s, oliveira: true, esc: 1 });
+    } else if (ch === 'Y' && temPeca('palmeira')) {
+      const s = 0.85 + aleat() * 0.3;
+      lote.por('palmeira', x, 0, z, aleat() * 6, s);
+      arvores.push({ n: 'palmeira', i: lote.ultimo, x, z, alt: 4.2 * s, raio: 2.4 * s, esc: 1 });
+    } else if (ch === 'T') {
       const inc = (aleat() - 0.5) * 0.35;
       troncos.push(mat(x, 0.8, z, inc, aleat() * 6, -inc, 1, 1, 1));
       coresTronco.push(DERIVADAS.madeira.clone().multiplyScalar(0.8 + aleat() * 0.3));
@@ -568,7 +660,15 @@ export function construirFase(def, { maxLuzes = 5 } = {}) {
     const ch = mapa[r][c];
     const x = cx(c);
     const z = cz(r);
-    if (ch === 'M') {
+    if (ch === 'M' && temPeca('banca')) {
+      // banca do mercado (modelo fornecido) com a frente para o lado mais aberto
+      lote.por('banca', x, 0, z, frenteLivre(c, r));
+    } else if (ch === 'J' && temPeca('anfora')) {
+      const tipos = ['anfora', 'anforaTampa', 'vaso', 'cestoOlivas'];
+      for (let k = 0; k < 3; k++) lote.por(tipos[Math.floor(aleat() * tipos.length)], x + (k - 1) * 0.5 + (aleat() - 0.5) * 0.1, 0, z + (aleat() - 0.5) * 0.45, aleat() * 6, 0.9 + aleat() * 0.25);
+    } else if (ch === 'W' && temPeca('poco')) {
+      lote.por('poco', x, 0, z, frenteLivre(c, r));
+    } else if (ch === 'M') {
       estaticos.push(parte(Cx(1.8, 0.85, 0.9), 'madeira', [x, 0.425, z]));
       for (const sx of [-0.85, 0.85]) estaticos.push(parte(Cil(0.04, 0.04, 2.1, 5), 'madeira', [x + sx, 1.05, z + 0.5]));
       for (const sx of [-0.85, 0.85]) estaticos.push(parte(Cil(0.04, 0.04, 2.3, 5), 'madeira', [x + sx, 1.15, z - 0.4]));
@@ -622,7 +722,23 @@ export function construirFase(def, { maxLuzes = 5 } = {}) {
     const x = cx(c);
     const z = cz(r);
     if (ch === 'P') inicio = new THREE.Vector3(x, 0, z);
-    else if (ch === '|') {
+    else if (ch === '|' && temPeca('coluna')) {
+      const g = new THREE.Group();
+      const partes = partesPeca('coluna');
+      const ms = [];
+      for (const p of partes) {
+        const m = p.material.clone();
+        m.transparent = true;
+        ms.push(m);
+        const o = new THREE.Mesh(p.geometry, m);
+        o.castShadow = true;
+        o.receiveShadow = true;
+        g.add(o);
+      }
+      g.position.set(x, 0, z);
+      grupo.add(g);
+      colunas.push({ grupo: g, mat: ms[0], mats: ms, x, z, opac: 1 });
+    } else if (ch === '|') {
       const m = mats.coluna.clone();
       m.transparent = true;
       const g = new THREE.Group();
@@ -646,9 +762,20 @@ export function construirFase(def, { maxLuzes = 5 } = {}) {
         pedras.push(parte(Cx(0.22, 0.16, 0.2), 'pedra', [Math.cos(a) * 0.45, 0.08, Math.sin(a) * 0.45], [0, -a, 0]));
       }
       for (let k = 0; k < 3; k++) pedras.push(parte(Cil(0.05, 0.05, 0.8, 5), 'madeira', [0, 0.12, 0], [Math.PI / 2, (k / 3) * Math.PI, 0.2]));
-      const base = new THREE.Mesh(mesclar(pedras), MAT_VC);
-      base.receiveShadow = true;
-      g.add(base);
+      if (temPeca('fogueira')) {
+        // fogueira do modelo fornecido (pedras e lenha); as chamas e a luz continuam do motor
+        for (const p of partesPeca('fogueira')) {
+          if (/fire/i.test(p.material.name)) continue;
+          const o = new THREE.Mesh(p.geometry, p.material);
+          o.receiveShadow = true;
+          g.add(o);
+        }
+        pedras.forEach((x2) => x2.dispose());
+      } else {
+        const base = new THREE.Mesh(mesclar(pedras), MAT_VC);
+        base.receiveShadow = true;
+        g.add(base);
+      }
       const chamas = [0, 1, 2].map((k) => {
         const m = new THREE.Mesh(geoChama, matChama);
         m.position.set((k - 1) * 0.14, 0.3, (k % 2) * 0.1 - 0.05);
@@ -718,6 +845,19 @@ export function construirFase(def, { maxLuzes = 5 } = {}) {
       g.add(facho);
       const luz = pedirLuz('azinhavre', 0, 12, 1.5);
       if (luz) { luz.position.set(0, 2.2, CELULA / 2 + 0.5); g.add(luz); }
+      // tochas presas aos batentes do portão
+      for (const sx of [-1, 1]) {
+        if (!temPeca('tocha')) break;
+        for (const p of partesPeca('tocha')) {
+          const o = new THREE.Mesh(p.geometry, p.material);
+          o.position.set(sx * (CELULA / 2 + 0.15), 2.1, CELULA / 2 + 0.12);
+          o.rotation.x = 0.25;
+          g.add(o);
+        }
+        const h = criarHalo('brasa', 0.9, 0.55);
+        h.position.set(sx * (CELULA / 2 + 0.15), 3.3, CELULA / 2 + 0.2);
+        g.add(h);
+      }
       g.position.set(x, 0, z);
       grupo.add(g);
       saida = { grupo: g, folha, facho, luz, pos: new THREE.Vector3(x, 0, z), c, r, aberta: false, tAberta: 0 };
@@ -744,6 +884,68 @@ export function construirFase(def, { maxLuzes = 5 } = {}) {
       grupo.add(g);
       sepulcro = { grupo: g, pedra, luzDentro, pos: new THREE.Vector3(x, 0, z), aberto: false, t: 0 };
     }
+  }
+
+  // --- fora dos muros: campo, deserto e marcos da cidade (modelos fornecidos), vistos pela câmera 3D
+  if (estadoCarga.pronto) {
+    const meioX = (W * CELULA) / 2;
+    const meioZ = (H * CELULA) / 2;
+    const fora = (x, z, folga = 2.5) => Math.abs(x) > meioX + folga || Math.abs(z) > meioZ + folga;
+    const raioMin = Math.max(W, H) * CELULA * 0.5 + 10;
+    const sorteio = (raioA, raioB) => {
+      for (let k = 0; k < 20; k++) {
+        const a = aleat() * Math.PI * 2;
+        const rr = raioA + aleat() * (raioB - raioA);
+        const x = Math.cos(a) * rr * (meioX / Math.max(meioX, meioZ)) * 1.15;
+        const z = Math.sin(a) * rr;
+        if (fora(x, z)) return [x, z];
+      }
+      return null;
+    };
+    const jardim = def.piso === 'terra' && (def.mapa.join('').split('T').length > 12);
+    // árvores e arbustos ao redor (oliveiras no Getsêmani, palmeiras e oliveiras na cidade)
+    for (let i = 0; i < 46; i++) {
+      const pt = sorteio(Math.max(meioX, meioZ) + 3, raioMin + 26);
+      if (!pt) continue;
+      const q = aleat();
+      const n = jardim ? (q < 0.75 ? (q < 0.4 ? 'oliveiraA' : 'oliveiraB') : 'arbusto') : q < 0.35 ? 'palmeira' : q < 0.55 ? 'oliveiraA' : q < 0.65 ? 'palmeiraBaixa' : q < 0.75 ? 'arvoreSeca' : q < 0.88 ? 'arbusto2' : 'rocha2';
+      lote.por(n, pt[0], 0, pt[1], aleat() * 6, 0.8 + aleat() * 0.5);
+    }
+    // rochas e capim do deserto da Judeia
+    for (let i = 0; i < 40; i++) {
+      const pt = sorteio(Math.max(meioX, meioZ) + 3, raioMin + 30);
+      if (pt) lote.por(['rocha1', 'rocha2', 'rocha3', 'capim', 'capim', 'arbusto'][i % 6], pt[0], 0, pt[1], aleat() * 6, 0.7 + aleat() * 0.9);
+    }
+    // campos de trigo (Lv 23: a colheita da primavera, época da Páscoa)
+    for (let campo = 0; campo < 3; campo++) {
+      const pt = sorteio(Math.max(meioX, meioZ) + 8, raioMin + 14);
+      if (!pt) continue;
+      const verde = campo === 1;
+      for (let i = 0; i < 170; i++) {
+        const x = pt[0] + (aleat() - 0.5) * 9;
+        const z = pt[1] + (aleat() - 0.5) * 6;
+        if (fora(x, z, 1.5)) lote.por(verde ? 'trigoVerde' : 'trigo', x, 0, z, aleat() * 6, 0.85 + aleat() * 0.35);
+      }
+      lote.por('carroca', pt[0] + 6, 0, pt[1] + 2, aleat() * 6, 1);
+      lote.por('feno', pt[0] + 5, 0, pt[1] - 2, aleat() * 6, 1.1);
+      lote.por('feno', pt[0] + 5.6, 0, pt[1] - 1.4, aleat() * 6, 1);
+    }
+    // carroças, lenha e mercadorias junto às muralhas
+    for (let i = 0; i < 8; i++) {
+      const pt = sorteio(Math.max(meioX, meioZ) + 2.5, Math.max(meioX, meioZ) + 7);
+      if (pt) lote.por(['carroca', 'tora', 'sacos', 'barril', 'caixote', 'feno', 'tora', 'sacos'][i], pt[0], 0, pt[1], aleat() * 6, 1);
+    }
+    // marcos ao longe: Pórtico Real (basílica) junto ao Templo, aqueduto e o palácio de Herodes
+    lote.por('basilica', raioMin * 0.55 + 25, 8.8, -raioMin - 30 + 30, 0, 1);
+    lote.por('aqueduto', -raioMin - 30, -1, raioMin * 0.25, Math.PI / 2 + 0.3, 1);
+    lote.por('vila', -raioMin * 0.7 - 10, -0.4, -raioMin - 22, 0.4, 1);
+  }
+  const pecas = lote.montar(grupo);
+  for (const a of arvores) {
+    const p = pecas[a.n];
+    if (!p) continue;
+    a.base = p.ms[a.i].clone();
+    a.meshes = p.g.children.map((im) => ({ im, folha: !a.oliveira || /leaf|leaves|foliage|green|canopy|olive(?!_?trunk)/i.test(im.material.name || '') }));
   }
 
   // --- decorações de cena (cruzes, trono, objetos de pista)
@@ -825,7 +1027,7 @@ export function construirFase(def, { maxLuzes = 5 } = {}) {
         } else if (flutua) continue;
         else if (ch === '=') bateu = empurrarCaixa(p, raio, x - h, x + h, z - CELULA * 0.4, z + CELULA * 0.4) || bateu;
         else if (ch === '|') bateu = empurrarCaixa(p, raio, x - 0.55, x + 0.55, z - 0.55, z + 0.55) || bateu;
-        else if (ch === 'M') bateu = empurrarCaixa(p, raio, x - 0.95, x + 0.95, z - 0.5, z + 0.5) || bateu;
+        else if (ch === 'M') bateu = (temPeca('banca') ? empurrarCaixa(p, raio, x - 1.2, x + 1.2, z - 1.05, z + 1.05) : empurrarCaixa(p, raio, x - 0.95, x + 0.95, z - 0.5, z + 0.5)) || bateu;
         else if (ch === 't') bateu = empurrarCaixa(p, raio, x - 0.95, x + 0.95, z - 0.5, z + 0.5) || bateu;
         else if (ch === 'J') bateu = empurrarCirculo(p, raio, x, z, 0.6) || bateu;
         else if (ch === 'W') bateu = empurrarCirculo(p, raio, x, z, 0.8) || bateu;
@@ -980,8 +1182,7 @@ export function construirFase(def, { maxLuzes = 5 } = {}) {
       let alvo = 1;
       if (tapa(col.x, col.z, 1.3, -1, ESPEC.alturaColuna + 0.3, jogadorPos, camPos)) alvo = 0.22;
       col.opac += (alvo - col.opac) * Math.min(1, dt * 6);
-      col.mat.opacity = col.opac;
-      col.mat.depthWrite = col.opac > 0.95;
+      for (const m of col.mats || [col.mat]) { m.opacity = col.opac; m.depthWrite = col.opac > 0.95; }
     }
     // copas que tapam o jogador encolhem (legibilidade por posição)
     let mudouO = false;
@@ -995,6 +1196,22 @@ export function construirFase(def, { maxLuzes = 5 } = {}) {
         cp.base.decompose(_pos, _quat, _esc);
         _M.compose(_pos, _quat, _esc.multiplyScalar(cp.esc));
         if (cp.tipo === 'oliveira') { iBlobs.setMatrixAt(cp.idx, _M); mudouO = true; } else { iFolhasP.setMatrixAt(cp.idx, _M); mudouP = true; }
+      }
+    }
+    for (const a of arvores) {
+      if (!a.meshes) continue;
+      let alvo = 1;
+      if (tapa(a.x, a.z, a.raio, a.alt - 2.2, a.alt + 2.5, jogadorPos, camPos)) alvo = 0.12;
+      const novo = a.esc + (alvo - a.esc) * Math.min(1, dt * 6);
+      if (Math.abs(novo - a.esc) < 0.002) continue;
+      a.esc = novo;
+      for (const { im, folha } of a.meshes) {
+        if (folha) {
+          // encolhe a copa em torno do próprio centro (o tronco fica)
+          _M.makeTranslation(a.x, a.alt, a.z).multiply(_M2.makeScale(novo, novo, novo)).multiply(_M3.makeTranslation(-a.x, -a.alt, -a.z)).multiply(a.base);
+        } else _M.copy(a.base);
+        im.setMatrixAt(a.i, _M);
+        im.instanceMatrix.needsUpdate = true;
       }
     }
     if (mudouO) iBlobs.instanceMatrix.needsUpdate = true;
@@ -1022,9 +1239,9 @@ export function construirFase(def, { maxLuzes = 5 } = {}) {
     grupo.traverse((o) => {
       if (o.material && o.material !== MAT_VC) {
         const ms = Array.isArray(o.material) ? o.material : [o.material];
-        ms.forEach((m) => m && m !== MAT_VC && m.dispose());
+        ms.forEach((m) => m && m !== MAT_VC && !COMPARTILHADOS.has(m) && m.dispose());
       }
-      if (o.geometry && !descartaveis.includes(o.geometry)) o.geometry.dispose();
+      if (o.geometry && !descartaveis.includes(o.geometry) && !COMPARTILHADOS.has(o.geometry)) o.geometry.dispose();
     });
     descartaveis.forEach((g) => g.dispose());
   }

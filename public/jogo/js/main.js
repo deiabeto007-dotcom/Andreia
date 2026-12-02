@@ -13,6 +13,8 @@ import { ELENCO, criarAtor, descartarAtor, atualizarAtores, podeDerrubar, derrub
 import { Entrada } from './entrada.js';
 import { Som } from './som.js';
 import { criarRoteiro, estadoInicial } from './roteiro.js';
+import { carregarTudo, definirBase, estadoCarga } from './modelos.js';
+import * as MODELOS from './modelos.js';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -153,6 +155,20 @@ addEventListener('touchstart', () => {
 const vibrar = (ms) => { try { navigator.vibrate?.(ms); } catch { /* sem vibração */ } };
 const som = new Som();
 som.ligado = config.som;
+
+// ---------------------------------------------------------------- modelos 3D (GLB) com progresso real
+{
+  const barra = $('#carregando .barra');
+  const txt = $('#carregando .carregando-txt');
+  barra?.classList.add('progresso');
+  if (window.__ASSETS_BASE) definirBase(window.__ASSETS_BASE);
+  await carregarTudo((f, b, t) => {
+    if (barra) barra.style.setProperty('--p', f.toFixed(3));
+    if (txt) txt.textContent = t > 0 ? `Preparando Jerusalém… ${Math.round(f * 100)}% (${(b / 1048576).toFixed(1)} de ${(t / 1048576).toFixed(1)} MB)` : `Preparando Jerusalém… ${Math.round(f * 100)}%`;
+  });
+  if (estadoCarga.falhas.length) console.warn('[modelos] não carregados:', estadoCarga.falhas.join(', '));
+  if (txt) txt.textContent = estadoCarga.falhas.length > 20 ? 'Modelos 3D indisponíveis — usando figuras simples.' : 'Erguendo a cidade…';
+}
 
 const jogador = {
   p: criarPessoa(ELENCO.viajante.spec), vel: new THREE.Vector3(), acel: new THREE.Vector3(),
@@ -841,9 +857,14 @@ function prepararVitrine() {
   const ids = ['jesus', 'pedro', 'joao', 'judas', 'madalena', 'maria', 'pilatos', 'caifas', 'romano', 'guardaTemplo', 'simao'];
   const def = {
     ambiente: 'dia', piso: 'calcario', corParede: 'calcario',
-    mapa: ['###############', '#.............#', '#.............#', '#......P......#', '###############'],
+    mapa: ['###############', '#.............#', '#.............#', '#......P......#', '#.............#', '#.............#', '###############'],
     atores: Object.fromEntries(ids.map((id, i) => [`v_${id}`, { elenco: id, cel: [i + 2, 2], ang: 0 }])),
   };
+  if (params.has('animais')) {
+    const bichos = ['jumento', 'cavalo', 'boi', 'ovelha', 'cabra', 'galo', 'ovelha', 'cabra'];
+    bichos.forEach((e, i) => { def.atores[`a_${i}`] = e === 'jumento' ? { tipo: 'jumento', cel: [2 + i * 1.4, 4], ang: Math.PI / 2 } : { tipo: 'animal', especie: e, cel: [2 + i * 1.4, 4], ang: Math.PI / 2 }; });
+    def.atores.v_centuriao = { elenco: 'centuriao', cel: [13, 2], ang: 0 };
+  }
   montarCapitulo(0, def);
   motor.posicionarJogador(jogo.fase.pos(1, 2), 0);
   jogo.modo = 'vitrine';
@@ -1020,7 +1041,7 @@ function quadro() {
 
   if (jogo.modo === 'titulo' || jogo.modo === 'conto' || jogo.modo === 'fim') cameraTitulo(dt);
   else if (jogo.modo === 'promo') { cam.atual.yaw = 0; cam.atual.alvo.copy(jogo.fase.pos(9, 6)); cam.atual.dist = 15; cam.atual.pitch = THREE.MathUtils.degToRad(33); }
-  else if (jogo.modo === 'vitrine') { cam.atual.yaw = 0; cam.atual.alvo.set(-0.8, 1.7, 0.3); cam.atual.dist = 13.2; cam.atual.pitch = THREE.MathUtils.degToRad(9); }
+  else if (jogo.modo === 'vitrine') { cam.atual.yaw = +(params.get('vg') || 0); cam.atual.alvo.set(+(params.get('vx') ?? -0.8), +(params.get('vy') || 1.7), 0.3); cam.atual.dist = +(params.get('vd') || 13.2); cam.atual.pitch = THREE.MathUtils.degToRad(+(params.get('vp') || 9)); }
   else if (cam.modo === 'cena') cameraCenaQuadro(dt);
   else enquadrarJogo(false, dt);
   posicionarCamera(dt);
@@ -1053,7 +1074,7 @@ requestAnimationFrame(() => {
 
 // gancho de teste/depuração
 window.__jogo = {
-  jogo, motor, HISTORIA, J: () => J, jogador,
+  jogo, motor, HISTORIA, J: () => J, jogador, cam, MODELOS,
   irPara: (cap, etapa = 0, base = null) => {
     const est = estadoInicial();
     if (base) {

@@ -8,6 +8,9 @@ import * as THREE from 'three';
 import { cor } from './paleta.js';
 import { criarHalo } from './mundo.js';
 import { MAT_PESSOA, parte, mesclar, Cil, Esf, Cx, Cone } from './geo.js';
+import { estadoCarga } from './modelos.js';
+import { criarHumano, animarHumano, definirPoseHumano, criarRomano, animarRomano } from './humanos.js';
+import { criarAnimal, animarAnimal } from './animais.js';
 
 export { MAT_PESSOA, mesclar };
 
@@ -19,6 +22,16 @@ export { MAT_PESSOA, mesclar };
  *         item: 'lanca'|'espada'|'cajado'|'lanterna'|'ramo'|null, escudo, cantaro, bolsa, altura }
  */
 export function criarPessoa(spec = {}) {
+  // modelos GLB fornecidos (pessoas com esqueleto e animações; legionário em peças articuladas)
+  if (estadoCarga.pronto && !spec.procedural) {
+    const glb = spec.tipo === 'romano' ? criarRomano(spec) : criarHumano(spec);
+    if (glb) return glb;
+  }
+  return criarPessoaProcedural(spec);
+}
+
+/** Boneco procedural antigo: só é usado se os modelos GLB não puderem ser carregados. */
+function criarPessoaProcedural(spec = {}) {
   const s = {
     tipo: 'tunica', veste: 'veste1', manto: null, cinto: 'madeira', pele: 'pele', cabelo: 'cabelo',
     barba: null, cabeca: 'nada', corCabeca: 'veste6', cabeloLongo: false, item: null, altura: 1.75, ...spec,
@@ -188,6 +201,8 @@ const POSES = {
 };
 
 export function definirPose(p, nome) {
+  if (p.mixer) return definirPoseHumano(p, nome);
+  if (p.romano) { p.pose = nome; return; }
   p.pose = POSES[nome] ? nome : 'pe';
 }
 
@@ -210,7 +225,13 @@ const amortecer = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 /**
  * Anima uma pessoa. vel (Vector3, m/s), acel opcional (para o pêndulo da lanterna).
  */
-export function animarPessoa(p, { vel, acel, dt, t, reduzMov }) {
+export function animarPessoa(p, args) {
+  if (p.mixer) return animarHumano(p, args);
+  if (p.romano) return animarRomano(p, args);
+  return animarPessoaProcedural(p, args);
+}
+
+function animarPessoaProcedural(p, { vel, acel, dt, t, reduzMov }) {
   const rap = vel ? Math.hypot(vel.x, vel.z) : 0;
   const norm = Math.min(1, rap / 3.4);
   // direção
@@ -272,6 +293,24 @@ export function animarPessoa(p, { vel, acel, dt, t, reduzMov }) {
 // ---------------------------------------------------------------- animais e figurantes especiais
 
 export function criarJumento() {
+  const glb = estadoCarga.pronto ? criarAnimal('jumento') : null;
+  if (glb) {
+    // mantos estendidos sobre o jumento como sela (Mt 21:7)
+    const manto = new THREE.Mesh(mesclar([
+      parte(Cx(0.4, 0.035, 0.6), 'veste3'),
+      parte(Cx(0.025, 0.24, 0.56), 'veste3', [0.21, -0.11, 0], [0, 0, -0.12]),
+      parte(Cx(0.025, 0.24, 0.56), 'veste3', [-0.21, -0.11, 0], [0, 0, 0.12]),
+    ]), MAT_PESSOA);
+    manto.position.set(0, glb.alturaSela + 0.05, -0.05);
+    manto.castShadow = true;
+    glb.raiz.add(manto);
+    glb.manto = manto;
+    return glb;
+  }
+  return criarJumentoProcedural();
+}
+
+function criarJumentoProcedural() {
   const P = [];
   const c = 'veste4';
   P.push(parte(Cx(0.36, 0.42, 0.95), c, [0, 0.82, 0]));
@@ -289,7 +328,16 @@ export function criarJumento() {
   return { raiz, malha, ang: 0 };
 }
 
-export function animarJumento(j, { vel, dt, t }) {
+export function animarJumento(j, args) {
+  if (j.mixer) {
+    animarAnimal(j, args);
+    if (j.manto) j.manto.position.y = j.alturaSela + 0.05 + (j.ajuste.position.y - (j.ajuste.userData.y0 ?? j.ajuste.position.y));
+    return;
+  }
+  return animarJumentoProcedural(j, args);
+}
+
+function animarJumentoProcedural(j, { vel, dt, t }) {
   const rap = Math.hypot(vel.x, vel.z);
   if (rap > 0.15) {
     const alvo = Math.atan2(vel.x, vel.z);

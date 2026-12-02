@@ -5,29 +5,31 @@
 import * as THREE from 'three';
 import { cor } from './paleta.js';
 import { criarPessoa, animarPessoa, definirPose, criarJumento, animarJumento } from './pessoas.js';
+import { criarAnimal, ESPECIES } from './animais.js';
+import { COMPARTILHADOS } from './modelos.js';
 
 // ---------------------------------------------------------------- elenco
 
 export const ELENCO = {
-  viajante: { nome: 'Você', spec: { veste: 'veste4', manto: 'manto', cabeca: 'capuz', corCabeca: 'manto', item: 'lanterna', cabelo: 'cabelo' } },
-  jesus: { nome: 'Jesus', spec: { veste: 'linho', manto: 'veste2', barba: 'cabelo', cabelo: 'cabelo', cabeloLongo: true, altura: 1.76 } },
-  pedro: { nome: 'Pedro', spec: { veste: 'veste1', manto: 'veste4', barba: 'grisalho', cabelo: 'grisalho', altura: 1.8 } },
-  joao: { nome: 'João', spec: { veste: 'veste6', manto: 'veste2', cabelo: 'cabelo', altura: 1.7 } },
-  tiago: { nome: 'Tiago', spec: { veste: 'veste3', manto: 'veste4', barba: 'cabelo', altura: 1.77 } },
-  judas: { nome: 'Judas', spec: { veste: 'veste4', manto: 'veste5', barba: 'cabelo', cabeca: 'lenco', corCabeca: 'veste4', bolsa: true, altura: 1.74 } },
-  madalena: { nome: 'Maria Madalena', spec: { veste: 'veste6', cabeca: 'veu', corCabeca: 'veste3', altura: 1.63 } },
-  maria: { nome: 'Maria, mãe de Jesus', spec: { veste: 'veste2', cabeca: 'veu', corCabeca: 'veste2', altura: 1.6 } },
-  pilatos: { nome: 'Pôncio Pilatos', spec: { tipo: 'toga', veste: 'linho', manto: 'linho', cabelo: 'cabelo', altura: 1.77 } },
-  caifas: { nome: 'Caifás', spec: { tipo: 'sacerdote', veste: 'linho', manto: 'veste2', barba: 'grisalho', cabeca: 'turbante', altura: 1.74 } },
-  sacerdote: { nome: 'Sacerdote', spec: { tipo: 'sacerdote', veste: 'linho', manto: 'veste4', barba: 'cabelo', cabeca: 'turbante' } },
-  anciao: { nome: 'Ancião', spec: { veste: 'veste6', manto: 'veste1', barba: 'grisalho', cabeca: 'lenco', corCabeca: 'linho' } },
-  malco: { nome: 'Malco', spec: { veste: 'veste1', cabeca: 'lenco', corCabeca: 'veste1', barba: 'cabelo' } },
-  guardaTemplo: { nome: 'Guarda do Templo', spec: { veste: 'veste4', cinto: 'bronze', cabeca: 'lenco', corCabeca: 'veste4', item: 'cajado', barba: 'cabelo' } },
+  viajante: { nome: 'Você', spec: { base: 'homem-b', veste: 'veste4', manto: 'manto', cabeca: 'capuz', corCabeca: 'manto', item: 'lanterna', cabelo: 'cabelo' } },
+  jesus: { nome: 'Jesus', spec: { base: 'homem-a', veste: 'linho', manto: 'veste2', barba: 'cabelo', cabelo: 'cabelo', cabeloLongo: true, altura: 1.76 } },
+  pedro: { nome: 'Pedro', spec: { base: 'homem-c', veste: 'veste1', manto: 'veste4', barba: 'grisalho', cabelo: 'grisalho', altura: 1.8 } },
+  joao: { nome: 'João', spec: { base: 'homem-d', veste: 'veste6', manto: 'veste2', cabelo: 'cabelo', altura: 1.7 } },
+  tiago: { nome: 'Tiago', spec: { base: 'homem-b', veste: 'veste3', manto: 'veste4', barba: 'cabelo', altura: 1.77 } },
+  judas: { nome: 'Judas', spec: { base: 'homem-a', veste: 'veste4', manto: 'veste5', barba: 'cabelo', cabeca: 'lenco', corCabeca: 'veste4', bolsa: true, altura: 1.74 } },
+  madalena: { nome: 'Maria Madalena', spec: { base: 'mulher-d', mulher: true, veste: 'veste6', cabeca: 'veu', corCabeca: 'veste3', altura: 1.63 } },
+  maria: { nome: 'Maria, mãe de Jesus', spec: { base: 'mulher-b', mulher: true, veste: 'veste2', cabeca: 'veu', corCabeca: 'veste2', altura: 1.6 } },
+  pilatos: { nome: 'Pôncio Pilatos', spec: { base: 'homem-b', tipo: 'toga', veste: 'linho', manto: 'linho', cabelo: 'cabelo', altura: 1.77 } },
+  caifas: { nome: 'Caifás', spec: { base: 'homem-c', tipo: 'sacerdote', veste: 'linho', manto: 'veste2', barba: 'grisalho', cabeca: 'turbante', altura: 1.74 } },
+  sacerdote: { nome: 'Sacerdote', spec: { base: 'homem-d', tipo: 'sacerdote', veste: 'linho', manto: 'veste4', barba: 'cabelo', cabeca: 'turbante' } },
+  anciao: { nome: 'Ancião', spec: { base: 'homem-c', cabelo: 'grisalho', veste: 'veste6', manto: 'veste1', barba: 'grisalho', cabeca: 'lenco', corCabeca: 'linho' } },
+  malco: { nome: 'Malco', spec: { base: 'homem-d', veste: 'veste1', cabeca: 'lenco', corCabeca: 'veste1', barba: 'cabelo' } },
+  guardaTemplo: { nome: 'Guarda do Templo', spec: { base: 'homem-c', veste: 'veste4', cinto: 'bronze', cabeca: 'lenco', corCabeca: 'veste4', item: 'cajado', barba: 'cabelo' } },
   romano: { nome: 'Soldado romano', spec: { tipo: 'romano', veste: 'tunicaRomana', cabeca: 'capacete', item: 'lanca', escudo: true } },
   centuriao: { nome: 'Centurião', spec: { tipo: 'romano', veste: 'tunicaRomana', cabeca: 'capacete', item: 'espada', escudo: true, altura: 1.8 } },
-  serva: { nome: 'Serva', spec: { veste: 'veste1', cabeca: 'veu', corCabeca: 'veste6', altura: 1.58 } },
-  aguadeiro: { nome: 'Homem do cântaro', spec: { veste: 'veste1', cabeca: 'lenco', corCabeca: 'veste6', cantaro: true, barba: 'cabelo' } },
-  simao: { nome: 'Simão de Cirene', spec: { veste: 'veste3', manto: 'veste1', barba: 'cabelo', cabeca: 'lenco', corCabeca: 'veste1', peleEscura: true, pele: 'peleEscura' } },
+  serva: { nome: 'Serva', spec: { base: 'mulher-a', mulher: true, veste: 'veste1', cabeca: 'veu', corCabeca: 'veste6', altura: 1.58 } },
+  aguadeiro: { nome: 'Homem do cântaro', spec: { base: 'homem-a', veste: 'veste1', cabeca: 'lenco', corCabeca: 'veste6', cantaro: true, barba: 'cabelo' } },
+  simao: { nome: 'Simão de Cirene', spec: { base: 'homem-c', veste: 'veste3', manto: 'veste1', barba: 'cabelo', cabeca: 'lenco', corCabeca: 'veste1', peleEscura: true, pele: 'peleEscura' } },
 };
 
 const POVO = [
@@ -89,17 +91,23 @@ const _v = new THREE.Vector3();
 export function criarAtor(id, def, fase, cena) {
   const base = ELENCO[def.elenco || id] || null;
   let spec = { ...(base?.spec || POVO[(def.povo ?? hash(id)) % POVO.length]), ...(def.spec || {}) };
+  if (!base) spec = { mulher: spec.cabeca === 'veu', variante: hash(`${id}#`) >>> 3, ...spec };
   const ator = {
     id, nome: def.nome || base?.nome || 'Morador', def,
     vel: new THREE.Vector3(), rota: [], velMax: def.vel || 1.4, olhar: null,
     visivel: def.visivel !== false, papel: def.guarda ? 'guarda' : 'npc', montaria: null,
     falaAmbiente: def.fala || null, interativo: def.interativo || null, raio: 0.3, contada: false,
   };
-  if (def.tipo === 'jumento') {
-    const j = criarJumento();
+  if (def.tipo === 'jumento' || def.tipo === 'animal') {
+    // animais (GLB com esqueleto): jumento, cavalo, boi, ovelha, cabra, galo
+    const j = def.tipo === 'jumento' ? criarJumento() : criarAnimal(def.especie, def) || { raiz: new THREE.Group(), ang: 0, vazio: true };
     ator.p = null;
     ator.jumento = j;
     ator.raiz = j.raiz;
+    ator.animal = def.tipo === 'animal' ? def.especie : 'jumento';
+    ator.raio = { boi: 0.6, cavalo: 0.55, jumento: 0.45, ovelha: 0.32, cabra: 0.3, galo: 0.14 }[ator.animal] || 0.4;
+    ator.velMax = def.vel || (ESPECIES[ator.animal]?.passo ?? 1) * 0.8;
+    if (def.nome == null) ator.nome = { boi: 'Boi', cavalo: 'Cavalo', jumento: 'Jumento', ovelha: 'Ovelha', cabra: 'Cabra', galo: 'Galo' }[ator.animal] || 'Animal';
   } else {
     ator.p = criarPessoa(spec);
     ator.raiz = ator.p.raiz;
@@ -113,6 +121,7 @@ export function criarAtor(id, def, fase, cena) {
   if (def.ang != null) { if (ator.p) ator.p.ang = def.ang; else ator.jumento.ang = def.ang; }
   ator.raiz.visible = ator.visivel;
   cena.add(ator.raiz);
+  if (def.vagar) { ator.casa = ator.pos.clone(); ator.tVagar = Math.random() * 4; }
 
   if (def.guarda) {
     const g = def.guarda;
@@ -144,7 +153,9 @@ export function descartarAtor(a) {
   a.raiz.parent?.remove(a.raiz);
   if (a.cone) { a.cone.parent?.remove(a.cone); a.cone.geometry.dispose(); a.cone.material.dispose(); }
   if (a.medidor) { a.medidor.parent?.remove(a.medidor); a.medidor.geometry.dispose(); a.medidor.material.dispose(); }
-  a.raiz.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+  a.raiz.traverse((o) => { if (o.geometry && !COMPARTILHADOS.has(o.geometry)) o.geometry.dispose(); });
+  const mx = a.p?.mixer || a.jumento?.mixer;
+  if (mx) { mx.stopAllAction(); mx.uncacheRoot(mx.getRoot()); }
 }
 
 // ---------------------------------------------------------------- ações sobre atores
@@ -260,6 +271,19 @@ export function atualizarAtores(atores, ctx) {
       }
     } else if (a.rotaLoop && !a.rota.length) {
       a.rota = a.rotaLoop.map(([c, r]) => fase.pos(c, r));
+    } else if (a.casa && !a.rota.length && !(a.g && a.g.ativo)) {
+      // pastar/vagar: pausa, depois um passeio curto perto de casa (animais, multidão)
+      a.tVagar -= dt;
+      if (a.tVagar <= 0) {
+        const r = a.def.vagar;
+        const ang = Math.random() * Math.PI * 2;
+        const d = r * (0.35 + 0.65 * Math.random());
+        const alvo = new THREE.Vector3(a.casa.x + Math.cos(ang) * d, 0, a.casa.z + Math.sin(ang) * d);
+        const teste = alvo.clone();
+        fase.resolver(teste, a.raio);
+        if (Math.hypot(teste.x - alvo.x, teste.z - alvo.z) < 0.05) a.rota = [alvo];
+        a.tVagar = (a.animal ? 3 : 5) + Math.random() * (a.animal ? 6 : 9);
+      }
     }
     if (!a.montaria) mover(a, fase, dt);
     a.raiz.visible = !longe;
@@ -269,10 +293,15 @@ export function atualizarAtores(atores, ctx) {
         a.p.angAlvo = Math.atan2(a.olhar.x - a.pos.x, a.olhar.z - a.pos.z);
       } else if (!a.g || a.g.estado === 'caido') a.p.angAlvo = null;
       animarPessoa(a.p, { vel: a.montaria ? a.montaria.vel : a.vel, dt, t, reduzMov });
-    } else if (a.jumento) animarJumento(a.jumento, { vel: a.vel, dt, t });
+    } else if (a.jumento && !a.jumento.vazio) {
+      if (a.olhar) a.jumento.angAlvo = Math.atan2(a.olhar.x - a.pos.x, a.olhar.z - a.pos.z); else a.jumento.angAlvo = null;
+      animarJumento(a.jumento, { vel: a.vel, dt, t, reduzMov });
+    }
     if (a.montaria) {
       a.pos.copy(a.montaria.pos);
-      a.pos.y = 0.62;
+      // sentado no lombo: quadril do cavaleiro na altura da sela
+      const j = a.montaria.jumento;
+      a.pos.y = j.alturaSela != null ? j.alturaSela + 0.06 - (a.p.quadril ?? 0.95) : 0.62;
       a.p.ang = a.montaria.jumento.ang;
     }
     if (a.cone) {
@@ -293,7 +322,7 @@ export function atualizarAtores(atores, ctx) {
     }
   }
   // separação entre corpos (ninguém atravessa ninguém)
-  const corpos = atores.filter((a) => a.visivel && a.p && !a.montaria && !a.semColisao && !(a.g && a.g.estado === 'caido'));
+  const corpos = atores.filter((a) => a.visivel && (a.p || (a.jumento && !a.jumento.vazio)) && !a.montaria && !a.semColisao && !(a.g && a.g.estado === 'caido'));
   for (let i = 0; i < corpos.length; i++) {
     const a = corpos[i];
     for (let j = i + 1; j < corpos.length; j++) {
@@ -301,8 +330,9 @@ export function atualizarAtores(atores, ctx) {
       const dx = b.pos.x - a.pos.x;
       const dz = b.pos.z - a.pos.z;
       const d = Math.hypot(dx, dz);
-      if (d < 0.6 && d > 1e-4) {
-        const k = (0.6 - d) / 2 / d;
+      const m = Math.max(0.6, a.raio + b.raio);
+      if (d < m && d > 1e-4) {
+        const k = (m - d) / 2 / d;
         a.pos.x -= dx * k; a.pos.z -= dz * k;
         b.pos.x += dx * k; b.pos.z += dz * k;
       }
@@ -311,8 +341,9 @@ export function atualizarAtores(atores, ctx) {
       const dx = jogador.pos.x - a.pos.x;
       const dz = jogador.pos.z - a.pos.z;
       const d = Math.hypot(dx, dz);
-      if (d < 0.62 && d > 1e-4) {
-        const k = (0.62 - d) / d;
+      const m = Math.max(0.62, a.raio + 0.32);
+      if (d < m && d > 1e-4) {
+        const k = (m - d) / d;
         jogador.pos.x += dx * k * 0.7; jogador.pos.z += dz * k * 0.7;
         a.pos.x -= dx * k * 0.3; a.pos.z -= dz * k * 0.3;
       }

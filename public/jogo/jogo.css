@@ -155,6 +155,7 @@ kbd { font: 600 13px var(--sans); border: 1px solid color-mix(in srgb, var(--oss
 .marca-p { font-size: 40px; margin: 0; position: relative; }
 .barra { position: relative; width: 140px; height: 2px; background: color-mix(in srgb, var(--osso) 15%, transparent); overflow: hidden; border-radius: 1px; }
 .barra i { position: absolute; inset: 0; width: 40%; background: var(--brasa); animation: barra 1.6s ease-in-out infinite; }
+.barra.progresso i { width: 100%; animation: none; transform-origin: left; transform: scaleX(var(--p, 0)); transition: transform .25s ease-out; }
 @keyframes barra { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 .carregando-txt { position: relative; margin: 0; font-size: 15px; color: color-mix(in srgb, var(--osso) 75%, transparent); }
 .erro { position: fixed; inset: auto var(--g) 30%; text-align: center; }
