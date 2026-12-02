@@ -23,16 +23,31 @@ export class Entrada {
     addEventListener('keyup', (e) => this.teclas.delete(e.code));
     addEventListener('blur', () => this.teclas.clear());
 
+    // câmera: arrastar o lado direito (toque) ou o botão direito do mouse gira a câmera
+    this.arrasto = null; // { id, x }
+    this.dYaw = 0;
+    superficie.addEventListener('contextmenu', (e) => e.preventDefault());
     superficie.addEventListener('pointerdown', (e) => {
+      const ladoDireito = this.controlesNaTela && e.pointerType !== 'mouse' && e.clientX > innerWidth * 0.55;
+      if (ladoDireito || (e.pointerType === 'mouse' && e.button === 2)) {
+        if (this.arrasto) return;
+        e.preventDefault();
+        try { superficie.setPointerCapture?.(e.pointerId); } catch { /* ok */ }
+        this.arrasto = { id: e.pointerId, x: e.clientX };
+        return;
+      }
       if (this.ponteiro) return; // aceito mesmo inativo: o gesto vale assim que o controle é liberado
-      // no toque, o lado direito é dos botões: só a metade esquerda move o personagem
-      if (this.controlesNaTela && e.pointerType !== 'mouse' && e.clientX > innerWidth * 0.55) return;
       e.preventDefault();
       try { superficie.setPointerCapture?.(e.pointerId); } catch { /* ponteiro já solto */ }
       this.ponteiro = { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY };
       this.mostrarJoy();
     });
     superficie.addEventListener('pointermove', (e) => {
+      if (this.arrasto && e.pointerId === this.arrasto.id) {
+        this.dYaw -= (e.clientX - this.arrasto.x) * 0.0075;
+        this.arrasto.x = e.clientX;
+        return;
+      }
       if (!this.ponteiro || e.pointerId !== this.ponteiro.id) return;
       this.ponteiro.x = e.clientX;
       this.ponteiro.y = e.clientY;
@@ -48,12 +63,25 @@ export class Entrada {
       this.mostrarJoy();
     });
     const soltar = (e) => {
+      if (this.arrasto && e.pointerId === this.arrasto.id) { this.arrasto = null; return; }
       if (!this.ponteiro || e.pointerId !== this.ponteiro.id) return;
       this.ponteiro = null;
       this.repouso(this.emRepouso);
     };
     superficie.addEventListener('pointerup', soltar);
     superficie.addEventListener('pointercancel', soltar);
+  }
+
+  /** Giro de câmera acumulado desde a última leitura (radianos), incluindo teclas Q/R e o direcional direito do gamepad. */
+  lerGiro(dt) {
+    let g = this.dYaw;
+    this.dYaw = 0;
+    if (this.teclas.has('KeyQ')) g += 2.2 * dt;
+    if (this.teclas.has('KeyR')) g -= 2.2 * dt;
+    const gp = (navigator.getGamepads?.() || []).find(Boolean);
+    const ax = gp?.axes?.[2] || 0;
+    if (Math.abs(ax) > 0.2) g -= ax * 2.4 * dt;
+    return g;
   }
 
   mostrarJoy() {
@@ -94,6 +122,8 @@ export class Entrada {
   soltarTudo() {
     this.teclas.clear();
     this.ponteiro = null;
+    this.arrasto = null;
+    this.dYaw = 0;
     this.botaoAcao = false;
     this.repouso(false);
   }

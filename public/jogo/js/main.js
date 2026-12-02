@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { PALETA, DERIVADAS, cor, misturar } from './paleta.js';
 import { HISTORIA, epilogo } from './historia.js';
-import { construirFase, ESPEC } from './mundo.js';
+import { construirFase, ESPEC, criarHalo } from './mundo.js';
 import { criarPessoa, animarPessoa, definirPose } from './pessoas.js';
 import { ELENCO, criarAtor, descartarAtor, atualizarAtores, podeDerrubar, derrubar, acertar, alertar } from './atores.js';
 import { Entrada } from './entrada.js';
@@ -31,7 +31,7 @@ function gravar(chave, valor) {
   try { localStorage.setItem(chave, JSON.stringify(valor)); } catch { /* sem armazenamento: segue */ }
 }
 const clonar = (o) => JSON.parse(JSON.stringify(o));
-const config = ler('umissao.config', { som: true, brilho: 1, qualidade: toque ? 'media' : 'alta', controles: toque, controlesManual: false });
+const config = ler('umissao.config', { som: true, brilho: 1, qualidade: toque ? 'media' : 'alta', controles: toque, controlesManual: false, camera: '3d' });
 const progresso = ler('umissao.progresso', { cap: null, etapa: 0, estado: null, max: 0, inicios: {} });
 const BRILHOS = [0.85, 1.0, 1.2, 1.45];
 const QUALIDADES = {
@@ -61,7 +61,21 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const cena = new THREE.Scene();
 cena.background = DERIVADAS.nevoa.clone();
 cena.fog = new THREE.FogExp2(DERIVADAS.nevoa.clone(), 0.03);
-const camera = new THREE.PerspectiveCamera(40, 1, 0.5, 160);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.3, 420);
+const tresD = () => config.camera === '3d' && jogo.modo !== 'promo' && jogo.modo !== 'vitrine';
+
+// céu em degradê (horizonte = névoa, zênite por hora do dia) + disco de sol/lua: profundidade para a câmera 3D
+const ceu = new THREE.Mesh(new THREE.SphereGeometry(330, 32, 16), new THREE.ShaderMaterial({
+  uniforms: { uHoriz: { value: new THREE.Color() }, uZen: { value: new THREE.Color() } },
+  vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: 'uniform vec3 uHoriz; uniform vec3 uZen; varying vec3 vD; void main(){ float k = smoothstep(-0.02, 0.55, vD.y); vec3 c = mix(uHoriz, uZen, k); c = mix(c, uHoriz * 0.7, smoothstep(0.0, -0.25, vD.y)); gl_FragColor = vec4(c, 1.0); }',
+  side: THREE.BackSide, depthWrite: false, fog: false,
+}));
+ceu.renderOrder = -10;
+ceu.frustumCulled = false;
+const astro = criarHalo('osso', 46, 0.3);
+astro.renderOrder = -9;
+astro.material.depthTest = false;
 
 const hemi = new THREE.HemisphereLight(DERIVADAS.ceuHemi, cor('tinta'), 1.1);
 const sol = new THREE.DirectionalLight(DERIVADAS.luzLua, 1.0);
@@ -69,7 +83,7 @@ sol.castShadow = true;
 Object.assign(sol.shadow.camera, { left: -18, right: 18, top: 22, bottom: -22, near: 1, far: 80 });
 sol.shadow.bias = -0.0006;
 sol.shadow.normalBias = 0.04;
-cena.add(hemi, sol, sol.target);
+cena.add(hemi, sol, sol.target, ceu, astro);
 const spot = new THREE.SpotLight(cor('osso'), 26, 16, 0.3, 0.85, 1.4);
 cena.add(spot, spot.target);
 const luzLanterna = new THREE.PointLight(cor('brasa'), 8, 10, 1.4);
@@ -86,18 +100,18 @@ function aplicarQualidade() {
 
 // ---------------------------------------------------------------- ambientes (hora do dia)
 const AMB = {
-  dia: { fundo: DERIVADAS.ceuDia, ceu: misturar('osso', 'azinhavre', 0.25), chao: DERIVADAS.terra, hemi: 1.75, sol: misturar('osso', 'brasa', 0.12), solI: 3.0, nevoa: 0.3, lant: 0.3, spot: 10, noite: 0 },
-  tarde: { fundo: misturar('pedra', 'brasa', 0.22), ceu: misturar('osso', 'brasa', 0.2), chao: DERIVADAS.terra, hemi: 1.5, sol: misturar('brasa', 'osso', 0.5), solI: 2.6, nevoa: 0.38, lant: 0.55, spot: 16, noite: 0 },
-  noite: { fundo: DERIVADAS.nevoa, ceu: DERIVADAS.ceuHemi, chao: cor('tinta'), hemi: 1.1, sol: DERIVADAS.luzLua, solI: 1.0, nevoa: 0.52, lant: 1, spot: 26, noite: 1 },
-  trevas: { fundo: misturar('tinta', 'ardosia', 0.25), ceu: misturar('ardosia', 'sangue', 0.18), chao: cor('tinta'), hemi: 0.6, sol: DERIVADAS.luzLua, solI: 0.3, nevoa: 0.75, lant: 1, spot: 18, noite: 1 },
-  aurora: { fundo: misturar('ardosia', 'azinhavre', 0.3), ceu: misturar('ardosia', 'azinhavre', 0.45), chao: cor('tinta'), hemi: 1.0, sol: misturar('azinhavre', 'osso', 0.5), solI: 0.8, nevoa: 0.5, lant: 1, spot: 22, noite: 1 },
-  alvorada: { fundo: misturar('poeira', 'brasa', 0.3), ceu: misturar('osso', 'brasa', 0.25), chao: DERIVADAS.terra, hemi: 1.3, sol: misturar('osso', 'brasa', 0.3), solI: 2.4, nevoa: 0.34, lant: 0.6, spot: 14, noite: 0 },
+  dia: { zen: misturar('azinhavre', 'osso', 0.5), fundo: DERIVADAS.ceuDia, ceu: misturar('osso', 'azinhavre', 0.25), chao: DERIVADAS.terra, hemi: 1.75, sol: misturar('osso', 'brasa', 0.12), solI: 3.0, nevoa: 0.3, lant: 0.3, spot: 10, noite: 0 },
+  tarde: { zen: misturar('ardosia', 'azinhavre', 0.45), fundo: misturar('pedra', 'brasa', 0.22), ceu: misturar('osso', 'brasa', 0.2), chao: DERIVADAS.terra, hemi: 1.5, sol: misturar('brasa', 'osso', 0.5), solI: 2.6, nevoa: 0.38, lant: 0.55, spot: 16, noite: 0 },
+  noite: { zen: misturar('tinta', 'ardosia', 0.2), fundo: DERIVADAS.nevoa, ceu: DERIVADAS.ceuHemi, chao: cor('tinta'), hemi: 1.1, sol: DERIVADAS.luzLua, solI: 1.0, nevoa: 0.52, lant: 1, spot: 26, noite: 1 },
+  trevas: { zen: cor('tinta'), fundo: misturar('tinta', 'ardosia', 0.25), ceu: misturar('ardosia', 'sangue', 0.18), chao: cor('tinta'), hemi: 0.6, sol: DERIVADAS.luzLua, solI: 0.3, nevoa: 0.75, lant: 1, spot: 18, noite: 1 },
+  aurora: { zen: misturar('ardosia', 'azinhavre', 0.25), fundo: misturar('ardosia', 'azinhavre', 0.3), ceu: misturar('ardosia', 'azinhavre', 0.45), chao: cor('tinta'), hemi: 1.0, sol: misturar('azinhavre', 'osso', 0.5), solI: 0.8, nevoa: 0.5, lant: 1, spot: 22, noite: 1 },
+  alvorada: { zen: misturar('azinhavre', 'osso', 0.42), fundo: misturar('poeira', 'brasa', 0.3), ceu: misturar('osso', 'brasa', 0.25), chao: DERIVADAS.terra, hemi: 1.3, sol: misturar('osso', 'brasa', 0.3), solI: 2.4, nevoa: 0.34, lant: 0.6, spot: 14, noite: 0 },
 };
 const amb = { atual: null, de: null, para: null, t: 0, dur: 0 };
-function copiaAmb(a) { return { ...a, fundo: a.fundo.clone(), ceu: a.ceu.clone(), chao: a.chao.clone(), sol: a.sol.clone() }; }
+function copiaAmb(a) { return { ...a, zen: a.zen.clone(), fundo: a.fundo.clone(), ceu: a.ceu.clone(), chao: a.chao.clone(), sol: a.sol.clone() }; }
 function misturaAmb(a, b, k) {
   const r = copiaAmb(a);
-  for (const c of ['fundo', 'ceu', 'chao', 'sol']) r[c].lerp(b[c], k);
+  for (const c of ['zen', 'fundo', 'ceu', 'chao', 'sol']) r[c].lerp(b[c], k);
   for (const n of ['hemi', 'solI', 'nevoa', 'lant', 'spot', 'noite']) r[n] = a[n] + (b[n] - a[n]) * k;
   return r;
 }
@@ -118,6 +132,9 @@ function aplicarAmb() {
   hemi.intensity = a.hemi;
   sol.color.copy(a.sol);
   sol.intensity = a.solI;
+  ceu.material.uniforms.uHoriz.value.copy(a.fundo);
+  ceu.material.uniforms.uZen.value.copy(a.zen);
+  astro.material.opacity = a.noite > 0.5 ? 0.32 : 0.22;
 }
 
 // ---------------------------------------------------------------- jogador
@@ -149,7 +166,8 @@ cena.add(jogador.p.raiz);
 const jogo = { modo: 'carregando', fase: null, cap: 0, sessao: 0, legendaPulada: false, foco: 'jogador', t: 0 };
 const cam = {
   modo: 'jogo', dist: 18, pitch: THREE.MathUtils.degToRad(50), largVis: 10,
-  atual: { alvo: new THREE.Vector3(), dist: 18, pitch: THREE.MathUtils.degToRad(50) },
+  atual: { alvo: new THREE.Vector3(), dist: 18, pitch: THREE.MathUtils.degToRad(50), yaw: 0 },
+  yaw: 0, tManual: 0,
   cena: null, tween: null, seguir: null, tremor: 0, tTremor: 0, fala: null,
 };
 
@@ -187,7 +205,7 @@ const motor = {
     cam.modo = 'cena';
     cam.tween = null;
     cam.seguir = null;
-    cam.cena = { alvo: cam.atual.alvo.clone(), dist: cam.atual.dist, pitch: cam.atual.pitch };
+    cam.cena = { alvo: cam.atual.alvo.clone().setY(0), dist: cam.atual.dist, pitch: cam.atual.pitch, yaw: cam.atual.yaw };
   },
   sairCena() {
     document.body.classList.remove('cinema');
@@ -196,18 +214,20 @@ const motor = {
     if (jogo.modo === 'jogo') ui.hud.hidden = false;
     cam.modo = 'jogo';
     cam.seguir = null;
+    cam.yaw = cam.atual.yaw;
+    cam.tManual = 1.2;
     motor.focoSpot('jogador');
     for (const a of motor.atores.values()) a.olhar = null;
     jogador.olhar = null;
     jogador.rota = null;
   },
   cameraCena(o, pulando) {
-    if (!cam.cena) cam.cena = { alvo: cam.atual.alvo.clone(), dist: cam.atual.dist, pitch: cam.atual.pitch };
+    if (!cam.cena) cam.cena = { alvo: cam.atual.alvo.clone().setY(0), dist: cam.atual.dist, pitch: cam.atual.pitch, yaw: cam.atual.yaw };
     const alvo = resolverAlvo(o.alvo);
-    const para = { alvo, dist: o.dist ?? cam.cena.dist, pitch: o.pitch != null ? THREE.MathUtils.degToRad(o.pitch) : cam.cena.pitch };
+    const para = { alvo, dist: o.dist ?? cam.cena.dist, pitch: o.pitch != null ? THREE.MathUtils.degToRad(o.pitch) : cam.cena.pitch, yaw: o.yaw != null ? THREE.MathUtils.degToRad(o.yaw) : 0 };
     cam.seguir = o.seguir || null;
     if (pulando || !o.dur) { cam.cena = para; cam.tween = null; return Promise.resolve(); }
-    cam.tween = { de: { alvo: cam.cena.alvo.clone(), dist: cam.cena.dist, pitch: cam.cena.pitch }, para, t: 0, dur: o.dur };
+    cam.tween = { de: { alvo: cam.cena.alvo.clone(), dist: cam.cena.dist, pitch: cam.cena.pitch, yaw: cam.cena.yaw ?? 0 }, para, t: 0, dur: o.dur };
     return J.esperar(o.dur);
   },
   legenda(texto, ref) {
@@ -293,8 +313,10 @@ function montarCapitulo(idx, def = HISTORIA[idx]) {
   ambiente(def.ambiente || 'noite', 0);
   cam.modo = 'jogo';
   cam.fala = null;
+  cam.yaw = 0;
+  cam.tManual = 0;
   jogo.foco = 'jogador';
-  enquadrar(true);
+  enquadrarJogo(true);
 }
 
 // ---------------------------------------------------------------- câmera
@@ -336,9 +358,86 @@ function enquadrar(imediato = false, dt = 0) {
   }
 }
 
+// ---- câmera 3D em terceira pessoa: atrás do viajante, gira com o dedo, desvia de paredes
+const difAng = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+const PITCH_3D = THREE.MathUtils.degToRad(17);
+function distLivre(alvo, yaw, pitch, dist) {
+  const f = jogo.fase;
+  const dx = Math.sin(yaw) * Math.cos(pitch);
+  const dy = Math.sin(pitch);
+  const dz = Math.cos(yaw) * Math.cos(pitch);
+  // a câmera não atravessa as muralhas altas (norte, leste, oeste)
+  const minX = f.cx(1) - 0.6;
+  const maxX = f.cx(f.W - 2) + 0.6;
+  const minZ = f.cz(1) - 0.6;
+  for (let s = 0.6; s <= dist; s += 0.25) {
+    const x = alvo.x + dx * s;
+    const z = alvo.z + dz * s;
+    if (x < minX || x > maxX || z < minZ) return Math.max(1.3, s - 0.3); // ao sul, a boca de cena é baixa: a câmera pode recuar
+    if (alvo.y + dy * s < f.alturaEm(x, z) + 0.35) return Math.max(1.3, s - 0.45);
+  }
+  return dist;
+}
+function seguir3D(imediato = false, dt = 0) {
+  if (!jogo.fase) return;
+  const retrato = innerWidth / Math.max(1, innerHeight) < 0.9;
+  let dist = retrato ? 8.4 : 6.8;
+  let pitch = PITCH_3D;
+  _alvo.set(jogador.pos.x, 1.3, jogador.pos.z);
+  const giro = livre() || J.emDialogo ? entrada.lerGiro(dt) : (entrada.lerGiro(dt), 0);
+  if (giro) { cam.yaw += giro; cam.tManual = 2.2; } else cam.tManual = Math.max(0, cam.tManual - dt);
+  // acompanha de leve a direção em que o viajante anda (sem girar quando ele vem em direção à câmera)
+  const v = Math.hypot(jogador.vel.x, jogador.vel.z);
+  if (cam.tManual <= 0 && v > 1 && !J.emDialogo) {
+    const d = difAng(Math.atan2(jogador.vel.x, jogador.vel.z) + Math.PI, cam.yaw);
+    if (Math.abs(d) < 2.2) cam.yaw += d * (1 - Math.exp(-dt * 0.9)) * Math.min(1, v / 3);
+  }
+  let yaw = cam.yaw;
+  if (J.emDialogo && cam.fala) {
+    // conversa: plano lateral dos dois personagens
+    const dx = cam.fala.pos.x - jogador.pos.x;
+    const dz = cam.fala.pos.z - jogador.pos.z;
+    _alvo.set((jogador.pos.x + cam.fala.pos.x) / 2, 1.4, (jogador.pos.z + cam.fala.pos.z) / 2);
+    const y1 = Math.atan2(-dz, dx);
+    const y2 = y1 + Math.PI;
+    yaw = Math.abs(difAng(y1, cam.yaw)) < Math.abs(difAng(y2, cam.yaw)) ? y1 : y2;
+    dist = (Math.hypot(dx, dz) * 1.4 + 2.6) * (retrato ? 1.45 : 1);
+    pitch = THREE.MathUtils.degToRad(8);
+  }
+  // obstáculo atrás: primeiro sobe a câmera (grua), só depois aproxima
+  if (!J.emDialogo) {
+    const base = dist;
+    for (const extra of [0, 0.17, 0.35, 0.55]) {
+      const p = pitch + extra;
+      const d = distLivre(_alvo, yaw, p, base);
+      if (d >= base - 0.01 || extra === 0.55) { pitch = p; dist = d; break; }
+    }
+  } else dist = distLivre(_alvo, yaw, pitch, dist);
+  const a = cam.atual;
+  if (imediato) { a.alvo.copy(_alvo); a.dist = dist; a.pitch = pitch; a.yaw = yaw; return; }
+  a.alvo.lerp(_alvo, 1 - Math.exp(-dt * 9));
+  a.dist += (dist - a.dist) * (1 - Math.exp(-dt * (dist < a.dist ? 16 : 2.5)));
+  a.pitch += (pitch - a.pitch) * (1 - Math.exp(-dt * 3));
+  a.yaw += difAng(yaw, a.yaw) * (1 - Math.exp(-dt * (J.emDialogo ? 3 : 12)));
+}
+function enquadrarJogo(imediato = false, dt = 0) {
+  if (tresD()) seguir3D(imediato, dt);
+  else { cam.atual.yaw = 0; cam.yaw = 0; enquadrar(imediato, dt); }
+}
+
+/** Joystick relativo à câmera: "para cima" é sempre para onde a câmera olha. */
+function lerMovimento() {
+  const i = entrada.ler();
+  if (!tresD()) return i;
+  const y = cam.atual.yaw;
+  const c = Math.cos(y);
+  const s = Math.sin(y);
+  return { x: i.x * c + i.z * s, z: -i.x * s + i.z * c };
+}
+
 const easeIO = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 function cameraCenaQuadro(dt) {
-  if (!cam.cena) cam.cena = { alvo: cam.atual.alvo.clone(), dist: cam.atual.dist, pitch: cam.atual.pitch };
+  if (!cam.cena) cam.cena = { alvo: cam.atual.alvo.clone().setY(0), dist: cam.atual.dist, pitch: cam.atual.pitch, yaw: cam.atual.yaw };
   if (cam.seguir) {
     const p = resolverAlvo(cam.seguir);
     if (cam.tween) cam.tween.para.alvo.copy(p); else cam.cena.alvo.lerp(p, 1 - Math.exp(-dt * 3));
@@ -351,13 +450,17 @@ function cameraCenaQuadro(dt) {
       alvo: tw.de.alvo.clone().lerp(tw.para.alvo, k),
       dist: tw.de.dist + (tw.para.dist - tw.de.dist) * k,
       pitch: tw.de.pitch + (tw.para.pitch - tw.de.pitch) * k,
+      yaw: tw.de.yaw + difAng(tw.para.yaw, tw.de.yaw) * k,
     };
-    if (tw.t >= tw.dur) { cam.cena = { alvo: tw.para.alvo.clone(), dist: tw.para.dist, pitch: tw.para.pitch }; cam.tween = null; }
+    if (tw.t >= tw.dur) { cam.cena = { alvo: tw.para.alvo.clone(), dist: tw.para.dist, pitch: tw.para.pitch, yaw: tw.para.yaw }; cam.tween = null; }
   }
   cam.atual.alvo.copy(cam.cena.alvo);
+  if (tresD()) cam.atual.alvo.y = 0.9;
+  cam.atual.yaw = cam.cena.yaw ?? 0;
   // as cenas são compostas para paisagem; em retrato a câmera recua para manter quem está em cena dentro do quadro
   const asp = innerWidth / Math.max(1, innerHeight);
-  cam.atual.dist = cam.cena.dist * THREE.MathUtils.clamp(Math.pow(1.25 / asp, 0.7), 1, 2.2);
+  const fovK = Math.tan(THREE.MathUtils.degToRad(20)) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  cam.atual.dist = cam.cena.dist * fovK * THREE.MathUtils.clamp(Math.pow(1.25 / asp, 0.7), 1, 2.2);
   cam.atual.pitch = cam.cena.pitch;
 }
 
@@ -371,19 +474,24 @@ function posicionarCamera(dt) {
     tx = (Math.random() - 0.5) * f;
     tz = (Math.random() - 0.5) * f;
   }
-  camera.position.set(a.alvo.x + tx, a.alvo.y + Math.sin(a.pitch) * a.dist, a.alvo.z + Math.cos(a.pitch) * a.dist + tz);
+  const ch = Math.cos(a.pitch) * a.dist;
+  camera.position.set(a.alvo.x + Math.sin(a.yaw) * ch + tx, a.alvo.y + Math.sin(a.pitch) * a.dist, a.alvo.z + Math.cos(a.yaw) * ch + tz);
   camera.lookAt(a.alvo.x + tx, a.alvo.y, a.alvo.z + tz);
+  ceu.position.copy(camera.position);
+  astro.position.copy(camera.position).addScaledVector(ESPEC.dirLua, 300);
   sol.target.position.copy(a.alvo);
   sol.position.copy(a.alvo).addScaledVector(ESPEC.dirLua, 30);
   if (jogo.modo === 'vitrine') sol.position.copy(a.alvo).add(new THREE.Vector3(-8, 24, 22)); // folha de elenco: luz frontal
-  cena.fog.density = (amb.atual?.nevoa ?? 0.52) / a.dist;
+  cena.fog.density = tresD() ? (amb.atual?.nevoa ?? 0.52) * 0.05 : (amb.atual?.nevoa ?? 0.52) / a.dist;
 }
 
 function redimensionar() {
   renderer.setSize(innerWidth, innerHeight, false);
   camera.aspect = innerWidth / innerHeight;
+  camera.fov = tresD() ? (camera.aspect < 0.9 ? 64 : 52) : 40;
   camera.updateProjectionMatrix();
   enquadrar(true);
+  if (jogo.modo === 'jogo') enquadrarJogo(true);
 }
 addEventListener('resize', redimensionar);
 
@@ -400,7 +508,7 @@ function livre() {
 
 function esquivar() {
   if (!livre() || jogador.cdEsq > 0) return;
-  const inp = entrada.ler();
+  const inp = lerMovimento();
   const m = Math.hypot(inp.x, inp.z);
   if (m > 0.1) jogador.dirEsq.set(inp.x / m, 0, inp.z / m);
   else jogador.dirEsq.set(-Math.sin(jogador.p.ang), 0, -Math.cos(jogador.p.ang));
@@ -465,7 +573,7 @@ function passoJogador(dt) {
   const f = jogo.fase;
   const pode = livre();
   jogador.oculto = J.emCena || J.emDialogo || !ui.falha.hidden;
-  const inp = pode ? entrada.ler() : { x: 0, z: 0 };
+  const inp = pode ? lerMovimento() : { x: 0, z: 0 };
   jogador.cdEsq = Math.max(0, jogador.cdEsq - dt);
   jogador.invul = Math.max(0, jogador.invul - dt);
   jogador.cdGolpe = Math.max(0, jogador.cdGolpe - dt);
@@ -689,8 +797,9 @@ function cameraTitulo(dt) {
   const f = jogo.fase;
   const deriva = reduzMov ? 0 : Math.sin(tituloT * 0.1) * 2;
   cam.atual.alvo.set(deriva, 0, f.cz(Math.floor(f.H * 0.45)));
-  cam.atual.dist = cam.dist * 1.05;
-  cam.atual.pitch = cam.pitch - 0.1;
+  cam.atual.dist = tresD() ? 24 : cam.dist * 1.05;
+  cam.atual.pitch = tresD() ? THREE.MathUtils.degToRad(24) : cam.pitch - 0.1;
+  cam.atual.yaw = tresD() && !reduzMov ? Math.sin(tituloT * 0.05) * 0.9 : 0;
 }
 
 function abrirDiario() {
@@ -815,6 +924,14 @@ $('#btn-qualidade').addEventListener('click', () => {
   redimensionar();
   renderer.render(cena, camera);
 });
+function rotuloCamera() { $('#btn-camera').textContent = `Câmera: ${config.camera === '3d' ? '3D (atrás do personagem)' : 'mapa (vista de cima)'}`; }
+$('#btn-camera').addEventListener('click', () => {
+  config.camera = config.camera === '3d' ? 'mapa' : '3d';
+  gravar('umissao.config', config);
+  rotuloCamera();
+  redimensionar();
+});
+rotuloCamera();
 $('#btn-controles').addEventListener('click', () => {
   config.controles = !config.controles;
   config.controlesManual = true;
@@ -892,7 +1009,7 @@ function quadro() {
   L.halo.scale.setScalar(0.5 + 0.7 * Math.min(1.6, kLant));
   L.nucleo.scale.setScalar(Math.max(0.05, Math.min(1.4, kLant)));
 
-  jogo.fase.atualizar(jogo.t, dt, jogador.pos, reduzMov);
+  jogo.fase.atualizar(jogo.t, dt, jogador.pos, reduzMov, camera.position);
 
   if (amb.para) {
     amb.t += dt;
@@ -902,15 +1019,16 @@ function quadro() {
   }
 
   if (jogo.modo === 'titulo' || jogo.modo === 'conto' || jogo.modo === 'fim') cameraTitulo(dt);
-  else if (jogo.modo === 'promo') { cam.atual.alvo.copy(jogo.fase.pos(9, 6)); cam.atual.dist = 15; cam.atual.pitch = THREE.MathUtils.degToRad(33); }
-  else if (jogo.modo === 'vitrine') { cam.atual.alvo.set(-0.8, 1.7, 0.3); cam.atual.dist = 13.2; cam.atual.pitch = THREE.MathUtils.degToRad(9); }
+  else if (jogo.modo === 'promo') { cam.atual.yaw = 0; cam.atual.alvo.copy(jogo.fase.pos(9, 6)); cam.atual.dist = 15; cam.atual.pitch = THREE.MathUtils.degToRad(33); }
+  else if (jogo.modo === 'vitrine') { cam.atual.yaw = 0; cam.atual.alvo.set(-0.8, 1.7, 0.3); cam.atual.dist = 13.2; cam.atual.pitch = THREE.MathUtils.degToRad(9); }
   else if (cam.modo === 'cena') cameraCenaQuadro(dt);
-  else enquadrar(false, dt);
+  else enquadrarJogo(false, dt);
   posicionarCamera(dt);
 
   // follow spot (L1): no jogador; nas cenas, em quem tem o foco
   const fp = jogo.foco === 'jogador' ? jogador.pos : motor.atores.get(jogo.foco)?.pos || jogador.pos;
-  spot.position.set(fp.x + 1.2, 8, fp.z + 3.5);
+  const sy = cam.atual.yaw || 0;
+  spot.position.set(fp.x + 1.2 * Math.cos(sy) + 3.5 * Math.sin(sy), 8, fp.z - 1.2 * Math.sin(sy) + 3.5 * Math.cos(sy));
   spot.target.position.set(fp.x, 0.6, fp.z);
   spot.intensity = amb.atual?.spot ?? 26;
 
@@ -922,6 +1040,7 @@ function quadro() {
 aplicarQualidade();
 redimensionar();
 if (PROMO) prepararPromo(); else if (VITRINE) prepararVitrine(); else prepararTitulo();
+redimensionar();
 renderer.compile(cena, camera);
 renderer.render(cena, camera);
 requestAnimationFrame(() => {

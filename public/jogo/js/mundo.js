@@ -264,6 +264,8 @@ function instanciar(geo, material, matrizes, cores, sombra = true) {
 }
 
 const SOLIDO_CHEIO = new Set(['#', ' ', 'C', 'G']);
+// faces de uma célula: [dc, dr, rotação Y] (sul, norte, leste, oeste)
+const FACES = [[0, 1, 0], [0, -1, Math.PI], [1, 0, Math.PI / 2], [-1, 0, -Math.PI / 2]];
 const BAIXOS = new Set(['=', 'M', 'J', 'W', 't', 'F']);
 
 // ---------------------------------------------------------------- decorações (cruzes, trono, objetos de cena)
@@ -404,10 +406,15 @@ export function construirFase(def, { maxLuzes = 5 } = {}) {
     const alt = 2.8 + (((c * 7 + r * 13) % 3) * 0.3);
     casas.push(mat(cx(c), alt / 2, cz(r), 0, 0, 0, 1, alt / 3.2, 1));
     coresCasa.push(baseCasa.clone().multiplyScalar(0.82 + aleat() * 0.2));
-    const sul = celula(c, r + 1);
-    if (temPiso(sul) && sul !== 'C') {
-      if (aleat() < 0.55) vaos.push(mat(cx(c) + (aleat() - 0.5) * 0.6, 0.85, cz(r) + CELULA / 2 + 0.01, 0, 0, 0, 0.75, 1.7, 0.04));
-      if (aleat() < 0.6) vaos.push(mat(cx(c) + (aleat() - 0.5) * 1.0, 2.2, cz(r) + CELULA / 2 + 0.01, 0, 0, 0, 0.35, 0.35, 0.04));
+    // portas e janelas em todas as faces que dão para a rua (a câmera 3D vê a casa por todos os lados)
+    for (const [dc, dr, ry] of FACES) {
+      const viz = celula(c + dc, r + dr);
+      if (!temPiso(viz) || viz === 'C') continue;
+      const fx = cx(c) + dc * (CELULA / 2 + 0.01);
+      const fz = cz(r) + dr * (CELULA / 2 + 0.01);
+      const lado = (aleat() - 0.5);
+      if (aleat() < 0.55) vaos.push(mat(fx + (dr ? lado * 0.6 : 0), 0.85, fz + (dc ? lado * 0.6 : 0), 0, ry, 0, 0.75, 1.7, 0.04));
+      if (aleat() < 0.7) vaos.push(mat(fx + (dr ? -lado * 0.9 : 0), 2.15, fz + (dc ? -lado * 0.9 : 0), 0, ry, 0, 0.35, 0.38, 0.04));
     }
   }
   // detalhes: parapeito do terraço, pontas de vigas, toldos de porta, cestos e jarros encostados
@@ -418,14 +425,19 @@ export function construirFase(def, { maxLuzes = 5 } = {}) {
     const x = cx(c);
     const z = cz(r);
     detalhes.push(parte(Cx(CELULA + 0.12, 0.16, CELULA + 0.12), 'calcario', [x, alt + 0.02, z]));
-    const sul = celula(c, r + 1);
-    if (temPiso(sul) && sul !== 'C') {
-      for (const vx of [-0.6, 0, 0.6]) detalhes.push(parte(Cil(0.06, 0.06, 0.35, 6), 'madeira', [x + vx, alt - 0.35, z + CELULA / 2 + 0.12], [Math.PI / 2, 0, 0]));
-      if (aleat() < 0.35) detalhes.push(parte(Cx(1.1, 0.04, 0.7), ['veste3', 'veste2', 'veste1', 'veste5'][(c + r) % 4], [x, 2.0, z + CELULA / 2 + 0.33], [0.3, 0, 0]));
-      if (aleat() < 0.4) {
-        const px = x + (aleat() - 0.5) * 1.2;
-        if (aleat() < 0.5) detalhes.push(parte(Cil(0.2, 0.16, 0.34, 8), 'madeira', [px, 0.17, z + CELULA / 2 + 0.25]));
-        else detalhes.push(parte(new THREE.LatheGeometry(perfilJarro, 8), 'barro', [px, 0, z + CELULA / 2 + 0.25], [0, 0, 0], [0.9, 0.9, 0.9]));
+    for (const [dc, dr, ry] of FACES) {
+      const viz = celula(c + dc, r + dr);
+      if (!temPiso(viz) || viz === 'C') continue;
+      // eixo ao longo da fachada (t) e para fora dela (n)
+      const tx = dr ? 1 : 0;
+      const tz = dc ? 1 : 0;
+      const ponto = (t, n, y) => [x + tx * t + dc * (CELULA / 2 + n), y, z + tz * t + dr * (CELULA / 2 + n)];
+      for (const vt of [-0.6, 0, 0.6]) detalhes.push(parte(Cil(0.06, 0.06, 0.35, 6), 'madeira', ponto(vt, 0.12, alt - 0.35), [dr ? Math.PI / 2 : 0, 0, dc ? Math.PI / 2 : 0]));
+      if (aleat() < 0.3) detalhes.push(parte(Cx(1.1, 0.04, 0.7), ['veste3', 'veste2', 'veste1', 'veste5'][(c + r) % 4], ponto(0, 0.33, 2.0), [0.3 * dr, ry, -0.3 * dc]));
+      if (aleat() < 0.35) {
+        const p = ponto((aleat() - 0.5) * 1.2, 0.25, 0);
+        if (aleat() < 0.5) detalhes.push(parte(Cil(0.2, 0.16, 0.34, 8), 'madeira', [p[0], 0.17, p[2]]));
+        else detalhes.push(parte(new THREE.LatheGeometry(perfilJarro, 8), 'barro', p, [0, 0, 0], [0.9, 0.9, 0.9]));
       }
     }
   }
@@ -441,6 +453,44 @@ export function construirFase(def, { maxLuzes = 5 } = {}) {
   const geoVao = new THREE.BoxGeometry(1, 1, 1);
   grupo.add(instanciar(geoVao, mats.vazio, vaos, null, false));
   descartaveis.push(geoCasa, geoVao);
+
+  // --- horizonte: casario distante, o Templo e as colinas (dá profundidade à câmera 3D)
+  {
+    const raioMin = Math.max(W, H) * CELULA * 0.5 + 10;
+    const blocos = [];
+    const coresBloco = [];
+    for (let i = 0; i < 150; i++) {
+      const a = aleat() * Math.PI * 2;
+      const rr = raioMin + aleat() * 55;
+      const w = 4 + aleat() * 7;
+      const h = 3 + aleat() * 7 + (rr > raioMin + 35 ? 4 : 0);
+      blocos.push(mat(Math.cos(a) * rr, h / 2 - 0.3, Math.sin(a) * rr, 0, aleat() * 3, 0, w, h, 3 + aleat() * 6));
+      coresBloco.push(DERIVADAS.calcario.clone().multiplyScalar(0.7 + aleat() * 0.3));
+    }
+    const geoB = new THREE.BoxGeometry(1, 1, 1);
+    const iB = instanciar(geoB, mats.casa, blocos, coresBloco, false);
+    iB.receiveShadow = false;
+    grupo.add(iB);
+    // o Templo de Herodes ao norte-nordeste: plataforma, santuário alto, colunatas
+    const templo = [];
+    const tx = raioMin * 0.55 + 25;
+    const tz = -raioMin - 30;
+    templo.push(parte(Cx(70, 9, 45), 'calcario', [tx, 4.5, tz]));
+    templo.push(parte(Cx(16, 26, 20), 'linho', [tx, 22, tz]));
+    templo.push(parte(Cx(22, 4, 2), 'bronze', [tx, 30, tz + 10.5]));
+    for (let k = -6; k <= 6; k++) templo.push(parte(Cil(0.7, 0.7, 7, 8), 'linho', [tx + k * 5, 12.5, tz + 21]));
+    templo.push(parte(Cx(66, 1.2, 4), 'calcario', [tx, 16.5, tz + 21]));
+    const mT = new THREE.Mesh(mesclar(templo), MAT_VC);
+    grupo.add(mT);
+    // colinas (monte das Oliveiras a leste)
+    const colinas = [];
+    for (let i = 0; i < 7; i++) {
+      const a = -0.6 + i * 0.35 + aleat() * 0.2;
+      const rr = raioMin + 75 + aleat() * 30;
+      colinas.push(parte(new THREE.SphereGeometry(1, 16, 10), 'folha', [Math.cos(a) * rr, -6, Math.sin(a) * rr], [0, aleat() * 3, 0], [38 + aleat() * 20, 18 + aleat() * 10, 30]));
+    }
+    grupo.add(new THREE.Mesh(mesclar(colinas), MAT_VC));
+  }
 
   // --- muros baixos
   const muros = [];
@@ -788,6 +838,20 @@ export function construirFase(def, { maxLuzes = 5 } = {}) {
     return bateu;
   }
 
+  /** Altura do obstáculo em (x, z), em metros (0 se livre). Usada pela câmera 3D. */
+  function alturaEm(x, z) {
+    const c = Math.round(x / CELULA + (W - 1) / 2);
+    const r = Math.round(z / CELULA + (H - 1) / 2);
+    if (c < 0 || r < 0 || c >= W || r >= H) return 0;
+    const ch = mapa[r][c];
+    if (ch === '#') return r === H - 1 ? ESPEC.alturaParedeCorte : r === 0 || c === 0 || c === W - 1 ? ESPEC.alturaParede + 0.5 : ESPEC.alturaInterna;
+    if (ch === 'C') return 2.8 + (((c * 7 + r * 13) % 3) * 0.3) + 0.2;
+    if (ch === 'X') return ESPEC.alturaParede;
+    if (ch === 'G') return 3;
+    if (ch === '|' && Math.abs(x - cx(c)) < 0.6 && Math.abs(z - cz(r)) < 0.6) return ESPEC.alturaColuna;
+    return 0;
+  }
+
   /** Linha de visada entre dois pontos (y ignorado). `agachado`: obstáculos baixos também tapam. */
   function linhaDeVisao(a, b, agachado = false) {
     const d = Math.hypot(b.x - a.x, b.z - a.z);
@@ -852,9 +916,25 @@ export function construirFase(def, { maxLuzes = 5 } = {}) {
   const _pos = new THREE.Vector3();
   const _quat = new THREE.Quaternion();
   const _esc = new THREE.Vector3();
-  const tanPitch = Math.tan(THREE.MathUtils.degToRad(50));
 
-  function atualizar(t, dt, jogadorPos, reduzMov) {
+  // um objeto tapa o jogador se fica perto da reta câmera→jogador e na altura dela
+  function tapa(ox, oz, raio, yMin, yMax, jog, camPos) {
+    if (!jog || !camPos) return false;
+    const ax = jog.x;
+    const az = jog.z;
+    const bx = camPos.x - ax;
+    const bz = camPos.z - az;
+    const L2 = bx * bx + bz * bz;
+    if (L2 < 0.01) return false;
+    const s = ((ox - ax) * bx + (oz - az) * bz) / L2;
+    if (s <= 0.02 || s >= 1) return false;
+    const d = Math.hypot(ax + bx * s - ox, az + bz * s - oz);
+    if (d > raio) return false;
+    const y = 1.2 + s * (camPos.y - 1.2);
+    return y > yMin && y < yMax;
+  }
+
+  function atualizar(t, dt, jogadorPos, reduzMov, camPos) {
     for (const f of fachos) {
       f.grupo.userData.mat.uniforms.uTempo.value = t;
       if (f.grupo.userData.pts) f.grupo.userData.pts.material.uniforms.uTempo.value = t;
@@ -898,10 +978,7 @@ export function construirFase(def, { maxLuzes = 5 } = {}) {
     }
     for (const col of colunas) {
       let alvo = 1;
-      if (jogadorPos) {
-        const dz = col.z - jogadorPos.z;
-        if (dz > 0 && dz < 4.5 && Math.abs(col.x - jogadorPos.x) < 1.6) alvo = 0.22;
-      }
+      if (tapa(col.x, col.z, 1.3, -1, ESPEC.alturaColuna + 0.3, jogadorPos, camPos)) alvo = 0.22;
       col.opac += (alvo - col.opac) * Math.min(1, dt * 6);
       col.mat.opacity = col.opac;
       col.mat.depthWrite = col.opac > 0.95;
@@ -911,10 +988,7 @@ export function construirFase(def, { maxLuzes = 5 } = {}) {
     let mudouP = false;
     for (const cp of copas) {
       let alvo = 1;
-      if (jogadorPos) {
-        const dz = cp.z - jogadorPos.z;
-        if (dz > -0.5 && dz < cp.alt / tanPitch + 0.8 && Math.abs(cp.x - jogadorPos.x) < 1.8) alvo = 0.15;
-      }
+      if (tapa(cp.x, cp.z, cp.tipo === 'oliveira' ? 1.9 : 1.6, cp.alt - 1.6, cp.alt + 0.6, jogadorPos, camPos)) alvo = 0.15;
       const novo = cp.esc + (alvo - cp.esc) * Math.min(1, dt * 6);
       if (Math.abs(novo - cp.esc) > 0.002) {
         cp.esc = novo;
@@ -959,7 +1033,7 @@ export function construirFase(def, { maxLuzes = 5 } = {}) {
 
   return {
     def, grupo, W, H, inicio, lampioes, fachos, colunas, fogueiras, saida, sepulcro, decos, limites,
-    resolver, luzEm, linhaDeVisao, dentroDaSaida, abrirSaida, abrirSepulcro, atualizar, descartar,
+    resolver, luzEm, linhaDeVisao, alturaEm, dentroDaSaida, abrirSaida, abrirSepulcro, atualizar, descartar,
     cx, cz, celula, celDe, caminhavel, pos: (c, r) => new THREE.Vector3(cx(c), 0, cz(r)),
   };
 }

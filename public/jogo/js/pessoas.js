@@ -38,11 +38,11 @@ export function criarPessoa(spec = {}) {
     P.push(parte(Cx(0.46, 0.95, 0.04), s.veste, [0, 1.02, -0.21], [0.1, 0, 0]));
     P.push(parte(Esf(0.2, 10, 6), 'ferro', [0, 1.47, 0], [0, 0, 0], [1.25, 0.5, 0.85]));
   } else {
-    P.push(parte(Cil(0.2, 0.31, 1.18), s.veste, [0, 0.59, 0]));
+    P.push(parte(Cil(0.2, 0.31, 1.18, 18), s.veste, [0, 0.59, 0]));
     for (const x of [-0.09, 0.09]) P.push(parte(Cx(0.09, 0.05, 0.2), 'madeira', [x, 0.025, 0.1]));
-    P.push(parte(Cil(0.18, 0.2, 0.4), s.veste, [0, 1.33, 0]));
+    P.push(parte(Cil(0.18, 0.2, 0.4, 16), s.veste, [0, 1.33, 0]));
     if (s.manto) {
-      P.push(parte(Cil(0.215, 0.32, 0.82), s.manto, [0, 1.1, 0], [0, 0, 0], [1, 1, 0.92]));
+      P.push(parte(Cil(0.215, 0.32, 0.82, 18), s.manto, [0, 1.1, 0], [0, 0, 0], [1, 1, 0.92]));
       P.push(parte(Cx(0.13, 0.75, 0.05), s.manto, [0.06, 1.2, 0.17], [0, 0, 0.55])); // dobra diagonal sobre o peito
     } else {
       P.push(parte(Cil(0.205, 0.205, 0.06), s.cinto, [0, 1.12, 0]));
@@ -53,7 +53,8 @@ export function criarPessoa(spec = {}) {
   }
   // pescoço, cabeça, rosto
   P.push(parte(Cil(0.055, 0.06, 0.09, 8), s.pele, [0, 1.58, 0]));
-  P.push(parte(Esf(0.115), s.pele, [0, 1.69, 0], [0, 0, 0], [0.92, 1.08, 1]));
+  P.push(parte(Esf(0.115, 18, 14), s.pele, [0, 1.69, 0], [0, 0, 0], [0.92, 1.08, 1]));
+  for (const x of [-0.112, 0.112]) P.push(parte(Esf(0.028, 8, 6), s.pele, [x, 1.68, -0.005], [0, 0, 0], [0.5, 1, 0.8])); // orelhas
   P.push(parte(Cx(0.03, 0.05, 0.04), s.pele, [0, 1.68, 0.115]));
   for (const x of [-0.04, 0.04]) P.push(parte(Cx(0.025, 0.012, 0.01), 'tinta', [x, 1.71, 0.103]));
   if (s.cabeca === 'nada' || s.cabeca === 'lenco') {
@@ -89,7 +90,7 @@ export function criarPessoa(spec = {}) {
   raiz.add(postura);
   const corpo = new THREE.Group();
   postura.add(corpo);
-  const malha = new THREE.Mesh(mesclar(P), MAT_PESSOA);
+  const malha = new THREE.Mesh(sombrear(mesclar(P)), MAT_PESSOA);
   malha.castShadow = true;
   malha.receiveShadow = true;
   corpo.add(malha);
@@ -104,9 +105,10 @@ export function criarPessoa(spec = {}) {
       pb.push(parte(Cil(0.075, 0.075, 0.16, 8), s.veste, [0, -0.07, 0]));
       pb.push(parte(Cil(0.055, 0.045, 0.44, 8), s.pele, [0, -0.36, 0]));
     } else {
-      pb.push(parte(Cil(0.062, 0.078, 0.56, 8), mangaCor, [0, -0.28, 0]));
+      pb.push(parte(Cil(0.062, 0.082, 0.56, 12), mangaCor, [0, -0.28, 0]));
+      pb.push(parte(Cil(0.085, 0.085, 0.05, 12), mangaCor, [0, -0.55, 0])); // punho largo da manga
     }
-    pb.push(parte(Esf(0.047, 8, 6), s.pele, [0, -0.6, 0]));
+    pb.push(parte(Esf(0.047, 10, 8), s.pele, [0, -0.61, 0], [0, 0, 0], [0.8, 1.2, 1]));
     // itens na mão direita
     if (lado === 1 && s.item === 'lanca') {
       pb.push(parte(Cil(0.018, 0.018, 2.1, 5), 'madeira', [0, -0.15, 0.05]));
@@ -189,6 +191,20 @@ export function definirPose(p, nome) {
   p.pose = POSES[nome] ? nome : 'pe';
 }
 
+/** Oclusão ambiente barata por altura: escurece a barra das vestes e sob o queixo. */
+function sombrear(g) {
+  const p = g.attributes.position;
+  const c = g.attributes.color;
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i);
+    let k = 0.62 + 0.38 * Math.min(1, Math.max(0, y / 0.75));
+    if (y > 1.5 && y < 1.6) k *= 0.85;
+    c.setXYZ(i, c.getX(i) * k, c.getY(i) * k, c.getZ(i) * k);
+  }
+  c.needsUpdate = true;
+  return g;
+}
+
 const amortecer = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 
 /**
@@ -267,7 +283,7 @@ export function criarJumento() {
   for (const x of [-0.06, 0.06]) P.push(parte(Cx(0.04, 0.22, 0.05), c, [x, 1.48, 0.62], [-0.3, 0, x * 3]));
   P.push(parte(Cx(0.4, 0.06, 0.55), 'veste3', [0, 1.05, -0.02])); // manto estendido como sela (Mt 21:7)
   const raiz = new THREE.Group();
-  const malha = new THREE.Mesh(mesclar(P), MAT_PESSOA);
+  const malha = new THREE.Mesh(sombrear(mesclar(P)), MAT_PESSOA);
   malha.castShadow = true;
   raiz.add(malha);
   return { raiz, malha, ang: 0 };
