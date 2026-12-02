@@ -1,5 +1,7 @@
 /**
- * Entrada unificada: teclado (WASD/setas), toque/mouse (joystick flutuante) e gamepad.
+ * Entrada unificada: teclado (WASD/setas), toque/mouse (joystick na tela) e gamepad.
+ * No celular o joystick fica sempre visível no canto esquerdo; encostar o polegar
+ * em qualquer ponto da metade esquerda traz o joystick para baixo do dedo.
  * Câmera sem giro: direita da tela = +x, baixo da tela = +z.
  */
 export class Entrada {
@@ -7,9 +9,12 @@ export class Entrada {
     this.teclas = new Set();
     this.ponteiro = null; // { id, ox, oy, x, y }
     this.el = elJoystick;
-    this.raioJoy = 52; // px CSS para velocidade máxima
+    this.raioJoy = 56; // px CSS para velocidade máxima
     this.ativo = true;
     this.botaoAcao = false;
+    this.controlesNaTela = false; // joystick em repouso visível
+    this.emRepouso = false;
+    addEventListener('resize', () => this.repouso(this.emRepouso));
 
     addEventListener('keydown', (e) => {
       if (e.repeat) return;
@@ -20,7 +25,10 @@ export class Entrada {
 
     superficie.addEventListener('pointerdown', (e) => {
       if (this.ponteiro) return; // aceito mesmo inativo: o gesto vale assim que o controle é liberado
-      superficie.setPointerCapture?.(e.pointerId);
+      // no toque, o lado direito é dos botões: só a metade esquerda move o personagem
+      if (this.controlesNaTela && e.pointerType !== 'mouse' && e.clientX > innerWidth * 0.55) return;
+      e.preventDefault();
+      try { superficie.setPointerCapture?.(e.pointerId); } catch { /* ponteiro já solto */ }
       this.ponteiro = { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY };
       this.mostrarJoy();
     });
@@ -42,7 +50,7 @@ export class Entrada {
     const soltar = (e) => {
       if (!this.ponteiro || e.pointerId !== this.ponteiro.id) return;
       this.ponteiro = null;
-      this.el.hidden = true;
+      this.repouso(this.emRepouso);
     };
     superficie.addEventListener('pointerup', soltar);
     superficie.addEventListener('pointercancel', soltar);
@@ -52,6 +60,7 @@ export class Entrada {
     const p = this.ponteiro;
     if (!p) return;
     this.el.hidden = false;
+    this.el.classList.add('ativo');
     this.el.style.transform = `translate(${p.ox}px, ${p.oy}px)`;
     const dx = p.x - p.ox;
     const dy = p.y - p.oy;
@@ -60,10 +69,33 @@ export class Entrada {
     this.el.firstElementChild.style.transform = `translate(${dx * k}px, ${dy * k}px)`;
   }
 
+  /** Mostra (ou esconde) o joystick parado na posição de descanso, canto inferior esquerdo. */
+  repouso(mostrar) {
+    this.emRepouso = mostrar;
+    if (this.ponteiro) return;
+    const ok = mostrar && this.controlesNaTela;
+    this.el.hidden = !ok;
+    this.el.classList.remove('ativo');
+    if (!ok) return;
+    if (!this.sonda) {
+      // mede as áreas seguras do aparelho (notch, barra de gestos)
+      this.sonda = document.createElement('div');
+      this.sonda.style.cssText = 'position:fixed;left:0;bottom:0;width:env(safe-area-inset-left,0px);height:env(safe-area-inset-bottom,0px);pointer-events:none;visibility:hidden';
+      document.body.appendChild(this.sonda);
+    }
+    const segE = this.sonda.offsetWidth;
+    const segB = this.sonda.offsetHeight;
+    const x = 28 + 64 + segE;
+    const y = innerHeight - (34 + 64 + segB);
+    this.el.style.transform = `translate(${x}px, ${y}px)`;
+    this.el.firstElementChild.style.transform = 'translate(0px, 0px)';
+  }
+
   soltarTudo() {
     this.teclas.clear();
     this.ponteiro = null;
-    this.el.hidden = true;
+    this.botaoAcao = false;
+    this.repouso(false);
   }
 
   /** Vetor de movimento {x, z} com magnitude 0..1. */

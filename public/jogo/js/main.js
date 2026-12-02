@@ -19,7 +19,7 @@ const params = new URLSearchParams(location.search);
 const PROMO = params.has('promo');
 const VITRINE = params.has('vitrine');
 const reduzMov = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const toque = matchMedia('(pointer: coarse)').matches;
+const toque = matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints || 0) > 0 || 'ontouchstart' in window;
 if (toque) document.body.classList.add('toque');
 for (const [k, v] of Object.entries(PALETA)) document.documentElement.style.setProperty(`--${k}`, v);
 
@@ -31,7 +31,7 @@ function gravar(chave, valor) {
   try { localStorage.setItem(chave, JSON.stringify(valor)); } catch { /* sem armazenamento: segue */ }
 }
 const clonar = (o) => JSON.parse(JSON.stringify(o));
-const config = ler('umissao.config', { som: true, brilho: 1, qualidade: toque ? 'media' : 'alta' });
+const config = ler('umissao.config', { som: true, brilho: 1, qualidade: toque ? 'media' : 'alta', controles: toque, controlesManual: false });
 const progresso = ler('umissao.progresso', { cap: null, etapa: 0, estado: null, max: 0, inicios: {} });
 const BRILHOS = [0.85, 1.0, 1.2, 1.45];
 const QUALIDADES = {
@@ -122,6 +122,18 @@ function aplicarAmb() {
 
 // ---------------------------------------------------------------- jogador
 const entrada = new Entrada(canvas, $('#joy'));
+function aplicarControles() {
+  document.body.classList.toggle('controles-tela', !!config.controles);
+  entrada.controlesNaTela = !!config.controles;
+  const b = document.querySelector('#btn-controles');
+  if (b) b.textContent = `Controles na tela: ${config.controles ? 'ligados' : 'desligados'}`;
+}
+aplicarControles();
+// celular que não se anunciou como toque: o primeiro toque liga os controles
+addEventListener('touchstart', () => {
+  if (!config.controles && !config.controlesManual) { config.controles = true; aplicarControles(); }
+}, { once: true, passive: true });
+const vibrar = (ms) => { try { navigator.vibrate?.(ms); } catch { /* sem vibração */ } };
 const som = new Som();
 som.ligado = config.som;
 
@@ -443,6 +455,7 @@ function acao() {
     if (a.g.estado !== 'alerta') alertar(a, ctx);
     const caiu = acertar(a, jogador.pos);
     som.golpe();
+    vibrar(25);
     if (caiu) { J.estado.stats.derrubados++; som.derrubar(); }
   }
 }
@@ -504,6 +517,7 @@ function aoAcertarJogador(dano) {
   jogador.tSemDano = 0;
   jogador.invul = 0.25;
   som.dano();
+  vibrar(60);
   motor.tremor(0.25, 0.25);
   ui.ameaca.style.opacity = '0.9';
   setTimeout(() => { ui.ameaca.style.opacity = '0'; }, 260);
@@ -541,11 +555,12 @@ function atualizarHUD() {
     if (!rot && guardasProximos(3).some(({ a }) => a.g.estado === 'alerta')) rot = 'Golpear';
   }
   if (ui.rotAcao.textContent !== rot) ui.rotAcao.textContent = rot;
+  bAcao.classList.toggle('pronto', !!rot);
   const tecla = rot ? `E · ${rot}` : '';
   if (ui.rotTecla.textContent !== tecla) ui.rotTecla.textContent = tecla;
   ui.rotTecla.classList.toggle('visivel', !!rot);
   const mostrarCtl = jogo.modo === 'jogo' && !J.emCena && !J.emDialogo && ui.falha.hidden;
-  if (ui.controles.hidden === mostrarCtl) ui.controles.hidden = !mostrarCtl;
+  if (ui.controles.hidden === mostrarCtl) { ui.controles.hidden = !mostrarCtl; entrada.repouso(mostrarCtl); }
 }
 
 // ---------------------------------------------------------------- telas
@@ -767,14 +782,22 @@ $('#btn-qualidade').addEventListener('click', () => {
   redimensionar();
   renderer.render(cena, camera);
 });
+$('#btn-controles').addEventListener('click', () => {
+  config.controles = !config.controles;
+  config.controlesManual = true;
+  gravar('umissao.config', config);
+  aplicarControles();
+});
 rotuloSom();
 rotuloBrilho();
+aplicarControles();
 
 // controles de toque
 const bAcao = $('#btn-acao');
-bAcao.addEventListener('pointerdown', (e) => { e.preventDefault(); bAcao.setPointerCapture?.(e.pointerId); entrada.botaoAcao = true; acao(); });
+bAcao.addEventListener('pointerdown', (e) => { e.preventDefault(); try { bAcao.setPointerCapture?.(e.pointerId); } catch { /* ok */ } entrada.botaoAcao = true; acao(); });
 for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) bAcao.addEventListener(ev, () => { entrada.botaoAcao = false; });
 $('#btn-esquiva').addEventListener('pointerdown', (e) => { e.preventDefault(); esquivar(); });
+$('#controles').addEventListener('contextmenu', (e) => e.preventDefault());
 ui.furtivo.addEventListener('pointerdown', (e) => { e.preventDefault(); if (livre()) definirFurtivo(!jogador.furtivo); });
 canvas.addEventListener('pointerdown', () => { if (J.emCena) { jogo.legendaPulada = true; J.avancarDialogo(); } });
 $('#faixa-baixo').addEventListener('pointerdown', () => { jogo.legendaPulada = true; });

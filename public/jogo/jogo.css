@@ -91,10 +91,7 @@ html, body {
 }
 #dica.visivel { opacity: 1; transform: none; }
 
-#joy { position: fixed; left: -48px; top: -48px; width: 96px; height: 96px; border-radius: 50%;
-  border: 1.5px solid color-mix(in srgb, var(--osso) 28%, transparent); pointer-events: none; }
-#joy i { position: absolute; left: 30px; top: 30px; width: 36px; height: 36px; border-radius: 50%;
-  background: color-mix(in srgb, var(--osso) 22%, transparent); }
+
 
 /* ---------------------------------------------------------------- telas */
 .tela { position: fixed; inset: 0; display: flex; flex-direction: column; padding: var(--topo) var(--g) var(--base); }
@@ -231,7 +228,9 @@ body.cinema #dialogo { bottom: calc(max(15vh, 96px) + 8px); }
   border: 1px solid color-mix(in srgb, var(--brasa) 50%, transparent); opacity: 0; transition: opacity .25s; pointer-events: none; }
 #rotulo-acao.visivel { opacity: 1; }
 body.toque #rotulo-acao { display: none; }
-body:not(.toque) #controles { display: none !important; }
+body:not(.controles-tela) #controles { display: none !important; }
+body:not(.controles-tela) #joy { display: none !important; }
+body.controles-tela #rotulo-acao { display: none; }
 
 /* avisos */
 #toasts { position: fixed; top: calc(var(--topo) + 64px); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; align-items: center; z-index: 8; pointer-events: none; width: min(92vw, 460px); }
@@ -287,4 +286,30 @@ body:not(.toque) #controles { display: none !important; }
 .fim-linhas b { display: block; font: 600 12px var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--brasa); margin-bottom: 2px; }
 #promo .marca-dupla span { font-size: 92px; }
 #promo .marca-dupla b { font-size: 26px; }
-@media (max-width: 380px) { #controles { grid-template-columns: 52px 70px; grid-template-rows: 52px 52px; } .ctl-p { width: 52px; height: 52px; } .ctl-g { width: 70px; height: 70px; } }
+
+/* ======================================================================== controles na tela (celular) */
+#joy { position: fixed; left: -64px; top: -64px; width: 128px; height: 128px; border-radius: 50%; z-index: 4; pointer-events: none;
+  border: 2px solid color-mix(in srgb, var(--osso) 34%, transparent); background: radial-gradient(circle, rgb(30 27 26 / .35), rgb(30 27 26 / .12) 70%);
+  opacity: .6; transition: opacity .2s; }
+#joy.ativo { opacity: .95; transition: none; }
+#joy i { position: absolute; left: 37px; top: 37px; width: 54px; height: 54px; border-radius: 50%;
+  background: color-mix(in srgb, var(--osso) 30%, rgb(30 27 26 / .5)); border: 2px solid color-mix(in srgb, var(--osso) 55%, transparent); }
+.joy-dica { position: absolute; left: 50%; top: calc(100% + 4px); transform: translateX(-50%); font: 600 11px var(--sans); letter-spacing: .08em; color: color-mix(in srgb, var(--osso) 70%, transparent); text-shadow: 0 1px 6px rgb(30 27 26); }
+#joy.ativo .joy-dica { display: none; }
+#controles { display: block !important; position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(max(18px, env(safe-area-inset-bottom, 0px)) + 6px);
+  width: 192px; height: 196px; z-index: 4; pointer-events: none; }
+#controles[hidden] { display: none !important; }
+#controles .ctl { position: absolute; pointer-events: auto; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: none; }
+#btn-acao { right: 0; bottom: 0; width: 88px; height: 88px; display: flex; flex-direction: column; gap: 2px; justify-content: center; align-items: center; }
+#btn-acao .ico { width: 30px; height: 30px; }
+#btn-esquiva { right: 104px; bottom: 6px; }
+#btn-furtivo { right: 12px; bottom: 112px; }
+.ctl-p { width: 64px; height: 64px; display: flex; flex-direction: column; gap: 1px; justify-content: center; align-items: center; }
+.ctl-nome { font: 600 10px var(--sans); letter-spacing: .04em; color: color-mix(in srgb, var(--osso) 85%, transparent); }
+#btn-acao .ctl-rot { position: static; transform: none; font: 700 11px var(--sans); letter-spacing: .03em; max-width: 80px; overflow: hidden; text-overflow: ellipsis; }
+#btn-acao .ctl-rot:empty { display: block; }
+#btn-acao .ctl-rot:empty::before { content: "Ação"; opacity: .8; }
+#btn-acao.pronto { border-color: var(--brasa); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brasa) 30%, transparent); }
+body.controles-tela #dica, body.controles-tela #anuncio { bottom: calc(var(--base) + 230px); }
+@media (max-width: 360px) { #controles { transform: scale(.88); transform-origin: right bottom; } }
+@media (orientation: landscape) and (max-height: 500px) { #controles { transform: scale(.85); transform-origin: right bottom; } }

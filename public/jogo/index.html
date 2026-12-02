@@ -51,11 +51,11 @@
   <p id="dica" aria-live="polite"></p>
   <p id="anuncio" aria-live="polite"><b></b> <span></span></p>
   <p id="rotulo-acao" aria-hidden="true"></p>
-  <div id="joy" hidden aria-hidden="true"><i></i></div>
+  <div id="joy" hidden aria-hidden="true"><i></i><span class="joy-dica">mover</span></div>
 
   <div id="controles" hidden>
-    <button id="btn-furtivo" class="ctl ctl-p" aria-label="Furtivo" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-furtivo" /></svg></button>
-    <button id="btn-esquiva" class="ctl ctl-p" aria-label="Esquiva"><svg class="ico" aria-hidden="true"><use href="#i-esquiva" /></svg></button>
+    <button id="btn-furtivo" class="ctl ctl-p" aria-label="Furtivo" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-furtivo" /></svg><span class="ctl-nome">Furtivo</span></button>
+    <button id="btn-esquiva" class="ctl ctl-p" aria-label="Esquiva"><svg class="ico" aria-hidden="true"><use href="#i-esquiva" /></svg><span class="ctl-nome">Esquiva</span></button>
     <button id="btn-acao" class="ctl ctl-g" aria-label="Ação"><svg class="ico" aria-hidden="true"><use href="#i-mao" /></svg><span class="ctl-rot">Ação</span></button>
   </div>
 
@@ -79,7 +79,7 @@
       <button id="btn-como" class="btn" aria-expanded="false" aria-controls="como">Como jogar</button>
       <div id="como" class="como" hidden>
         <ol>
-          <li><b>Ande</b> arrastando o dedo no lado esquerdo da tela — ou <kbd>WASD</kbd>/setas.</li>
+          <li><b>Ande</b> com o joystick no canto esquerdo (encoste o polegar em qualquer ponto da metade esquerda) — ou <kbd>WASD</kbd>/setas.</li>
           <li><b>Ação</b> (<kbd>E</kbd>/<kbd>Espaço</kbd>): falar, examinar (segurar), golpear e derrubar guardas por trás.</li>
           <li><b>Esquiva</b> (<kbd>Shift</kbd>): desvie quando um guarda erguer a arma.</li>
           <li><b>Furtivo</b> (<kbd>C</kbd>): cobre a lanterna e anda agachado. A luz revela você; o escuro esconde.</li>
@@ -112,6 +112,7 @@
       <span id="brilho-valor">Brilho 2 / 4</span>
       <button id="btn-brilho-mais" class="btn btn-ico-q" aria-label="Aumentar brilho">+</button>
     </div>
+    <button id="btn-controles" class="btn">Controles na tela: ligados</button>
     <button id="btn-qualidade" class="btn">Gráficos: alta</button>
     <button id="btn-reiniciar" class="btn">Reiniciar etapa</button>
     <button id="btn-sair" class="btn">Voltar ao título</button>
