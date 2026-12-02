@@ -15,6 +15,7 @@ import { Som } from './som.js';
 import { criarRoteiro, estadoInicial } from './roteiro.js';
 import { carregarTudo, definirBase, estadoCarga } from './modelos.js';
 import * as MODELOS from './modelos.js';
+import { vidaDoCapitulo } from './vida.js';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -313,11 +314,15 @@ function limparMundo() {
 
 function montarCapitulo(idx, def = HISTORIA[idx]) {
   limparMundo();
-  const f = construirFase(def, { maxLuzes: Q.luzes });
+  const f = construirFase(def, { maxLuzes: Q.luzes, detalhe: { baixa: 0, media: 1, alta: 2 }[config.qualidade] ?? 1 });
   cena.add(f.grupo);
   jogo.fase = f;
   jogo.cap = idx;
   for (const [id, d] of Object.entries(def.atores || {})) motor.atores.set(id, criarAtor(id, d, f, cena));
+  // vida ambiente (animais, pastor, crianças): só nos capítulos da história e com os modelos carregados
+  if (def === HISTORIA[idx] && estadoCarga.pronto && Q.nome !== 'baixa') {
+    for (const [id, d] of Object.entries(vidaDoCapitulo(idx, def, f))) motor.atores.set(id, criarAtor(id, d, f, cena));
+  }
   motor.posicionarJogador(f.inicio, Math.PI);
   jogador.vida = 100;
   jogador.tSemDano = 99;
@@ -1023,6 +1028,8 @@ function quadro() {
   const kLant = jogador.lanternaForca * (jogador.furtivo ? 0.22 : 1);
   const tremor = reduzMov ? 1 : 0.93 + 0.05 * Math.sin(jogo.t * 11.3) + 0.03 * Math.sin(jogo.t * 23.1);
   L.lt.getWorldPosition(_tmp);
+  // a fonte fica um palmo à frente do corpo: ilumina o caminho sem estourar a veste
+  if (jogador.p.mixer) { _tmp.x += Math.sin(jogador.p.ang) * 0.38; _tmp.z += Math.cos(jogador.p.ang) * 0.38; _tmp.y += 0.1; }
   luzLanterna.position.copy(_tmp);
   luzLanterna.intensity = (0.6 + 11 * kAmb) * kLant * tremor;
   luzLanterna.distance = 3 + 8 * Math.min(1, kLant);

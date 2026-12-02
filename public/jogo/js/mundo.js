@@ -368,7 +368,7 @@ const DECOS = {
 
 // ---------------------------------------------------------------- construção do capítulo
 
-export function construirFase(def, { maxLuzes = 5 } = {}) {
+export function construirFase(def, { maxLuzes = 5, detalhe = 2 } = {}) {
   const mapa = def.mapa;
   const H = mapa.length;
   const W = mapa[0].length;
@@ -887,7 +887,8 @@ export function construirFase(def, { maxLuzes = 5 } = {}) {
   }
 
   // --- fora dos muros: campo, deserto e marcos da cidade (modelos fornecidos), vistos pela câmera 3D
-  if (estadoCarga.pronto) {
+  const loteFora = criarLote(); // fora dos muros: sem sombra (Android)
+  if (estadoCarga.pronto && detalhe > 0) {
     const meioX = (W * CELULA) / 2;
     const meioZ = (H * CELULA) / 2;
     const fora = (x, z, folga = 2.5) => Math.abs(x) > meioX + folga || Math.abs(z) > meioZ + folga;
@@ -904,42 +905,43 @@ export function construirFase(def, { maxLuzes = 5 } = {}) {
     };
     const jardim = def.piso === 'terra' && (def.mapa.join('').split('T').length > 12);
     // árvores e arbustos ao redor (oliveiras no Getsêmani, palmeiras e oliveiras na cidade)
-    for (let i = 0; i < 46; i++) {
+    for (let i = 0; i < (detalhe > 1 ? 40 : 22); i++) {
       const pt = sorteio(Math.max(meioX, meioZ) + 3, raioMin + 26);
       if (!pt) continue;
       const q = aleat();
-      const n = jardim ? (q < 0.75 ? (q < 0.4 ? 'oliveiraA' : 'oliveiraB') : 'arbusto') : q < 0.35 ? 'palmeira' : q < 0.55 ? 'oliveiraA' : q < 0.65 ? 'palmeiraBaixa' : q < 0.75 ? 'arvoreSeca' : q < 0.88 ? 'arbusto2' : 'rocha2';
-      lote.por(n, pt[0], 0, pt[1], aleat() * 6, 0.8 + aleat() * 0.5);
+      const n = jardim ? (q < 0.45 ? (q < 0.22 ? 'oliveiraA' : 'oliveiraB') : q < 0.75 ? 'arbusto' : 'arbusto2') : q < 0.3 ? 'palmeira' : q < 0.5 ? 'palmeiraBaixa' : q < 0.65 ? 'arvoreSeca' : q < 0.85 ? 'arbusto2' : 'rocha2';
+      loteFora.por(n, pt[0], 0, pt[1], aleat() * 6, 0.8 + aleat() * 0.5);
     }
     // rochas e capim do deserto da Judeia
     for (let i = 0; i < 40; i++) {
       const pt = sorteio(Math.max(meioX, meioZ) + 3, raioMin + 30);
-      if (pt) lote.por(['rocha1', 'rocha2', 'rocha3', 'capim', 'capim', 'arbusto'][i % 6], pt[0], 0, pt[1], aleat() * 6, 0.7 + aleat() * 0.9);
+      if (pt) loteFora.por(['rocha1', 'rocha2', 'rocha3', 'capim', 'capim', 'arbusto'][i % 6], pt[0], 0, pt[1], aleat() * 6, 0.7 + aleat() * 0.9);
     }
     // campos de trigo (Lv 23: a colheita da primavera, época da Páscoa)
-    for (let campo = 0; campo < 3; campo++) {
+    for (let campo = 0; campo < (jardim ? 1 : 2); campo++) {
       const pt = sorteio(Math.max(meioX, meioZ) + 8, raioMin + 14);
       if (!pt) continue;
-      const verde = campo === 1;
-      for (let i = 0; i < 170; i++) {
-        const x = pt[0] + (aleat() - 0.5) * 9;
-        const z = pt[1] + (aleat() - 0.5) * 6;
-        if (fora(x, z, 1.5)) lote.por(verde ? 'trigoVerde' : 'trigo', x, 0, z, aleat() * 6, 0.85 + aleat() * 0.35);
+      const verde = false;
+      for (let i = 0; i < (detalhe > 1 ? 110 : 60); i++) {
+        const x = pt[0] + (aleat() - 0.5) * 8;
+        const z = pt[1] + (aleat() - 0.5) * 5;
+        if (fora(x, z, 1.5)) loteFora.por(verde ? 'trigoVerde' : 'trigo', x, 0, z, aleat() * 6, 1.1 + aleat() * 0.4);
       }
-      lote.por('carroca', pt[0] + 6, 0, pt[1] + 2, aleat() * 6, 1);
-      lote.por('feno', pt[0] + 5, 0, pt[1] - 2, aleat() * 6, 1.1);
-      lote.por('feno', pt[0] + 5.6, 0, pt[1] - 1.4, aleat() * 6, 1);
+      loteFora.por('carroca', pt[0] + 6, 0, pt[1] + 2, aleat() * 6, 1);
+      loteFora.por('feno', pt[0] + 5, 0, pt[1] - 2, aleat() * 6, 1.1);
+      loteFora.por('feno', pt[0] + 5.6, 0, pt[1] - 1.4, aleat() * 6, 1);
     }
     // carroças, lenha e mercadorias junto às muralhas
     for (let i = 0; i < 8; i++) {
       const pt = sorteio(Math.max(meioX, meioZ) + 2.5, Math.max(meioX, meioZ) + 7);
-      if (pt) lote.por(['carroca', 'tora', 'sacos', 'barril', 'caixote', 'feno', 'tora', 'sacos'][i], pt[0], 0, pt[1], aleat() * 6, 1);
+      if (pt) loteFora.por(['carroca', 'tora', 'sacos', 'barril', 'caixote', 'feno', 'tora', 'sacos'][i], pt[0], 0, pt[1], aleat() * 6, 1);
     }
     // marcos ao longe: Pórtico Real (basílica) junto ao Templo, aqueduto e o palácio de Herodes
-    lote.por('basilica', raioMin * 0.55 + 25, 8.8, -raioMin - 30 + 30, 0, 1);
-    lote.por('aqueduto', -raioMin - 30, -1, raioMin * 0.25, Math.PI / 2 + 0.3, 1);
-    lote.por('vila', -raioMin * 0.7 - 10, -0.4, -raioMin - 22, 0.4, 1);
+    loteFora.por('basilica', raioMin * 0.55 + 25, 8.8, -raioMin - 30 + 30, 0, 1);
+    loteFora.por('aqueduto', -raioMin - 30, -1, raioMin * 0.25, Math.PI / 2 + 0.3, 1);
+    loteFora.por('vila', -raioMin * 0.7 - 10, -0.4, -raioMin - 22, 0.4, 1);
   }
+  loteFora.montar(grupo, { sombra: false });
   const pecas = lote.montar(grupo);
   for (const a of arvores) {
     const p = pecas[a.n];

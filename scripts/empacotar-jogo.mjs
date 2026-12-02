@@ -10,6 +10,8 @@ import { tmpdir } from 'node:os';
 
 const raiz = resolve(import.meta.dirname, '..', 'public', 'jogo');
 const saida = mkdtempSync(join(tmpdir(), 'jogo-'));
+// cópia publicada (GitHub Pages): de onde o arquivo único baixa os modelos 3D quando aberto do disco
+const PAGINAS = 'https://deiabeto007-dotcom.github.io/Andreia/jogo/';
 
 await build({
   configFile: false,
@@ -19,7 +21,8 @@ await build({
     outDir: saida,
     emptyOutDir: true,
     minify: true,
-    lib: { entry: join(raiz, 'js', 'main.js'), formats: ['iife'], name: 'UltimaMissao', fileName: () => 'jogo.js' },
+    target: 'es2022', // carregamento dos modelos usa await no topo do módulo
+    lib: { entry: join(raiz, 'js', 'main.js'), formats: ['es'], fileName: () => 'jogo.js' },
   },
 });
 
@@ -30,9 +33,9 @@ let html = readFileSync(join(raiz, 'index.html'), 'utf8');
 html = html
   .replace('<link rel="stylesheet" href="jogo.css" />', `<style>\n${css}\n</style>`)
   .replace(/<script type="importmap">[^<]*<\/script>\n?/, '')
-  .replace('<script type="module" src="js/main.js"></script>', () => `<script>\n${js}\n</script>`)
+  .replace('<script type="module" src="js/main.js"></script>', () => `<script>window.__ASSETS_BASE = window.__ASSETS_BASE || (location.protocol === 'file:' ? '${PAGINAS}assets/' : 'assets/');</script>\n<script type="module">\n${js}\n</script>`)
   .replace('href="img/icone.svg"', `href="${icone}"`)
   .replace('content="img/promo.jpg"', 'content="https://deiabeto007-dotcom.github.io/Andreia/jogo/img/promo.jpg"')
-  .replace('href="biblia.html"', 'href="https://deiabeto007-dotcom.github.io/Andreia/jogo/biblia.html" target="_blank" rel="noopener"');
+  .replace(/href="biblia\.html(#[\w-]+)?"/g, (_, h = '') => `href="${PAGINAS}biblia.html${h}" target="_blank" rel="noopener"`);
 writeFileSync(join(raiz, 'a-ultima-missao.html'), html);
 console.log(`a-ultima-missao.html: ${(html.length / 1024).toFixed(0)} KB`);

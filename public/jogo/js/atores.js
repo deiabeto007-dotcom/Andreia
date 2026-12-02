@@ -260,7 +260,15 @@ export function atualizarAtores(atores, ctx) {
   for (const a of atores) {
     if (!a.visivel) { if (a.cone) a.cone.visible = false; if (a.medidor) a.medidor.visible = false; continue; }
     // ao longe, não anima (economia no Android)
-    const longe = ctx.foco && Math.hypot(a.pos.x - ctx.foco.x, a.pos.z - ctx.foco.z) > 34;
+    const dFoco = ctx.foco ? Math.hypot(a.pos.x - ctx.foco.x, a.pos.z - ctx.foco.z) : 0;
+    const longe = dFoco > (a.def.vagar ? 28 : 34);
+    // sombra só de quem está perto (metade das draw calls de sombra no Android)
+    const sombra = dFoco < 15;
+    if (a.sombra !== sombra) {
+      a.sombra = sombra;
+      if (!a.malhas) { a.malhas = []; a.raiz.traverse((o) => { if (o.isMesh && o.castShadow) a.malhas.push(o); }); }
+      for (const o of a.malhas) o.castShadow = sombra;
+    }
     if (a.g && a.g.ativo && a.g.estado !== 'caido') pensarGuarda(a, ctx);
     if (a.g && a.g.estado === 'caido') { a.rota = []; }
     if (a.seguindo && !(a.g && a.g.ativo)) {
@@ -281,7 +289,11 @@ export function atualizarAtores(atores, ctx) {
         const alvo = new THREE.Vector3(a.casa.x + Math.cos(ang) * d, 0, a.casa.z + Math.sin(ang) * d);
         const teste = alvo.clone();
         fase.resolver(teste, a.raio);
-        if (Math.hypot(teste.x - alvo.x, teste.z - alvo.z) < 0.05) a.rota = [alvo];
+        // só praças e beiras largas: nunca para dentro de becos de uma célula (caminho do roteiro)
+        const [ac, ar] = fase.celDe(alvo);
+        let livres = 0;
+        for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (fase.caminhavel(ac + dc, ar + dr)) livres++;
+        if (livres >= 3 && Math.hypot(teste.x - alvo.x, teste.z - alvo.z) < 0.05) a.rota = [alvo];
         a.tVagar = (a.animal ? 3 : 5) + Math.random() * (a.animal ? 6 : 9);
       }
     }
@@ -332,9 +344,13 @@ export function atualizarAtores(atores, ctx) {
       const d = Math.hypot(dx, dz);
       const m = Math.max(0.6, a.raio + b.raio);
       if (d < m && d > 1e-4) {
-        const k = (m - d) / 2 / d;
-        a.pos.x -= dx * k; a.pos.z -= dz * k;
-        b.pos.x += dx * k; b.pos.z += dz * k;
+        // vida ambiente (animais, crianças, pastor) sempre cede passagem ao elenco do roteiro
+        const ambA = !!a.def.vagar;
+        const ambB = !!b.def.vagar;
+        const ka = ambA === ambB ? 0.5 : ambA ? 1 : 0;
+        const k = (m - d) / d;
+        a.pos.x -= dx * k * ka; a.pos.z -= dz * k * ka;
+        b.pos.x += dx * k * (1 - ka); b.pos.z += dz * k * (1 - ka);
       }
     }
     if (jogador && !jogador.oculto) {
