@@ -159,6 +159,7 @@ const ui = {
   titulo: $('#titulo'), pausa: $('#pausa'), fim: $('#fim'), conto: $('#conto'), diario: $('#diario'), falha: $('#falha'),
   controles: $('#controles'), rotAcao: $('#btn-acao .ctl-rot'), rotTecla: $('#rotulo-acao'), legenda: $('#legenda'),
   pular: $('#btn-pular'), toasts: $('#toasts'), anuncio: $('#anuncio'), furtivo: $('#btn-furtivo'),
+  seta: $('#seta'), setaIco: $('#seta svg'), setaTxt: $('#seta span'),
 };
 
 // ---------------------------------------------------------------- motor exposto ao roteiro
@@ -563,6 +564,38 @@ function atualizarHUD() {
   if (ui.controles.hidden === mostrarCtl) { ui.controles.hidden = !mostrarCtl; entrada.repouso(mostrarCtl); }
 }
 
+// seta na borda da tela quando o objetivo está fora do quadro
+const _seta = new THREE.Vector3();
+function atualizarSeta() {
+  const alvo = livre() ? J._alvoMarcador() : null;
+  if (!alvo) { ui.seta.hidden = true; return; }
+  const W = innerWidth;
+  const H = innerHeight;
+  _seta.set(alvo.x, 1, alvo.z).project(camera);
+  let sx = ((_seta.x + 1) / 2) * W;
+  let sy = ((1 - _seta.y) / 2) * H;
+  const atras = _seta.z > 1;
+  const mE = 44;
+  const mT = 150;
+  const mB = config.controles ? 250 : 90;
+  if (!atras && sx > mE && sx < W - mE && sy > mT && sy < H - mB) { ui.seta.hidden = true; return; }
+  const cx = W / 2;
+  const cy = (mT + H - mB) / 2;
+  let dx = sx - cx;
+  let dy = sy - cy;
+  if (atras) { dx = -dx; dy = -dy; }
+  const k = Math.min(Math.abs((W / 2 - mE) / (dx || 1e-6)), Math.abs(((H - mB - mT) / 2) / (dy || 1e-6)));
+  sx = cx + dx * k;
+  sy = cy + dy * k;
+  ui.seta.hidden = false;
+  ui.seta.style.left = `${sx.toFixed(0)}px`;
+  ui.seta.style.top = `${sy.toFixed(0)}px`;
+  ui.setaIco.style.transform = `rotate(${Math.atan2(dy, dx).toFixed(3)}rad)`;
+  const d = Math.round(Math.hypot(alvo.x - jogador.pos.x, alvo.z - jogador.pos.z));
+  const txt = `${d} m`;
+  if (ui.setaTxt.textContent !== txt) ui.setaTxt.textContent = txt;
+}
+
 // ---------------------------------------------------------------- telas
 function mostrarTela(nome) {
   for (const t of ['titulo', 'pausa', 'fim', 'conto', 'diario']) ui[t].hidden = t !== nome;
@@ -881,7 +914,7 @@ function quadro() {
   spot.target.position.set(fp.x, 0.6, fp.z);
   spot.intensity = amb.atual?.spot ?? 26;
 
-  if (jogo.modo === 'jogo') atualizarHUD();
+  if (jogo.modo === 'jogo') { atualizarHUD(); atualizarSeta(); } else ui.seta.hidden = true;
   renderer.render(cena, camera);
 }
 

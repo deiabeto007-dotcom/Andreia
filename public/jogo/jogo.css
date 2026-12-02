@@ -313,3 +313,12 @@ body.controles-tela #rotulo-acao { display: none; }
 body.controles-tela #dica, body.controles-tela #anuncio { bottom: calc(var(--base) + 230px); }
 @media (max-width: 360px) { #controles { transform: scale(.88); transform-origin: right bottom; } }
 @media (orientation: landscape) and (max-height: 500px) { #controles { transform: scale(.85); transform-origin: right bottom; } }
+
+/* seta de objetivo fora da tela (azinhavre = rota) */
+#seta { position: fixed; left: 0; top: 0; z-index: 3; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  transform: translate(-50%, -50%); will-change: left, top; }
+#seta svg { width: 34px; height: 34px; padding: 8px; box-sizing: content-box; border-radius: 50%; color: var(--azinhavre); stroke-width: 2.6;
+  background: rgb(30 27 26 / .72); border: 2px solid var(--azinhavre); }
+#seta span { font: 700 12px var(--sans); color: var(--osso); text-shadow: 0 1px 6px rgb(30 27 26); }
+@media (prefers-reduced-motion: no-preference) { #seta svg { animation: seta 1.4s ease-in-out infinite; } }
+@keyframes seta { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--azinhavre) 25%, transparent); } }

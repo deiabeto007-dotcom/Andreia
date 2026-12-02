@@ -157,7 +157,7 @@ const cap1 = {
               J.pista('conselho', 'Caifás convocou o conselho para a sua casa, à noite (Mt 26:3)');
             },
           },
-        ], 3, { texto: 'Ouça o que o povo diz' });
+        ], 3, { texto: 'Converse com o comerciante, a mulher de Betânia e o fariseu (as pessoas com luz)' });
       },
     },
     {
@@ -705,7 +705,7 @@ const cap4 = {
               J.olhar('madalena', null);
             },
           },
-        ], 3, { texto: 'Conquiste a confiança dos discípulos' });
+        ], 3, { texto: 'Converse com Pedro, João e Maria Madalena' });
       },
     },
     {
@@ -1172,7 +1172,7 @@ const cap6 = {
           depoimento('t1', 'Eu o ouvi dizer: "Destruirei este santuário feito por mãos humanas e em três dias construirei outro."'),
           depoimento('t2', 'Ele disse que derrubaria o Templo. Hoje mesmo. Com as próprias mãos. Foi ontem... ou na semana passada.'),
           depoimento('t3', 'Eu? Eu ouvi dizer que ele disse. Não ouvi ele dizer. Mas pagam bem para quem lembra.'),
-        ], 3, { texto: 'Ouça as testemunhas da acusação' });
+        ], 3, { texto: 'Ouça as três testemunhas da acusação' });
         await J.falar([['voce', 'Nem assim o testemunho deles era coerente. Ninguém concorda com ninguém.']]);
         J.pista('contradicoes', 'As testemunhas se contradizem (Mc 14:56–59)');
         await J.esperarQue(() => negacoes >= 3);

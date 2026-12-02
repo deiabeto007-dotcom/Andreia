@@ -4,7 +4,7 @@
  * falhas (ser visto, cair) cancelam a etapa e ela recomeça do seu checkpoint.
  */
 import * as THREE from 'three';
-import { criarAnel, criarFacho } from './mundo.js';
+import { criarAnel, criarFacho, criarPoca, criarHalo } from './mundo.js';
 import { irPara, chegou, caido, alertar } from './atores.js';
 import { definirPose } from './pessoas.js';
 
@@ -68,6 +68,7 @@ export function criarRoteiro(motor) {
     J._rodarParalelo?.();
     atualizarCandidatos(dt);
     atualizarMarcador();
+    atualizarDestaques();
   };
   J.cancelar = () => {
     token++;
@@ -76,6 +77,7 @@ export function criarRoteiro(motor) {
     candidatos.clear();
     J.candidato = null;
     J.pararParalelo?.();
+    for (const d of [...destaques]) apagarDestaque(d);
     fecharDialogo();
     sairCena();
     J.objetivo.limpar();
@@ -211,23 +213,76 @@ export function criarRoteiro(motor) {
    * Várias tarefas em qualquer ordem: [{ alvo, rotulo, segurar, rodar: async () => {} }].
    * Termina quando `n` delas forem concluídas.
    */
+  // destaques: quem ainda falta (luz osso no chão + brasa sobre a cabeça), mesma linguagem dos lampiões
+  const destaques = new Set();
+  function destacar(alvo) {
+    const poca = criarPoca('osso', 1.5, 0.2);
+    const brasa = criarHalo('brasa', 0.55, 0.5);
+    motor.cena.add(poca, brasa);
+    const d = { alvo, poca, brasa };
+    destaques.add(d);
+    return d;
+  }
+  function apagarDestaque(d) {
+    if (!d) return;
+    motor.cena.remove(d.poca, d.brasa);
+    d.poca.geometry.dispose(); d.poca.material.dispose(); d.brasa.material.dispose();
+    destaques.delete(d);
+  }
+  function atualizarDestaques() {
+    const t = performance.now() / 1000;
+    for (const d of destaques) {
+      let p;
+      try { p = J.posDe(d.alvo); } catch { continue; }
+      const ehAtor = typeof d.alvo === 'string';
+      d.poca.position.set(p.x, 0.03, p.z);
+      d.brasa.position.set(p.x, ehAtor ? 2.25 : 1.3, p.z);
+      const vis = !J.emCena;
+      d.poca.visible = d.brasa.visible = vis;
+      d.brasa.material.opacity = motor.reduzMov ? 0.5 : 0.35 + 0.25 * (0.5 + 0.5 * Math.sin(t * 2.4));
+    }
+  }
+  J._atualizarDestaques = atualizarDestaques;
+
+  /**
+   * Várias tarefas em qualquer ordem: [{ alvo, rotulo, segurar, rodar: async () => {} }].
+   * Termina quando `n` delas forem concluídas. Cada pendente fica destacada e o marcador
+   * de objetivo aponta para a mais próxima.
+   */
   J.tarefas = async (lista, n = lista.length, { texto, contador = true } = {}) => {
     let feitas = 0;
     const pendentes = new Set(lista);
+    const marcas = new Map(lista.map((t) => [t, destacar(t.alvo)]));
     if (texto) {
       J.objetivoTexto = texto;
       motor.mostrarObjetivo(texto, contador ? `${feitas}/${n}` : '');
-      alvoMarcador = null;
     }
-    while (feitas < n) {
-      const corrida = [...pendentes].map((t) => J.interagir(t.alvo, t.rotulo, { segurar: t.segurar || 0, raio: t.raio || 1.9 }).then(() => t));
-      const t = await Promise.race(corrida);
-      // remove os outros candidatos desta rodada (serão recriados)
-      for (const c of [...candidatos]) if (lista.some((x) => x.alvo === c.alvo && x !== t)) candidatos.delete(c);
-      pendentes.delete(t);
-      if (t.rodar) await t.rodar();
-      feitas++;
-      if (texto) motor.mostrarObjetivo(texto, contador ? `${feitas}/${n}` : '');
+    alvoMarcador = () => {
+      let melhor = null;
+      let dmin = Infinity;
+      for (const t of pendentes) {
+        let p;
+        try { p = J.posDe(t.alvo); } catch { continue; }
+        const d = Math.hypot(p.x - motor.jogador.pos.x, p.z - motor.jogador.pos.z);
+        if (d < dmin) { dmin = d; melhor = p; }
+      }
+      return melhor;
+    };
+    try {
+      while (feitas < n) {
+        const corrida = [...pendentes].map((t) => J.interagir(t.alvo, t.rotulo, { segurar: t.segurar || 0, raio: t.raio || 1.9 }).then(() => t));
+        const t = await Promise.race(corrida);
+        // remove os outros candidatos desta rodada (serão recriados)
+        for (const c of [...candidatos]) if (lista.some((x) => x.alvo === c.alvo && x !== t)) candidatos.delete(c);
+        pendentes.delete(t);
+        apagarDestaque(marcas.get(t));
+        if (t.rodar) await t.rodar();
+        feitas++;
+        if (texto) motor.mostrarObjetivo(texto, contador ? `${feitas}/${n}` : '');
+      }
+    } finally {
+      for (const d of marcas.values()) apagarDestaque(d);
+      alvoMarcador = null;
     }
     for (const c of [...candidatos]) if (lista.some((x) => x.alvo === c.alvo)) candidatos.delete(c);
     motor.som.objetivo?.();
