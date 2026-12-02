@@ -42,4 +42,24 @@ export const DERIVADAS = Object.freeze({
   ferro: misturar('tinta', 'pedra', 0.35), // lampiões, vara
   manto: misturar('poeira', 'osso', 0.15), // tecido do acendedor
   corpoSombra: misturar('tinta', 'ardosia', 0.2), // corpo das sombras (neutro escuro; o sangue fica só no olho)
+  // --- Jerusalém, século I
+  pele: misturar('poeira', 'brasa', 0.28), // tom de pele mediterrâneo, sem saturar
+  peleEscura: misturar('pedra', 'brasa', 0.3),
+  cabelo: misturar('tinta', 'pedra', 0.22),
+  grisalho: misturar('pedra', 'osso', 0.4),
+  linho: misturar('osso', 'poeira', 0.2), // veste clara (Jesus, sacerdotes, toga)
+  calcario: misturar('pedra', 'poeira', 0.62), // pedra de Jerusalém ao dia
+  terra: misturar('poeira', 'tinta', 0.42), // chão de terra batida
+  folha: misturar('azinhavre', 'tinta', 0.42), // oliveiras, palmeiras, ramos
+  madeira: misturar('poeira', 'tinta', 0.55),
+  barro: misturar('brasa', 'pedra', 0.55), // jarros, telhas
+  tunicaRomana: misturar('sangue', 'tinta', 0.4), // única veste em tom de sangue: o inimigo armado
+  bronze: misturar('brasa', 'tinta', 0.45),
+  ceuDia: misturar('pedra', 'poeira', 0.35), // fundo e névoa ao dia
+  veste1: misturar('poeira', 'pedra', 0.45),
+  veste2: misturar('azinhavre', 'pedra', 0.5),
+  veste3: misturar('brasa', 'pedra', 0.62),
+  veste4: misturar('pedra', 'tinta', 0.25),
+  veste5: misturar('sangue', 'pedra', 0.6),
+  veste6: misturar('osso', 'pedra', 0.45),
 });

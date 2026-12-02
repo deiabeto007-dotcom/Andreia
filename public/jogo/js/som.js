@@ -116,6 +116,37 @@ export class Som {
     [261.6, 329.6, 392, 523.3].forEach((f, i) => setTimeout(() => this._tom(f, f, 2.2, 0.05), i * 260));
   }
 
+  chegada() {
+    this._sopro(1.6, 0.16, 1200);
+    this._tom(110, 440, 1.8, 0.07);
+    setTimeout(() => this._tom(659.3, 659.3, 1.6, 0.03), 600);
+  }
+
+  multidao() {
+    // murmúrio de multidão: ruído filtrado em várias bandas
+    for (const f of [380, 620, 900]) this._sopro(2.6, 0.05, f);
+  }
+
+  golpeAr() { this._sopro(0.16, 0.06, 1500); }
+  golpe() { this._tom(140, 60, 0.18, 0.18, 'triangle'); this._sopro(0.12, 0.08, 500); }
+  derrubar() { this._tom(90, 40, 0.5, 0.2); this._sopro(0.4, 0.07, 220); }
+  dano() { this._tom(220, 110, 0.25, 0.12, 'sawtooth'); }
+  esquiva() { this._sopro(0.22, 0.07, 2200); }
+  alerta() { this._tom(587.3, 587.3, 0.25, 0.07, 'square'); setTimeout(() => this._tom(784, 784, 0.35, 0.06, 'square'), 140); }
+  pista() { this._tom(523.3, 523.3, 0.5, 0.04); setTimeout(() => this._tom(784, 784, 0.8, 0.035), 120); }
+  objetivo() { this._tom(392, 392, 0.6, 0.03); }
+  terremoto() { this._tom(45, 30, 3, 0.3); this._sopro(2.8, 0.14, 90); }
+
+  galo() {
+    // canto do galo estilizado: três subidas e uma descida longa
+    const notas = [[520, 880, 0.18], [700, 1000, 0.2], [880, 1180, 0.32], [1180, 760, 0.7]];
+    let t = 0;
+    for (const [a, b, d] of notas) {
+      setTimeout(() => this._tom(a, b, d, 0.07, 'sawtooth'), t * 1000);
+      t += d * 0.85;
+    }
+  }
+
   ameaca(nivel) {
     if (!this.ganhoAmeaca) return;
     this.ganhoAmeaca.gain.setTargetAtTime(Math.min(1, nivel) * 0.09, this.ctx.currentTime, 0.25);

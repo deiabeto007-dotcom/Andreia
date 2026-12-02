@@ -25,25 +25,34 @@ No Chrome do Android: menu **⋮ → Instalar app**. O Faísca vira um app na te
 abre em tela cheia, funciona offline e aparece no menu **Compartilhar** do Android
 (envie uma foto da galeria direto para "Remover fundo", ou um áudio do WhatsApp para "Transcrever").
 
-## Jogo: Vigília
+## Jogo: A Última Missão — Salve Jesus
 
-Junto com o app vai um jogo original, **Vigília** — exploração de luz e sombra em 3D
-(Three.js), feito primeiro para o celular em retrato:
+Junto com o app vai um jogo original de **ação e furtividade na Jerusalém do século I**,
+baseado nos Evangelhos (Three.js, feito primeiro para Android em retrato, funciona offline):
 
 **https://deiabeto007-dotcom.github.io/Andreia/jogo/**
 
-- Arraste o dedo em qualquer lugar (ou WASD/setas, ou gamepad) para andar.
-- Fique perto de um lampião até o anel fechar para acendê-lo.
-- A sua chama enfraquece no escuro e volta na luz; sombras bebem a chama, mas não entram na luz.
-- Acenda todos os lampiões da fase para abrir o portão. São 3 fases; o progresso fica salvo.
+Um viajante do tempo chega a Jerusalém seis dias antes da Páscoa para impedir a conspiração
+contra Jesus. Em 8 capítulos — *A Chegada, O Conselho da Noite, Trinta Moedas, O Cenáculo,
+Getsêmani, O Canto do Galo, Diante de Pilatos, O Terceiro Dia* — você investiga o conselho
+de Caifás, segue Judas, conquista a confiança de Pedro, João e Maria Madalena, tenta impedir
+a prisão no Getsêmani, enfrenta soldados romanos e leva provas a Pôncio Pilatos.
 
-A direção de arte (paleta travada, proporções, materiais, hierarquia de luz, UI, movimento,
-especificações medidas e erros a evitar) está na **bíblia de arte**:
-[`public/jogo/biblia.html`](public/jogo/biblia.html) — publicada em `/jogo/biblia.html`.
+- **Controles:** arraste no lado livre da tela (ou WASD/setas/gamepad) para andar; **Ação**
+  fala, examina (segurar), golpeia e derruba guardas por trás; **Esquiva** desvia do golpe
+  telegrafado; **Furtivo** cobre a lanterna e agacha.
+- **Escolhas com consequência:** levar ou memorizar a carta de Caifás, como confrontar Judas,
+  o que prometer a Pedro e João, deixar ou não Pedro ferir Malco, consolar Pedro depois do
+  galo, quais provas mostrar a Pilatos. Elas mudam rotas, guardas, entradas, falas e o epílogo.
+- **Fidelidade:** falas bíblicas são paráfrases com referência na tela; combate não-letal
+  (Jo 18:11); a crucificação é mostrada de longe; o desfecho é a Ressurreição (Jo 20).
+- **Salvamento** automático no início de cada etapa; capítulos desbloqueados podem ser
+  rejogados; diário com pistas, confiança e escolhas; qualidade gráfica baixa/média/alta.
 
-Tudo fica em `public/jogo/` e não precisa de build: `python3 -m http.server` dentro da
-pasta já roda o jogo. Modos especiais: `?promo` (arte promocional) e `?vitrine` (folha de
-materiais e silhuetas).
+A direção de arte está na **bíblia de arte**: [`public/jogo/biblia.html`](public/jogo/biblia.html)
+(publicada em `/jogo/biblia.html`). Tudo fica em `public/jogo/` e não precisa de build:
+`python3 -m http.server` dentro da pasta já roda o jogo. Modos especiais: `?promo` (arte
+promocional) e `?vitrine` (elenco lado a lado).
 
 ## Funcionalidades
 

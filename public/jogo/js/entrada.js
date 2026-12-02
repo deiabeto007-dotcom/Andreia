@@ -9,6 +9,7 @@ export class Entrada {
     this.el = elJoystick;
     this.raioJoy = 52; // px CSS para velocidade máxima
     this.ativo = true;
+    this.botaoAcao = false;
 
     addEventListener('keydown', (e) => {
       if (e.repeat) return;
@@ -102,6 +103,22 @@ export class Entrada {
       break;
     }
     return { x, z };
+  }
+
+  /** Ação mantida pressionada (teclado, botão de toque ou gamepad A). */
+  acaoSegurada() {
+    if (this.botaoAcao || this.teclas.has('KeyE') || this.teclas.has('Space')) return true;
+    const gp = (navigator.getGamepads?.() || []).find(Boolean);
+    return !!gp?.buttons?.[0]?.pressed;
+  }
+
+  /** Bordas de botões do gamepad: A = ação, B = esquiva, Y = furtivo. */
+  botoesGamepad() {
+    const gp = (navigator.getGamepads?.() || []).find(Boolean);
+    const ant = this._gpAntes || [];
+    const agora = [0, 1, 3].map((i) => !!gp?.buttons?.[i]?.pressed);
+    this._gpAntes = agora;
+    return { acao: agora[0] && !ant[0], esquiva: agora[1] && !ant[1], furtivo: agora[2] && !ant[2] };
   }
 
   /** Botão de pausa do gamepad (Start). */

@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-  <title>Vigília</title>
-  <meta name="description" content="Vigília — um jogo de luz e sombra. Acenda os lampiões, guarde a sua chama e atravesse o escuro." />
+  <title>A Última Missão — Salve Jesus</title>
+  <meta name="description" content="A Última Missão — Salve Jesus. Aventura de ação e furtividade na Jerusalém do século I, baseada nos Evangelhos." />
   <meta name="theme-color" content="#1E1B1A" />
-  <meta property="og:title" content="Vigília" />
-  <meta property="og:description" content="Acenda. Resista. Atravesse." />
+  <meta property="og:title" content="A Última Missão — Salve Jesus" />
+  <meta property="og:description" content="Jerusalém, ano 30. Um viajante do tempo tenta impedir a prisão de Jesus." />
   <meta property="og:image" content="img/promo.jpg" />
   <link rel="icon" href="img/icone.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="jogo.css" />
@@ -18,90 +18,138 @@
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <symbol id="i-chama" viewBox="0 0 24 24"><path d="M12 3c1 3.2 5 5.6 5 10a5 5 0 0 1-10 0c0-2.4 1.3-3.7 2.4-5 .3 1.6 1.1 2.4 2.1 2.6-.4-2.8-.2-5.4.5-7.6Z"/></symbol>
     <symbol id="i-pausa" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></symbol>
-    <symbol id="i-portao" viewBox="0 0 24 24"><path d="M6 20V9a6 6 0 0 1 12 0v11M4 20h16"/></symbol>
     <symbol id="i-som" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4H4Z"/><path d="M16.5 9a4 4 0 0 1 0 6"/></symbol>
     <symbol id="i-mudo" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4H4Z"/><path d="m17 10 4 4m0-4-4 4"/></symbol>
+    <symbol id="i-mao" viewBox="0 0 24 24"><path d="M8 13V6.5a1.5 1.5 0 0 1 3 0V12m0-1.5V5a1.5 1.5 0 0 1 3 0v6m0-4.5a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L3 14.5a1.5 1.5 0 0 1 2.4-1.8L8 15"/></symbol>
+    <symbol id="i-esquiva" viewBox="0 0 24 24"><path d="M4 16c4 0 6-8 10-8h6m-4-4 4 4-4 4"/></symbol>
+    <symbol id="i-furtivo" viewBox="0 0 24 24"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6Z"/><path d="M4 20 20 4"/></symbol>
+    <symbol id="i-livro" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15ZM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></symbol>
   </svg>
 
   <canvas id="cena" aria-label="Cena do jogo"></canvas>
   <div id="vinheta" aria-hidden="true"></div>
   <div id="ameaca" aria-hidden="true"></div>
+  <div id="faixa-cima" class="faixa" aria-hidden="true"></div>
+  <div id="faixa-baixo" class="faixa" aria-hidden="true"><p id="legenda"><span class="leg-texto"></span><span class="leg-ref"></span></p></div>
+  <button id="btn-pular" class="btn-pular" hidden>Pular ▸</button>
 
   <header id="hud" hidden>
-    <div class="hud-chama">
-      <svg class="ico" aria-hidden="true"><use href="#i-chama" /></svg>
-      <div id="medidor" class="medidor" role="meter" aria-label="Chama" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i></i></div>
+    <div class="hud-esq">
+      <div class="hud-vida">
+        <svg class="ico" aria-hidden="true"><use href="#i-chama" /></svg>
+        <div id="medidor" class="medidor" role="meter" aria-label="Vida" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i></i></div>
+      </div>
+      <p id="objetivo" aria-live="polite"><span class="obj-texto"></span> <span class="obj-cont"></span></p>
     </div>
     <div class="hud-dir">
-      <div id="pips" class="pips" role="status" aria-label="Lampiões acesos"></div>
+      <button id="btn-diario" class="btn-ico" aria-label="Diário"><svg class="ico" aria-hidden="true"><use href="#i-livro" /></svg></button>
       <button id="btn-pausa" class="btn-ico" aria-label="Pausar"><svg class="ico" aria-hidden="true"><use href="#i-pausa" /></svg></button>
     </div>
   </header>
 
-  <div id="cartela" aria-live="polite" hidden>
-    <span class="cartela-num"></span>
-    <h2 class="cartela-nome"></h2>
-    <p class="cartela-instr"></p>
-  </div>
+  <div id="toasts" aria-live="polite"></div>
   <p id="dica" aria-live="polite"></p>
+  <p id="anuncio" aria-live="polite"><b></b> <span></span></p>
+  <p id="rotulo-acao" aria-hidden="true"></p>
   <div id="joy" hidden aria-hidden="true"><i></i></div>
+
+  <div id="controles" hidden>
+    <button id="btn-furtivo" class="ctl ctl-p" aria-label="Furtivo" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-furtivo" /></svg></button>
+    <button id="btn-esquiva" class="ctl ctl-p" aria-label="Esquiva"><svg class="ico" aria-hidden="true"><use href="#i-esquiva" /></svg></button>
+    <button id="btn-acao" class="ctl ctl-g" aria-label="Ação"><svg class="ico" aria-hidden="true"><use href="#i-mao" /></svg><span class="ctl-rot">Ação</span></button>
+  </div>
+
+  <section id="dialogo" hidden aria-live="polite">
+    <p class="dlg-nome"></p>
+    <p class="dlg-texto"></p>
+    <div class="dlg-opcoes"></div>
+    <p class="dlg-seguir" hidden>toque para continuar ▸</p>
+  </section>
 
   <section id="titulo" class="tela tela-titulo" hidden>
     <div class="titulo-bloco">
-      <p class="sobre">um jogo de luz e sombra</p>
-      <h1 class="marca">Vigília</h1>
-      <p class="sub">Acenda. Resista. Atravesse.</p>
+      <p class="sobre">Jerusalém · ano 30</p>
+      <h1 class="marca marca-dupla"><span>A Última Missão</span><b>Salve Jesus</b></h1>
+      <p class="sub">Ação e furtividade nos últimos dias, segundo os Evangelhos.</p>
     </div>
     <div class="acoes">
-      <button id="btn-comecar" class="btn btn-principal">Começar</button>
-      <button id="btn-recomecar" class="btn" hidden>Recomeçar do início</button>
+      <button id="btn-continuar-jogo" class="btn btn-principal" hidden>Continuar</button>
+      <button id="btn-novo" class="btn">Novo jogo</button>
+      <button id="btn-capitulos" class="btn" hidden>Capítulos</button>
       <button id="btn-como" class="btn" aria-expanded="false" aria-controls="como">Como jogar</button>
       <div id="como" class="como" hidden>
         <ol>
-          <li><b>Ande</b> arrastando o dedo em qualquer lugar da tela — ou com <kbd>WASD</kbd> / setas.</li>
-          <li><b>Acenda</b> um lampião ficando perto dele até o anel se fechar.</li>
-          <li>A sua <b>chama</b> enfraquece no escuro e volta na luz.</li>
-          <li><b>Sombras</b> bebem a chama, mas não entram na luz.</li>
-          <li>Acenda todos os lampiões para <b>abrir o portão</b>.</li>
+          <li><b>Ande</b> arrastando o dedo no lado esquerdo da tela — ou <kbd>WASD</kbd>/setas.</li>
+          <li><b>Ação</b> (<kbd>E</kbd>/<kbd>Espaço</kbd>): falar, examinar (segurar), golpear e derrubar guardas por trás.</li>
+          <li><b>Esquiva</b> (<kbd>Shift</kbd>): desvie quando um guarda erguer a arma.</li>
+          <li><b>Furtivo</b> (<kbd>C</kbd>): cobre a lanterna e anda agachado. A luz revela você; o escuro esconde.</li>
+          <li>Suas <b>escolhas</b> mudam o destino de Pedro, Judas, Malco, Pilatos e Madalena.</li>
         </ol>
+        <p class="nota">Combate não-letal: o viajante derruba, nunca mata — como Jesus pediu no jardim (Jo 18:11).</p>
       </div>
+      <div id="lista-capitulos" class="lista-cap" hidden></div>
       <a class="link" href="biblia.html">Bíblia de arte</a>
+    </div>
+  </section>
+
+  <section id="conto" class="tela tela-conto" hidden>
+    <div class="conto-caixa">
+      <p class="conto-num"></p>
+      <h2 class="conto-titulo"></h2>
+      <p class="conto-ref"></p>
+      <p class="conto-texto"></p>
+      <button id="btn-conto" class="btn btn-principal">Começar capítulo</button>
     </div>
   </section>
 
   <section id="pausa" class="tela tela-menu" hidden role="dialog" aria-modal="true" aria-labelledby="pausa-t">
     <h2 id="pausa-t" class="menu-titulo">Pausa</h2>
     <button id="btn-continuar" class="btn btn-principal">Continuar</button>
+    <button id="btn-abrir-diario" class="btn">Diário</button>
     <button id="btn-som" class="btn btn-linha"><svg class="ico" aria-hidden="true"><use href="#i-som" /></svg><span>Som: ligado</span></button>
     <div class="linha-brilho">
       <button id="btn-brilho-menos" class="btn btn-ico-q" aria-label="Diminuir brilho">−</button>
       <span id="brilho-valor">Brilho 2 / 4</span>
       <button id="btn-brilho-mais" class="btn btn-ico-q" aria-label="Aumentar brilho">+</button>
     </div>
-    <button id="btn-reiniciar" class="btn">Reiniciar fase</button>
+    <button id="btn-qualidade" class="btn">Gráficos: alta</button>
+    <button id="btn-reiniciar" class="btn">Reiniciar etapa</button>
     <button id="btn-sair" class="btn">Voltar ao título</button>
   </section>
 
-  <section id="fim" class="tela tela-menu" hidden role="dialog" aria-modal="true" aria-labelledby="fim-t">
-    <h2 id="fim-t" class="marca marca-fim">A vigília continua.</h2>
+  <section id="diario" class="tela tela-menu tela-diario" hidden role="dialog" aria-modal="true" aria-labelledby="diario-t">
+    <h2 id="diario-t" class="menu-titulo">Diário</h2>
+    <div id="diario-corpo" class="diario-corpo"></div>
+    <button id="btn-fechar-diario" class="btn btn-principal">Fechar</button>
+  </section>
+
+  <section id="falha" class="tela tela-falha" hidden aria-live="assertive">
+    <p class="falha-msg"></p>
+    <p class="falha-sub">Voltando ao início da etapa…</p>
+  </section>
+
+  <section id="fim" class="tela tela-menu tela-fim" hidden role="dialog" aria-modal="true" aria-labelledby="fim-t">
+    <p class="sobre">Epílogo</p>
+    <h2 id="fim-t" class="marca marca-fim">"Ele não está aqui; ressuscitou."</h2>
+    <p class="fim-ref">Lucas 24:6</p>
+    <div id="fim-linhas" class="fim-linhas"></div>
     <p id="fim-stats" class="stats"></p>
     <button id="btn-denovo" class="btn btn-principal">Jogar de novo</button>
     <button id="btn-fim-titulo" class="btn">Título</button>
   </section>
 
   <div id="promo" hidden aria-hidden="true">
-    <p class="sobre">um jogo de luz e sombra</p>
-    <h1 class="marca">Vigília</h1>
-    <p class="sub">Acenda. Resista. Atravesse.</p>
+    <p class="sobre">Jerusalém · ano 30</p>
+    <h1 class="marca marca-dupla"><span>A Última Missão</span><b>Salve Jesus</b></h1>
   </div>
 
   <div id="veu" aria-hidden="true"></div>
 
   <div id="carregando" role="status" aria-live="polite">
     <div class="facho-css" aria-hidden="true"></div>
-    <p class="marca marca-p">Vigília</p>
+    <p class="marca marca-p">A Última Missão</p>
     <div class="barra" aria-hidden="true"><i></i></div>
-    <p class="carregando-txt">Preparando a cena…</p>
+    <p class="carregando-txt">Preparando Jerusalém…</p>
   </div>
 
   <noscript><p class="erro">Este jogo precisa de JavaScript.</p></noscript>

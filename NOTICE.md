@@ -19,7 +19,7 @@ derivado de:
 | [@huggingface/tokenizers](https://github.com/huggingface/tokenizers.js) | Apache-2.0 |
 | [@mlc-ai/web-llm](https://github.com/mlc-ai/web-llm) | Apache-2.0 |
 | [onnxruntime-web](https://github.com/microsoft/onnxruntime) | MIT |
-| [three.js](https://threejs.org) r170 — copiado em `public/jogo/vendor/` para o jogo Vigília (licença em `three.LICENSE`) | MIT |
+| [three.js](https://threejs.org) r170 — copiado em `public/jogo/vendor/` para o jogo A Última Missão (licença em `three.LICENSE`) | MIT |
 | [Vite](https://vitejs.dev) (somente desenvolvimento) | MIT |
 | [fake-indexeddb](https://github.com/dumbmatter/fakeIndexedDB) (somente testes) | Apache-2.0 |
 | [eruda](https://github.com/liriliri/eruda) (carregado só com `?debug=1`) | MIT |
