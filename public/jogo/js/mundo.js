@@ -359,7 +359,7 @@ export function construirFase(def, { maxLuzes = 5 } = {}) {
   if (terras.length) grupo.add(instanciar(geoTerra, mats.pedra, terras, coresTerra, false));
   descartaveis.push(geoLaje, geoTerra);
 
-  const geoBase = new THREE.PlaneGeometry(W * CELULA + 60, H * CELULA + 60);
+  const geoBase = new THREE.PlaneGeometry(W * CELULA + 240, H * CELULA + 240);
   geoBase.rotateX(-Math.PI / 2);
   // junta = o próprio piso mais escuro (nunca preto chapado)
   const base = new THREE.Mesh(geoBase, new THREE.MeshBasicMaterial({ color: corPiso.clone().multiplyScalar(0.42) }));

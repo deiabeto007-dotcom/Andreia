@@ -49,6 +49,10 @@ a prisão no Getsêmani, enfrenta soldados romanos e leva provas a Pôncio Pilat
 - **Salvamento** automático no início de cada etapa; capítulos desbloqueados podem ser
   rejogados; diário com pistas, confiança e escolhas; qualidade gráfica baixa/média/alta.
 
+**Arquivo único:** [`public/jogo/a-ultima-missao.html`](public/jogo/a-ultima-missao.html) tem o jogo
+inteiro num só HTML (abre com dois cliques, sem servidor). Para regenerá-lo depois de mudar o
+código: `node scripts/empacotar-jogo.mjs`.
+
 A direção de arte está na **bíblia de arte**: [`public/jogo/biblia.html`](public/jogo/biblia.html)
 (publicada em `/jogo/biblia.html`). Tudo fica em `public/jogo/` e não precisa de build:
 `python3 -m http.server` dentro da pasta já roda o jogo. Modos especiais: `?promo` (arte
