@@ -25,6 +25,26 @@ No Chrome do Android: menu **⋮ → Instalar app**. O Faísca vira um app na te
 abre em tela cheia, funciona offline e aparece no menu **Compartilhar** do Android
 (envie uma foto da galeria direto para "Remover fundo", ou um áudio do WhatsApp para "Transcrever").
 
+## Jogo: Vigília
+
+Junto com o app vai um jogo original, **Vigília** — exploração de luz e sombra em 3D
+(Three.js), feito primeiro para o celular em retrato:
+
+**https://deiabeto007-dotcom.github.io/Andreia/jogo/**
+
+- Arraste o dedo em qualquer lugar (ou WASD/setas, ou gamepad) para andar.
+- Fique perto de um lampião até o anel fechar para acendê-lo.
+- A sua chama enfraquece no escuro e volta na luz; sombras bebem a chama, mas não entram na luz.
+- Acenda todos os lampiões da fase para abrir o portão. São 3 fases; o progresso fica salvo.
+
+A direção de arte (paleta travada, proporções, materiais, hierarquia de luz, UI, movimento,
+especificações medidas e erros a evitar) está na **bíblia de arte**:
+[`public/jogo/biblia.html`](public/jogo/biblia.html) — publicada em `/jogo/biblia.html`.
+
+Tudo fica em `public/jogo/` e não precisa de build: `python3 -m http.server` dentro da
+pasta já roda o jogo. Modos especiais: `?promo` (arte promocional) e `?vitrine` (folha de
+materiais e silhuetas).
+
 ## Funcionalidades
 
 | Área | O que faz | Onde roda | Custo |

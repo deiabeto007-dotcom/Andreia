@@ -65,12 +65,14 @@ self.addEventListener('fetch', (event) => {
   if (request.mode === 'navigate') {
     // Rede primeiro (para receber atualizações), com fallback offline.
     event.respondWith((async () => {
+      const cache = await caches.open(SHELL_CACHE);
       try {
         const fresh = await fetch(request);
+        // Páginas extras (ex.: o jogo em ./jogo/) também ficam disponíveis offline.
+        if (fresh.ok && fresh.type === 'basic') cache.put(request.url.split('#')[0].split('?')[0], fresh.clone()).catch(() => {});
         return fresh;
       } catch {
-        const cache = await caches.open(SHELL_CACHE);
-        return (await cache.match('./')) || Response.error();
+        return (await cache.match(request, { ignoreSearch: true })) || (await cache.match('./')) || Response.error();
       }
     })());
     return;

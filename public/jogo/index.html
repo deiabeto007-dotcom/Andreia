@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>Vigília</title>
+  <meta name="description" content="Vigília — um jogo de luz e sombra. Acenda os lampiões, guarde a sua chama e atravesse o escuro." />
+  <meta name="theme-color" content="#1E1B1A" />
+  <meta property="og:title" content="Vigília" />
+  <meta property="og:description" content="Acenda. Resista. Atravesse." />
+  <meta property="og:image" content="img/promo.jpg" />
+  <link rel="icon" href="img/icone.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="jogo.css" />
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+</head>
+<body>
+  <!-- ícones: grade 24 px, traço 2 px, pontas arredondadas, uma cor -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-chama" viewBox="0 0 24 24"><path d="M12 3c1 3.2 5 5.6 5 10a5 5 0 0 1-10 0c0-2.4 1.3-3.7 2.4-5 .3 1.6 1.1 2.4 2.1 2.6-.4-2.8-.2-5.4.5-7.6Z"/></symbol>
+    <symbol id="i-pausa" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></symbol>
+    <symbol id="i-portao" viewBox="0 0 24 24"><path d="M6 20V9a6 6 0 0 1 12 0v11M4 20h16"/></symbol>
+    <symbol id="i-som" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4H4Z"/><path d="M16.5 9a4 4 0 0 1 0 6"/></symbol>
+    <symbol id="i-mudo" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4H4Z"/><path d="m17 10 4 4m0-4-4 4"/></symbol>
+  </svg>
+
+  <canvas id="cena" aria-label="Cena do jogo"></canvas>
+  <div id="vinheta" aria-hidden="true"></div>
+  <div id="ameaca" aria-hidden="true"></div>
+
+  <header id="hud" hidden>
+    <div class="hud-chama">
+      <svg class="ico" aria-hidden="true"><use href="#i-chama" /></svg>
+      <div id="medidor" class="medidor" role="meter" aria-label="Chama" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i></i></div>
+    </div>
+    <div class="hud-dir">
+      <div id="pips" class="pips" role="status" aria-label="Lampiões acesos"></div>
+      <button id="btn-pausa" class="btn-ico" aria-label="Pausar"><svg class="ico" aria-hidden="true"><use href="#i-pausa" /></svg></button>
+    </div>
+  </header>
+
+  <div id="cartela" aria-live="polite" hidden>
+    <span class="cartela-num"></span>
+    <h2 class="cartela-nome"></h2>
+    <p class="cartela-instr"></p>
+  </div>
+  <p id="dica" aria-live="polite"></p>
+  <div id="joy" hidden aria-hidden="true"><i></i></div>
+
+  <section id="titulo" class="tela tela-titulo" hidden>
+    <div class="titulo-bloco">
+      <p class="sobre">um jogo de luz e sombra</p>
+      <h1 class="marca">Vigília</h1>
+      <p class="sub">Acenda. Resista. Atravesse.</p>
+    </div>
+    <div class="acoes">
+      <button id="btn-comecar" class="btn btn-principal">Começar</button>
+      <button id="btn-recomecar" class="btn" hidden>Recomeçar do início</button>
+      <button id="btn-como" class="btn" aria-expanded="false" aria-controls="como">Como jogar</button>
+      <div id="como" class="como" hidden>
+        <ol>
+          <li><b>Ande</b> arrastando o dedo em qualquer lugar da tela — ou com <kbd>WASD</kbd> / setas.</li>
+          <li><b>Acenda</b> um lampião ficando perto dele até o anel se fechar.</li>
+          <li>A sua <b>chama</b> enfraquece no escuro e volta na luz.</li>
+          <li><b>Sombras</b> bebem a chama, mas não entram na luz.</li>
+          <li>Acenda todos os lampiões para <b>abrir o portão</b>.</li>
+        </ol>
+      </div>
+      <a class="link" href="biblia.html">Bíblia de arte</a>
+    </div>
+  </section>
+
+  <section id="pausa" class="tela tela-menu" hidden role="dialog" aria-modal="true" aria-labelledby="pausa-t">
+    <h2 id="pausa-t" class="menu-titulo">Pausa</h2>
+    <button id="btn-continuar" class="btn btn-principal">Continuar</button>
+    <button id="btn-som" class="btn btn-linha"><svg class="ico" aria-hidden="true"><use href="#i-som" /></svg><span>Som: ligado</span></button>
+    <div class="linha-brilho">
+      <button id="btn-brilho-menos" class="btn btn-ico-q" aria-label="Diminuir brilho">−</button>
+      <span id="brilho-valor">Brilho 2 / 4</span>
+      <button id="btn-brilho-mais" class="btn btn-ico-q" aria-label="Aumentar brilho">+</button>
+    </div>
+    <button id="btn-reiniciar" class="btn">Reiniciar fase</button>
+    <button id="btn-sair" class="btn">Voltar ao título</button>
+  </section>
+
+  <section id="fim" class="tela tela-menu" hidden role="dialog" aria-modal="true" aria-labelledby="fim-t">
+    <h2 id="fim-t" class="marca marca-fim">A vigília continua.</h2>
+    <p id="fim-stats" class="stats"></p>
+    <button id="btn-denovo" class="btn btn-principal">Jogar de novo</button>
+    <button id="btn-fim-titulo" class="btn">Título</button>
+  </section>
+
+  <div id="promo" hidden aria-hidden="true">
+    <p class="sobre">um jogo de luz e sombra</p>
+    <h1 class="marca">Vigília</h1>
+    <p class="sub">Acenda. Resista. Atravesse.</p>
+  </div>
+
+  <div id="veu" aria-hidden="true"></div>
+
+  <div id="carregando" role="status" aria-live="polite">
+    <div class="facho-css" aria-hidden="true"></div>
+    <p class="marca marca-p">Vigília</p>
+    <div class="barra" aria-hidden="true"><i></i></div>
+    <p class="carregando-txt">Preparando a cena…</p>
+  </div>
+
+  <noscript><p class="erro">Este jogo precisa de JavaScript.</p></noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

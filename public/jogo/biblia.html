@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Vigília — Bíblia de Arte</title>
+  <meta name="description" content="Direção de arte de Vigília: luz tridimensional teatral e contida." />
+  <meta name="theme-color" content="#1E1B1A" />
+  <link rel="icon" href="img/icone.svg" type="image/svg+xml" />
+  <style>
+    :root {
+      --tinta: #1E1B1A; --ardosia: #2E3236; --pedra: #55575A; --poeira: #8C877E; --osso: #CFC6B4;
+      --brasa: #D9893B; --azinhavre: #6F9C93; --sangue: #8A3B34;
+      --serifa: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--tinta); color: var(--osso); font: 16px/1.55 var(--sans); }
+    main { max-width: 920px; margin: 0 auto; padding: 40px 16px 80px; }
+    h1, h2, h3 { font-family: var(--serifa); font-weight: 400; }
+    h1 { font-size: clamp(40px, 10vw, 72px); letter-spacing: .14em; text-transform: uppercase; margin: 8px 0 4px; line-height: 1; }
+    h2 { font-size: 28px; margin: 56px 0 12px; padding-top: 18px; border-top: 1px solid color-mix(in srgb, var(--osso) 14%, transparent); }
+    h2 .n { font-size: 14px; letter-spacing: .3em; color: var(--brasa); margin-right: 10px; vertical-align: middle; }
+    h3 { font-size: 20px; margin: 24px 0 8px; }
+    p, li { color: color-mix(in srgb, var(--osso) 90%, transparent); }
+    .sobre { font-size: 13px; letter-spacing: .28em; text-transform: uppercase; color: color-mix(in srgb, var(--osso) 70%, transparent); margin: 0; }
+    .lead { font: italic 20px/1.45 var(--serifa); max-width: 60ch; }
+    a { color: var(--osso); text-underline-offset: 4px; }
+    figure { margin: 20px 0; }
+    figure img { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--osso) 12%, transparent); }
+    figcaption { font-size: 14px; color: color-mix(in srgb, var(--osso) 70%, transparent); margin-top: 8px; }
+    .grade-img { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    @media (max-width: 640px) { .grade-img { grid-template-columns: 1fr 1fr; } .grade-img figure:last-child { grid-column: 1 / -1; } }
+    .paleta { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+    .cor { border-radius: 8px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--osso) 12%, transparent); }
+    .cor .am { height: 72px; }
+    .cor div:last-child { padding: 10px 12px; font-size: 14px; background: color-mix(in srgb, var(--ardosia) 40%, var(--tinta)); }
+    .cor b { display: block; font-size: 15px; color: var(--osso); }
+    code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13.5px; }
+    .tabela { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14.5px; min-width: 560px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid color-mix(in srgb, var(--osso) 12%, transparent); vertical-align: top; }
+    th { font-weight: 600; color: var(--osso); font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
+    td { color: color-mix(in srgb, var(--osso) 88%, transparent); }
+    .proporcao { width: 100%; height: auto; display: block; background: color-mix(in srgb, var(--ardosia) 35%, var(--tinta)); border-radius: 8px; }
+    .regras { padding-left: 20px; }
+    .regras li { margin: 6px 0; }
+    .nao li::marker { content: "✕  "; color: var(--sangue); }
+    .chip { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -1px; margin-right: 6px; }
+    .voltar { display: inline-block; margin-bottom: 18px; padding: 12px 0; font-size: 15px; }
+  </style>
+</head>
+<body>
+<main>
+  <a class="voltar" href="./">← Voltar ao jogo</a>
+  <p class="sobre">Bíblia de arte · v1</p>
+  <h1>Vigília</h1>
+  <p class="lead">Luz tridimensional teatral e contida. O mundo é um palco escuro de volumes simples; a luz escolhe o que importa, e o jogador carrega a única chama que o público acompanha.</p>
+
+  <figure>
+    <img src="img/promo.jpg" width="1600" height="900" alt="Arte promocional: o acendedor ergue a vara junto a um lampião, entre fachos frios; duas sombras se aproximam do escuro." />
+    <figcaption>Arte promocional — renderizada pelo próprio jogo (<code>?promo</code>), sem pintura por cima. Composição: figura no terço esquerdo, ameaça na diagonal oposta, título na área mais calma.</figcaption>
+  </figure>
+
+  <h2><span class="n">00</span>Premissas</h2>
+  <p>O projeto não tinha gênero, câmera nem plataforma definidos. Estas são as suposições adotadas — todas as especificações abaixo dependem delas.</p>
+  <ul class="regras">
+    <li><b>Gênero:</b> exploração e quebra-cabeça leve de luz e sombra, fases curtas (2–4 min). Mecânica central: acender lampiões, administrar a própria chama, evitar sombras que não entram na luz.</li>
+    <li><b>Câmera:</b> terceira pessoa fixa em perspectiva, sem giro, inclinação de <b>50°</b>, FOV vertical <b>40°</b>, seguindo o jogador com amortecimento. Norte do mapa = fundo do palco.</li>
+    <li><b>Plataforma:</b> navegador (WebGL2), <b>celular em retrato primeiro</b> (360–430 px CSS de largura), também desktop/paisagem. Controles: arrastar em qualquer lugar, WASD/setas, gamepad.</li>
+    <li><b>Motor:</b> Three.js r170, sem pós-processamento (nada de bloom). Halos e fachos são geometria aditiva com raio fixo.</li>
+  </ul>
+
+  <h2><span class="n">01</span>Paleta travada</h2>
+  <p>Oito cores. As cinco primeiras são valores e ocupam 85–90% da imagem; os três acentos têm <b>um significado cada</b> e nunca trocam de função. Fonte única: <code>js/paleta.js</code> (cena, luzes e UI leem dali). Misturas só em sRGB, só as derivadas listadas.</p>
+  <div class="paleta">
+    <div class="cor"><div class="am" style="background:#1E1B1A"></div><div><b>Tinta</b><span class="mono">#1E1B1A</span><br>Valor mais escuro permitido. Nunca <span class="mono">#000</span>.</div></div>
+    <div class="cor"><div class="am" style="background:#2E3236"></div><div><b>Ardósia</b><span class="mono">#2E3236</span><br>Lado em sombra, névoa.</div></div>
+    <div class="cor"><div class="am" style="background:#55575A"></div><div><b>Pedra</b><span class="mono">#55575A</span><br>Pisos, paredes.</div></div>
+    <div class="cor"><div class="am" style="background:#8C877E"></div><div><b>Poeira</b><span class="mono">#8C877E</span><br>Pedra iluminada, tecido.</div></div>
+    <div class="cor"><div class="am" style="background:#CFC6B4"></div><div><b>Osso</b><span class="mono">#CFC6B4</span><br>Texto, realce, spot de palco.</div></div>
+    <div class="cor"><div class="am" style="background:#D9893B"></div><div><b>Brasa</b> · acento 1<span class="mono">#D9893B</span><br>A chama do jogador e tudo que ela acende. Ação principal da UI.</div></div>
+    <div class="cor"><div class="am" style="background:#6F9C93"></div><div><b>Azinhavre</b> · acento 2<span class="mono">#6F9C93</span><br>Luz do mundo: fachos, rota, portão aberto.</div></div>
+    <div class="cor"><div class="am" style="background:#8A3B34"></div><div><b>Sangue</b> · acento 3<span class="mono">#8A3B34</span><br>Ameaça e perda: olho das sombras, chama baixa. Nunca em texto.</div></div>
+  </div>
+  <h3>Derivadas permitidas</h3>
+  <div class="tabela"><table>
+    <tr><th>Nome</th><th>Mistura (sRGB)</th><th>Uso</th></tr>
+    <tr><td>névoa</td><td>tinta → ardósia 45%</td><td>Fundo e névoa exponencial (densidade = 0,52 ÷ distância da câmera)</td></tr>
+    <tr><td>topo de parede</td><td>tinta → ardósia 30%</td><td>Tampa dos volumes — leitura de “corte de cenário”</td></tr>
+    <tr><td>luz da lua</td><td>azinhavre → osso 45%</td><td>Direcional fria (L3)</td></tr>
+    <tr><td>céu hemisférico</td><td>ardósia → azinhavre 35%</td><td>Preenchimento (L4)</td></tr>
+    <tr><td>cobre</td><td>azinhavre → pedra 55%</td><td>Portão</td></tr>
+    <tr><td>ferro</td><td>tinta → pedra 35%</td><td>Lampiões, vara, lanterna</td></tr>
+    <tr><td>manto</td><td>poeira → osso 15%</td><td>Tecido do acendedor (o valor mais claro entre os atores)</td></tr>
+    <tr><td>corpo de sombra</td><td>tinta → ardósia 20%</td><td>Sombras — sem emissão; o sangue fica só no olho</td></tr>
+  </table></div>
+  <h3>Contraste (WCAG, sobre Tinta)</h3>
+  <p><span class="chip" style="background:#CFC6B4"></span>Osso 10,1 : 1 (todo texto) · <span class="chip" style="background:#D9893B"></span>Brasa 6,2 : 1 · <span class="chip" style="background:#6F9C93"></span>Azinhavre 5,6 : 1 · <span class="chip" style="background:#8C877E"></span>Poeira 4,8 : 1 (só texto ≥ 18 px) · <span class="chip" style="background:#8A3B34"></span>Sangue 2,3 : 1 (<b>nunca</b> para texto ou forma única de informação).</p>
+
+  <h2><span class="n">02</span>Silhueta e proporção</h2>
+  <p>Tudo se reduz a volumes primitivos facetados (cone, cilindro, esfera, caixa, 6–14 segmentos). As facetas ficam visíveis de propósito: dão volume sob luz rasante sem textura.</p>
+  <svg class="proporcao" viewBox="0 0 900 300" role="img" aria-label="Diagrama de proporções: acendedor 1,1 m, lampião 1,6 m, sombra 1,9 m, muro baixo 0,9 m, coluna 5,5 m.">
+    <g stroke="#CFC6B4" stroke-opacity=".15"><line x1="40" y1="270" x2="860" y2="270"/><line x1="40" y1="215" x2="860" y2="215" stroke-dasharray="4 6"/><line x1="40" y1="160" x2="860" y2="160" stroke-dasharray="4 6"/><line x1="40" y1="105" x2="860" y2="105" stroke-dasharray="4 6"/></g>
+    <g font-family="system-ui" font-size="12" fill="#CFC6B4" fill-opacity=".55"><text x="44" y="211">1 m</text><text x="44" y="156">2 m</text><text x="44" y="101">3 m</text></g>
+    <!-- acendedor 1,1 m (55 px/m) -->
+    <g transform="translate(160 270)"><path d="M-21 0 L0 -45 L21 0Z" fill="#9A9488"/><circle cx="0" cy="-48" r="12" fill="#9A9488"/><rect x="-11" y="-42" width="22" height="7" fill="#55575A"/><line x1="13" y1="-34" x2="38" y2="-88" stroke="#3E3C3B" stroke-width="3"/><circle cx="38" cy="-80" r="5" fill="#D9893B"/></g>
+    <!-- lampião 1,6 m -->
+    <g transform="translate(300 270)" fill="#3E3C3B"><rect x="-20" y="-10" width="40" height="10"/><rect x="-4" y="-68" width="8" height="58"/><path d="M-19 -78 h38 l-10 13 h-18z"/><path d="M0 -100 l7 18 h-14z" fill="#D9893B"/></g>
+    <!-- sombra 1,9 m -->
+    <g transform="translate(440 262)" fill="#262423"><path d="M-32 0 L-11 -80 L11 -80 L32 0Z"/><ellipse cx="0" cy="-82" rx="21" ry="12"/><ellipse cx="0" cy="-90" rx="13" ry="14" transform="translate(9 0)"/><path d="M-18 -78 l6 54 l-10 0z M18 -78 l6 54 l-10 0z" fill="#262423"/><circle cx="22" cy="-90" r="3" fill="#8A3B34"/></g>
+    <!-- muro baixo 0,9 m -->
+    <g transform="translate(580 270)"><rect x="-55" y="-50" width="110" height="50" fill="#6A6764"/><rect x="-55" y="-56" width="110" height="7" fill="#7A7570"/></g>
+    <!-- coluna 5,5 m (cortada) -->
+    <g transform="translate(760 270)" fill="#6B6965"><rect x="-36" y="-25" width="72" height="25"/><rect x="-25" y="-240" width="50" height="215"/><path d="M-25 -240 l10 -10 l10 10 l10 -10 l10 10 l10 -10 l0 10" fill="#2E3236"/></g>
+    <g font-family="system-ui" font-size="13" fill="#CFC6B4" text-anchor="middle"><text x="160" y="292">Acendedor 1,1 m</text><text x="300" y="292">Lampião 1,6 m</text><text x="440" y="292">Sombra 1,9 m</text><text x="580" y="292">Muro 0,9 m</text><text x="760" y="292">Coluna 5,5 m</text></g>
+  </svg>
+  <ul class="regras">
+    <li><b>Acendedor:</b> 1,1 m, ≈ 2,5 cabeças, base larga (cone), cabeça redonda, ponta do capuz para trás. Elemento-assinatura: vara vertical com <b>um ponto de brasa</b> no alto — lê mesmo quando o corpo some.</li>
+    <li><b>Sombra:</b> 1,9 m (≈ 1,7× o jogador), estreita em cima, barra larga, <b>capuz projetado à frente</b> da linha do corpo, braços longos. Nenhuma luz própria além de um olho sangue de 0,4 m.</li>
+    <li><b>Regra de contraste de forma:</b> jogador = baixo, vertical, redondo; ameaça = alta, curvada, pontiaguda. Nunca dar a um inimigo forma de alfinete/gota (lê como marcador de UI).</li>
+    <li><b>Arquitetura:</b> grade de 2 m; módulos em múltiplos de 0,5 m. Paredes 5 m, colunas 5,5 m (base e capitel 1,3 m², fuste 0,9 m²), muros 0,9 m. A última fileira (boca de cena) é sempre parede de corte de 0,7 m.</li>
+    <li><b>Leitura de cima:</b> nenhuma coluna alta até 4 m ao sul de um lampião na mesma coluna da grade (validado em <code>validarFases()</code>). Colunas que tapam o jogador esmaecem para 22% de opacidade.</li>
+  </ul>
+
+  <h2><span class="n">03</span>Materiais</h2>
+  <figure>
+    <img src="img/vitrine.jpg" width="1400" height="640" alt="Vitrine: acendedor, lampião aceso, lampião apagado, sombra, muro baixo e coluna, sob a iluminação oficial do jogo." />
+    <figcaption>Vitrine (<code>?vitrine</code>): todos os atores sob a iluminação de jogo. Volume legível, nenhuma textura fotográfica.</figcaption>
+  </figure>
+  <div class="tabela"><table>
+    <tr><th>Material</th><th>Cor</th><th>Rugosidade / Metal</th><th>Notas</th></tr>
+    <tr><td>Pedra (piso)</td><td>Pedra, variação de valor por placa 0,90–1,02</td><td>0,92 / 0</td><td>Placas de 1,94 m com junta de 6 cm: a junta é a única “textura”.</td></tr>
+    <tr><td>Parede</td><td>Pedra → ardósia 35%; tampa topo-de-parede</td><td>0,95 / 0</td><td>Tampa mais escura = volume recortado de cenário.</td></tr>
+    <tr><td>Coluna / capa de muro</td><td>Pedra → poeira 35%</td><td>0,90 / 0</td><td>Ligeiramente mais clara que paredes: lê como objeto, não como fundo.</td></tr>
+    <tr><td>Ferro</td><td>ferro</td><td>0,48 / 0,60</td><td>Único material com brilho especular: pega o reflexo da brasa.</td></tr>
+    <tr><td>Cobre</td><td>cobre</td><td>0,55 / 0,45</td><td>Só no portão — a cor fria anuncia a saída.</td></tr>
+    <tr><td>Tecido</td><td>manto; gola em pedra</td><td>1,0 / 0</td><td>Fosco total. A gola escura separa cabeça e corpo.</td></tr>
+    <tr><td>Corpo de sombra</td><td>corpo de sombra</td><td>0,95 / 0</td><td>Opaco 94%; na luz cai para 35% e encolhe 15%. Sem emissão.</td></tr>
+    <tr><td>Chama</td><td>Brasa, sem iluminação, sem névoa</td><td>—</td><td>Cone de 7 lados + halo de raio fixo (substitui bloom).</td></tr>
+  </table></div>
+
+  <h2><span class="n">04</span>Hierarquia de luz</h2>
+  <p>Quatro níveis. Um nível nunca pode superar o de cima no ponto de interesse. Nenhuma luz é zero: o preenchimento garante que o escuro seja <i>legível</i>, não preto chapado.</p>
+  <div class="tabela"><table>
+    <tr><th>Nível</th><th>Fonte</th><th>Cor</th><th>Valores</th><th>Função</th></tr>
+    <tr><td><b>L1</b> Jogador</td><td>Spot de palco + luz pontual da lanterna</td><td>Osso / Brasa</td><td>Spot 26, cone 0,30 rad, penumbra 0,85, 8 m acima e 3,5 m à frente. Lanterna 1,2→13,2 e alcance 4→11 m conforme a chama.</td><td>O jogador é a figura mais clara da cena. <b>O alcance da luz é o medidor da chama.</b></td></tr>
+    <tr><td><b>L2</b> Objetivos</td><td>Lampiões acesos, portão aberto</td><td>Brasa / Azinhavre</td><td>Lampião 9 (alcance 11 m, decaimento 1,6), sobe em 1,2 s. Portão 14.</td><td>Refúgios e meta. Poça de luz no piso marca a zona segura (3,6 m).</td></tr>
+    <tr><td><b>L3</b> Mundo</td><td>Lua direcional + fachos</td><td>Luz da lua / Azinhavre</td><td>Direcional 1,0 com sombra (1024² celular / 2048² desktop), vinda do alto-fundo-esquerda (−0,32, 1, −0,48). Fachos aditivos força 0,32, Ø 2,5 m, inclinados na mesma direção.</td><td>Composição e profundidade; contraluz que recorta silhuetas. Fachos recarregam a chama.</td></tr>
+    <tr><td><b>L4</b> Preenchimento</td><td>Hemisférica + névoa</td><td>Céu hemisférico / Tinta</td><td>1,1; névoa exp² = 0,52 ÷ distância da câmera.</td><td>Mantém volume no escuro; afunda o fundo do palco.</td></tr>
+  </table></div>
+  <p>Tom: ACES Filmic, exposição 1,0 (ajustável pelo jogador em 4 passos: 0,85 / 1,0 / 1,2 / 1,45). Máximo de <b>10 luzes</b> por fase, quantidade fixa por fase (luzes de lampião existem desde o início com intensidade 0 para não recompilar shaders).</p>
+  <p><b>Interação legível sem contorno:</b> um lampião apagado tem um spot fraco de Osso no piso (0,12) e uma brasa adormecida pulsando a 1,6 rad/s. Ao se aproximar, um anel Brasa (60% de força) se fecha no chão em 0,9 s.</p>
+
+  <h2><span class="n">05</span>UI e ícones</h2>
+  <ul class="regras">
+    <li><b>Esparsa:</b> durante o jogo só existem medidor da chama, pontos de lampião + ícone do portão, e o botão de pausa. Dicas aparecem uma única vez, embaixo, por 4 s.</li>
+    <li><b>Cores:</b> somente paleta. Texto em Osso sobre Tinta 62–88%. Ação principal: fundo Brasa 18% + borda Brasa 75%. Chama baixa (&lt; 25%) vira Sangue e pulsa. Portão aberto vira Azinhavre.</li>
+    <li><b>Tipografia:</b> serifa (Iowan/Palatino/Georgia) para nomes e títulos, maiúsculas com espaçamento 0,14–0,3 em; sans do sistema para tudo que se lê jogando. Corpo ≥ 16 px; rótulos em caixa alta ≥ 13 px.</li>
+    <li><b>Alvos de toque:</b> botões de HUD 44 × 44 px; botões de menu ≥ 48 px de altura e 100% da largura útil (máx. 360 px). Calha lateral 16 px + áreas seguras do aparelho.</li>
+    <li><b>Ícones:</b> grade 24 × 24, traço 2 px, pontas e junções arredondadas, sem preenchimento, uma cor, ≤ 3 traços. Conjunto atual: chama, pausa, portão, som, mudo.</li>
+    <li><b>Foco:</b> contorno Osso 2 px com afastamento de 3 px em tudo que é focável. Pausa abre focada em “Continuar”.</li>
+  </ul>
+  <div class="grade-img">
+    <figure><img src="img/celular-titulo.jpg" width="412" height="839" alt="Tela de título no celular." loading="lazy" /><figcaption>Título (412 × 839)</figcaption></figure>
+    <figure><img src="img/celular-fase1.jpg" width="412" height="839" alt="Fase I no celular: um lampião aceso, um facho frio e o acendedor no centro." loading="lazy" /><figcaption>Fase I — a luz já é a dica</figcaption></figure>
+    <figure><img src="img/celular-caca.jpg" width="412" height="839" alt="Fase II no celular: uma sombra se aproxima do acendedor com a chama em 42%." loading="lazy" /><figcaption>Fase II — ameaça revelada pela própria chama</figcaption></figure>
+  </div>
+  <figure>
+    <img src="img/desktop-fase3.jpg" width="1280" height="720" alt="Fase III no desktop: dois lampiões acesos, fachos frios nas laterais e uma sombra perto das colunas." loading="lazy" />
+    <figcaption>Fase III em paisagem (1280 × 720).</figcaption>
+  </figure>
+
+  <h2><span class="n">06</span>Movimento</h2>
+  <p>Peso legível, ritmo deliberado. Nada acontece em menos de 150 ms (exceto o toque em botão); nada importante dura mais de 3,5 s sem poder ser pulado.</p>
+  <div class="tabela"><table>
+    <tr><th>Elemento</th><th>Especificação</th></tr>
+    <tr><td>Acendedor — locomoção</td><td>Vel. máx. 3,6 m/s; aceleração 16 m/s² (0,22 s até o máximo); frenagem 20 m/s² (0,18 s). Giro amortecido k = 10.</td></tr>
+    <tr><td>Acendedor — corpo</td><td>Balanço de passada 4,5 cm e achatamento 3% proporcionais à velocidade; inclina até 0,16 rad contra a aceleração; respiração 0,8% em repouso.</td></tr>
+    <tr><td>Lanterna</td><td>Pêndulo de mola (k = 38, amortecimento 5,5) contra a aceleração — mostra inércia sem animação manual.</td></tr>
+    <tr><td>Acender</td><td>Vara sobe (0,62 → 0,25 rad); chama cresce até 112% em 0,7 s e assenta em 100% aos 1,2 s; luz sobe com ease-out cúbico em 1,2 s.</td></tr>
+    <tr><td>Portão</td><td>Folha afunda 3,5 m em 1,6 s (smoothstep); câmera mostra o portão por 2,6 s.</td></tr>
+    <tr><td>Sombra</td><td>Flutua ±8 cm a 1,25 rad/s; vagar 0,55 m/s, caçar 1,4–1,6 m/s, aceleração 2,6 m/s² (pesada); recua da luz a 2,6 m/s; braços se erguem 0,55 rad ao caçar.</td></tr>
+    <tr><td>Chama do jogador</td><td>Tremor ≤ 7% (dois senos, 11 e 23 rad/s); tamanho, halo e alcance seguem a chama linearmente.</td></tr>
+    <tr><td>Câmera</td><td>Segue com amortecimento exponencial (3,2/s) e antecipação de 0,35 s da velocidade; abertura de fase em 3,4 s ease-in-out a partir do portão.</td></tr>
+    <tr><td>UI</td><td>Fades de 0,6–1,0 s; véu de transição 0,9 s; pontos de lampião com leve sobrepasso.</td></tr>
+    <tr><td>Movimento reduzido</td><td>Com <code>prefers-reduced-motion</code>: sem tremor, sem balanço, abertura em 1,6 s, fachos de carregamento parados.</td></tr>
+  </table></div>
+
+  <h2><span class="n">07</span>Especificações de asset (medidas)</h2>
+  <p>Medidas pela função <code>__vigilia.medir()</code> no próprio jogo. Valem para todo lote novo; um asset que não as cumpre volta.</p>
+  <div class="tabela"><table>
+    <tr><th>Item</th><th>Celular 360 × 740</th><th>Pixel 7 412 × 839</th><th>Desktop 1280 × 720</th></tr>
+    <tr><td>Escala no plano do jogador</td><td>45 px/m</td><td>51 px/m</td><td>63 px/m</td></tr>
+    <tr><td>Acendedor (corpo / com vara)</td><td>24 / 36 px</td><td>28 / 41 px</td><td>38 / 57 px</td></tr>
+    <tr><td>Lampião</td><td>41–42 px</td><td>47–49 px</td><td>55–62 px</td></tr>
+    <tr><td>Sombra</td><td>49–50 px</td><td>56–57 px</td><td>68–71 px</td></tr>
+    <tr><td>Triângulos por quadro (com sombras)</td><td colspan="3">2,8 mil (fase I) – 5,7 mil (fase III)</td></tr>
+    <tr><td>Draw calls</td><td colspan="3">74 – 91</td></tr>
+  </table></div>
+  <h3>Regras de produção</h3>
+  <div class="tabela"><table>
+    <tr><th>Regra</th><th>Valor</th></tr>
+    <tr><td>Unidade</td><td>1 unidade = 1 m; grade de 2 m; pivôs no chão, frente = +Z</td></tr>
+    <tr><td>Menor alvo jogável</td><td>≥ 40 px de altura em 360 px de largura (≈ 0,9 m de altura projetada)</td></tr>
+    <tr><td>Menor detalhe que precisa ser lido</td><td>≥ 0,25 m (≈ 11 px no celular); abaixo disso vira volume ou some</td></tr>
+    <tr><td>Orçamento de malha</td><td>Personagem ≤ 1.500 tri; prop ≤ 400 tri; módulo de arquitetura ≤ 36 tri; cena ≤ 60 mil tri; ≤ 120 draw calls</td></tr>
+    <tr><td>Segmentos radiais</td><td>6–14 (facetas visíveis são intencionais)</td></tr>
+    <tr><td>Texturas</td><td>Nenhuma textura de cor. Gradientes procedurais (halo 64²). Se for inevitável: ≤ 256², variação de valor ≤ ±6%, sem ruído fotográfico</td></tr>
+    <tr><td>Arquitetura repetida</td><td>Instanciada (uma draw call por tipo)</td></tr>
+    <tr><td>Resolução</td><td>Pixel ratio ≤ 1,75 em telas de toque, ≤ 2 no desktop; 60 fps-alvo</td></tr>
+    <tr><td>Quadro retrato</td><td>9,5 m de largura visível; paisagem 13 m de altura visível. A borda inferior nunca passa da parede de corte</td></tr>
+  </table></div>
+
+  <h2><span class="n">08</span>Carregamento e arte promocional</h2>
+  <ul class="regras">
+    <li><b>Carregamento:</b> fundo Tinta, um único facho Azinhavre desfocado cruzando lentamente, nome em serifa, barra fina Brasa. A cena só aparece depois de compilar os shaders.</li>
+    <li><b>Promocional:</b> sempre renderizada pelo jogo (<code>?promo</code>, 1600 × 900), com a mesma luz do jogo. Figura no terço, ameaça em diagonal, título em Osso na área mais escura. Proibido pintar brilho, raios ou cores extras por cima.</li>
+  </ul>
+
+  <h2><span class="n">09</span>Erros a evitar</h2>
+  <ul class="regras nao">
+    <li><b>Preto chapado:</b> nenhuma área de jogo abaixo de Tinta; se a silhueta some, falta preenchimento (L4) ou spot (L1), não contraste de cor.</li>
+    <li><b>Bloom descontrolado:</b> nada de pós-processamento; halos com raio fixo e opacidade ≤ 0,7.</li>
+    <li><b>Contorno brilhante permanente</b> em jogador, inimigos ou interativos — legibilidade vem de luz e posição.</li>
+    <li><b>Texturas realistas ruidosas</b>, sujeira fotográfica, normal maps de pedra.</li>
+    <li><b>Cores fora da paleta na UI</b> (verde de “sucesso”, azul de link, vermelho puro de alerta).</li>
+    <li><b>Acento com dois significados:</b> Sangue em corpo inteiro de inimigo, Brasa em perigo, Azinhavre em botão.</li>
+    <li><b>Mistura linear de cores</b> no código (clareia e satura as derivadas) — sempre <code>misturar()</code> em sRGB.</li>
+    <li><b>Colunas e paredes altas</b> entre a câmera e um objetivo.</li>
+    <li><b>Animação sem peso:</b> parada/partida instantânea, giro de 180° em um quadro, objeto que surge em 0 s.</li>
+    <li><b>Copiar</b> personagens, logotipos, composições ou paletas de jogos existentes.</li>
+  </ul>
+
+  <p style="margin-top:48px"><a href="./">← Voltar ao jogo</a></p>
+</main>
+</body>
+</html>
