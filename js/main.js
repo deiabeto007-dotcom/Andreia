@@ -455,7 +455,7 @@ function step(dt) {
       const s01 = Math.min(1.2, Math.abs(player.speed) / (player.maxSpeed || 30));
       const em = audio._engineModel, E = KART_ENGINE;
       const g = em ? em.gear : gearFor(s01), rpm = em ? em.rpm : gearRpm(s01, g);
-      player.model.setDash({ speed: Math.abs(player.speed) * 3.6, gear: Math.abs(player.speed) < 0.5 && mode !== 'race' ? 'N' : g,
+      player.model.setDash({ name: player.character?.name, speed: Math.min(120, Math.abs(player.speed) / (player.baseMaxSpeed || player.maxSpeed || 30) * 120), gear: Math.abs(player.speed) < 0.5 && mode !== 'race' ? 'N' : g,
         rpmN: (rpm - E.idle) / (E.max - E.idle), shift: (rpm - 9000) / (E.max - 9000), pos: player.rank, lap: Math.min(player.lap || 1, DEFAULT_LAPS), laps: DEFAULT_LAPS });
     }
     audio.setEngine?.(Math.min(1, Math.abs(player.speed) / (player.maxSpeed || 30)), player.boostTimer > 0, !!player.drifting, player.autopilot ? 1 : (inp.throttle || 0));

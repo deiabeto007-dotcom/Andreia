@@ -1634,58 +1634,92 @@ function paintDecals(L, ch) {
   return c;
 }
 
-// F1-style digital steering wheel (local: face in XY plane facing -Z toward the driver, column towards +Z)
-const F1W = { w: 0.27, h: 0.135, t: 0.03, faceW: 0.236, faceH: 0.112 };
+// Formula-style sim wheel (like the reference photo): carbon plate with 4 hand openings, rubber side grips,
+// shift-light row (rpm) above an orange 3-digit speed display, racer name in the middle.
+// Local: face in XY plane facing -Z toward the driver, column towards +Z.
+const F1W = { w: 0.30, h: 0.165, t: 0.026, x0: -0.15, y0: -0.0825 };
+function wheelShape() {
+  const w = 0.15, top = 0.068, bot = -0.0825, sh = new THREE.Shape();
+  sh.moveTo(-0.118, top + 0.006);
+  sh.quadraticCurveTo(0, top + 0.016, 0.118, top + 0.006);           // gently curved top edge
+  sh.quadraticCurveTo(w, top + 0.002, w, top - 0.03);                 // top-right corner
+  sh.lineTo(w, bot + 0.03); sh.quadraticCurveTo(w, bot, w - 0.03, bot); // right grip down
+  sh.lineTo(0.095, bot); sh.quadraticCurveTo(0.082, bot, 0.075, bot + 0.012);
+  sh.quadraticCurveTo(0, bot + 0.04, -0.075, bot + 0.012);            // concave bottom
+  sh.quadraticCurveTo(-0.082, bot, -0.095, bot);
+  sh.lineTo(-w + 0.03, bot); sh.quadraticCurveTo(-w, bot, -w, bot + 0.03);
+  sh.lineTo(-w, top - 0.03); sh.quadraticCurveTo(-w, top + 0.002, -0.118, top + 0.006);
+  const hole = (cx, cy, rx, ry, flip) => { // rounded "D" openings for the hands
+    const h = new THREE.Path(), k = flip ? -1 : 1;
+    h.moveTo(cx - k * rx, cy); h.quadraticCurveTo(cx - k * rx, cy + ry, cx, cy + ry); h.quadraticCurveTo(cx + k * rx, cy + ry, cx + k * rx, cy);
+    h.quadraticCurveTo(cx + k * rx, cy - ry, cx, cy - ry); h.quadraticCurveTo(cx - k * rx, cy - ry, cx - k * rx, cy);
+    return h;
+  };
+  sh.holes.push(hole(-0.098, 0.022, 0.03, 0.023, false), hole(0.098, 0.022, 0.03, 0.023, true),
+                hole(-0.1, -0.046, 0.026, 0.016, false), hole(0.1, -0.046, 0.026, 0.016, true));
+  return sh;
+}
 function f1WheelGeo() {
-  return sharedGeo('kart-f1wheel', () => {
+  return sharedGeo('kart-f1wheel2', () => {
     const parts = [];
-    const sh = new THREE.Shape(), w = F1W.w / 2, h = F1W.h / 2, rr = 0.028;
-    sh.moveTo(-w + rr, -h); sh.lineTo(-0.05, -h); sh.quadraticCurveTo(0, -h + 0.03, 0.05, -h); sh.lineTo(w - rr, -h);
-    sh.quadraticCurveTo(w, -h, w, -h + rr); sh.lineTo(w, h - rr); sh.quadraticCurveTo(w, h, w - rr, h);
-    sh.lineTo(-w + rr, h); sh.quadraticCurveTo(-w, h, -w, h - rr); sh.lineTo(-w, -h + rr); sh.quadraticCurveTo(-w, -h, -w + rr, -h);
-    const body = new THREE.ExtrudeGeometry(sh, { depth: F1W.t, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 2, curveSegments: 6 });
-    body.translate(0, 0, -F1W.t / 2); parts.push(prep(body));
-    for (const s of [-1, 1]) { // rubber grips on both sides
-      const g = new THREE.CapsuleGeometry(0.026, 0.1, 4, 10); g.rotateZ(s * 0.18); g.translate(s * 0.142, -0.012, 0.004); parts.push(prep(g));
+    const body = new THREE.ExtrudeGeometry(wheelShape(), { depth: F1W.t, bevelEnabled: true, bevelThickness: 0.005, bevelSize: 0.004, bevelSegments: 2, curveSegments: 8 });
+    body.translate(0, 0, -F1W.t / 2); body.deleteAttribute('uv'); parts.push(prep(body));
+    for (const s of [-1, 1]) { // chunky rubber grips on the outer edges
+      const g = new THREE.CapsuleGeometry(0.024, 0.095, 4, 10); g.translate(s * 0.138, -0.012, 0.006); g.deleteAttribute('uv'); parts.push(prep(g));
     }
-    const col = new THREE.CylinderGeometry(0.02, 0.02, 0.34, 8); col.rotateX(Math.PI / 2); col.translate(0, 0, 0.17); parts.push(prep(col));
+    const col = new THREE.CylinderGeometry(0.02, 0.02, 0.34, 8); col.rotateX(Math.PI / 2); col.translate(0, 0, 0.17); col.deleteAttribute('uv'); parts.push(prep(col));
     return mergeGeometries(parts);
   });
 }
-/** draw the wheel face: shift LEDs, LCD (gear / speed / position / lap), coloured rotaries and buttons */
+function f1FaceGeo() {
+  return sharedGeo('kart-f1face2', () => {
+    const g = new THREE.ShapeGeometry(wheelShape(), 10), pos = g.attributes.position, uv = g.attributes.uv;
+    for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) - F1W.x0) / F1W.w, (pos.getY(i) - F1W.y0) / F1W.h);
+    g.rotateY(Math.PI); return g;
+  });
+}
+function seg7(x, ch, cx, cy, sz, on, off) { // 7-segment digit
+  const S = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg', '-': 'g', ' ': '' }[ch] ?? '';
+  const w = sz * 0.55, h = sz, t = sz * 0.13;
+  const seg = { a: [cx - w / 2, cy - h / 2, w, t], d: [cx - w / 2, cy + h / 2 - t, w, t], g: [cx - w / 2, cy - t / 2, w, t],
+    f: [cx - w / 2 - t / 2, cy - h / 2 + t / 2, t, h / 2 - t / 2], b: [cx + w / 2 - t / 2, cy - h / 2 + t / 2, t, h / 2 - t / 2],
+    e: [cx - w / 2 - t / 2, cy + t / 2, t, h / 2 - t], c: [cx + w / 2 - t / 2, cy + t / 2, t, h / 2 - t] };
+  for (const k of 'abcdefg') { x.fillStyle = S.includes(k) ? on : off; const r = seg[k]; x.fillRect(r[0], r[1], r[2], r[3]); }
+}
+/** wheel face: carbon, buttons, rpm shift lights, orange 3-digit speed, racer name */
 function drawDash(cv, d) {
   const x = cv.getContext('2d'), W = cv.width, H = cv.height;
-  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1c1d22'); g.addColorStop(1, '#0b0b0e');
-  x.fillStyle = g; x.fillRect(0, 0, W, H);
-  x.globalAlpha = 0.08; x.strokeStyle = '#fff'; x.lineWidth = 1; // carbon weave hint
-  for (let i = -H; i < W; i += 10) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + H, H); x.stroke(); }
-  x.globalAlpha = 1;
-  // shift lights (15): 5 green, 5 red, 5 blue
-  const n = 15, lit = Math.round(clamp(d.shift ?? 0, 0, 1) * n), flash = (d.shift ?? 0) > 0.97 && (Math.floor(performance.now() / 90) % 2 === 0);
+  const px = (u) => u * W, py = (v) => (1 - v) * H; // uv -> canvas
+  const mx = (m) => px((m - F1W.x0) / F1W.w), my = (m) => py((m - F1W.y0) / F1W.h); // metres -> canvas
+  x.fillStyle = '#121316'; x.fillRect(0, 0, W, H);
+  for (let i = 0; i < W; i += 8) for (let j = 0; j < H; j += 8) { x.fillStyle = ((i + j) / 8) % 2 ? '#1b1c21' : '#141519'; x.fillRect(i, j, 8, 4); x.fillStyle = ((i + j) / 8) % 2 ? '#151619' : '#1d1e23'; x.fillRect(i, j + 4, 8, 4); }
+  // rubber grips (side areas)
+  x.fillStyle = '#2a2b30'; x.fillRect(0, 0, mx(-0.122), H); x.fillRect(mx(0.122), 0, W - mx(0.122), H);
+  // shift lights = rpm: 3 orange, 3 red, 3 blue
+  const n = 9, lit = Math.round(clamp(d.shift ?? 0, 0, 1) * n), flash = (d.shift ?? 0) > 0.97 && (Math.floor(performance.now() / 90) % 2 === 0);
   for (let i = 0; i < n; i++) {
-    const cx = 70 + i * ((W - 140) / (n - 1)), cy = 22, on = flash || i < lit;
-    const col = flash ? '#4aa8ff' : i < 5 ? '#2bd94a' : i < 10 ? '#ff2a2a' : '#3d8bff';
-    x.beginPath(); x.arc(cx, cy, 11, 0, Math.PI * 2); x.fillStyle = on ? col : '#26262c'; x.fill();
-    if (on) { x.globalAlpha = 0.35; x.beginPath(); x.arc(cx, cy, 17, 0, Math.PI * 2); x.fill(); x.globalAlpha = 1; }
+    const cx = mx(-0.034 + i * 0.0085), cy = my(0.058), on = flash || i < lit;
+    const col = flash ? '#45c8ff' : i < 3 ? '#ff8a1a' : i < 6 ? '#ff2626' : '#36c8ff';
+    x.beginPath(); x.arc(cx, cy, W * 0.0085, 0, Math.PI * 2); x.fillStyle = on ? col : '#3a1d10'; x.fill();
+    if (on) { x.globalAlpha = 0.3; x.beginPath(); x.arc(cx, cy, W * 0.015, 0, Math.PI * 2); x.fill(); x.globalAlpha = 1; }
   }
-  // LCD
-  const sx = 120, sy = 46, sw = W - 240, shh = 150;
-  x.fillStyle = '#05080a'; x.strokeStyle = '#3a3d44'; x.lineWidth = 4;
-  x.beginPath(); x.roundRect ? x.roundRect(sx, sy, sw, shh, 10) : x.rect(sx, sy, sw, shh); x.fill(); x.stroke();
-  x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.fillStyle = '#ffffff'; x.font = '900 112px "Arial Black", Impact, sans-serif'; x.fillText(String(d.gear ?? 'N'), W / 2, sy + 82);
-  x.font = '800 44px Arial, sans-serif'; x.fillStyle = '#7dfc8a'; x.textAlign = 'left'; x.fillText(String(Math.round(d.speed ?? 0)), sx + 14, sy + 62);
-  x.font = '700 20px Arial, sans-serif'; x.fillStyle = '#9aa3ad'; x.fillText('km/h', sx + 16, sy + 98);
-  x.textAlign = 'right'; x.font = '800 40px Arial, sans-serif'; x.fillStyle = '#ffd23f'; x.fillText('P' + (d.pos ?? '-'), sx + sw - 14, sy + 60);
-  x.font = '700 22px Arial, sans-serif'; x.fillStyle = '#9aa3ad'; x.fillText('V ' + (d.lap ?? 1) + '/' + (d.laps ?? 3), sx + sw - 14, sy + 98);
-  // rpm bar along the bottom of the LCD
-  const rb = clamp(d.rpmN ?? 0, 0, 1); x.fillStyle = '#1d2228'; x.fillRect(sx + 14, sy + shh - 26, sw - 28, 12);
-  x.fillStyle = rb > 0.9 ? '#ff3b3b' : rb > 0.7 ? '#ffd23f' : '#36e0ff'; x.fillRect(sx + 14, sy + shh - 26, (sw - 28) * rb, 12);
-  // rotaries / buttons
-  const btn = (bx, by, r, col, ring) => { x.beginPath(); x.arc(bx, by, r, 0, Math.PI * 2); x.fillStyle = '#15161a'; x.fill(); x.lineWidth = 7; x.strokeStyle = col; x.stroke(); if (ring) { x.beginPath(); x.arc(bx, by, r * 0.45, 0, Math.PI * 2); x.fillStyle = col; x.fill(); } };
-  btn(60, 95, 30, '#2f8bff', true); btn(60, 170, 22, '#ffd23f', false);
-  btn(W - 60, 95, 30, '#2bd94a', true); btn(W - 60, 170, 22, '#ff3b3b', false);
-  x.fillStyle = '#d8d8d8'; x.font = '800 18px Arial, sans-serif'; x.textAlign = 'center'; x.fillText('KART DO BETÃO', W / 2, H - 22);
+  // 3-digit speed display (orange 7-segment)
+  const dx0 = mx(-0.03), dy0 = my(0.047), dw = mx(0.03) - dx0, dh = my(0.018) - dy0;
+  x.fillStyle = '#050505'; x.fillRect(dx0, dy0, dw, dh); x.strokeStyle = '#333'; x.lineWidth = 3; x.strokeRect(dx0, dy0, dw, dh);
+  const sp = String(Math.max(0, Math.min(999, Math.round(d.speed ?? 0)))).padStart(3, '0');
+  for (let i = 0; i < 3; i++) seg7(x, sp[i], dx0 + dw * (0.2 + i * 0.3), dy0 + dh / 2, dh * 0.72, '#ff7a14', '#2a1408');
+  // buttons
+  const btn = (bx, by, r, fill, rim) => { x.beginPath(); x.arc(mx(bx), my(by), W * r, 0, Math.PI * 2); x.fillStyle = rim; x.fill(); x.beginPath(); x.arc(mx(bx), my(by), W * r * 0.7, 0, Math.PI * 2); x.fillStyle = fill; x.fill(); };
+  for (const s of [-1, 1]) {
+    btn(s * 0.1, 0.06, 0.018, '#0d0d0f', '#3a3b40'); btn(s * 0.076, 0.062, 0.018, '#bfc3c8', '#55585e'); btn(s * 0.124, 0.054, 0.016, '#0d0d0f', '#3a3b40');
+    btn(s * 0.058, 0.024, 0.014, '#0d0d0f', '#3a3b40'); btn(s * 0.06, -0.064, 0.014, '#0d0d0f', '#3a3b40'); btn(s * 0.022, -0.068, 0.014, '#0d0d0f', '#3a3b40');
+  }
+  btn(0.058, 0.0, 0.019, '#ff4a1a', '#16171b'); btn(0, -0.048, 0.013, '#c9ccd0', '#4a4d52');
+  // racer name where the logo goes
+  const name = String(d.name || '').toUpperCase().slice(0, 10);
+  let fs = H * 0.13; x.font = `900 ${fs}px "Arial Black", Impact, sans-serif`;
+  while (fs > 10 && x.measureText(name).width > mx(0.045) - mx(-0.045)) { fs -= 2; x.font = `900 ${fs}px "Arial Black", Impact, sans-serif`; }
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#e9ebee'; x.fillText(name, mx(0), my(-0.012));
 }
 
 // steering wheel (local: ring in XY plane, column towards +Z)
@@ -1786,11 +1820,11 @@ export function createKartWithDriver(character, opts = {}) {
   const swSpin = new THREE.Group(); swGroup.add(swSpin); body.add(swGroup);
   const swMesh = new THREE.Mesh(f1WheelGeo(), trimMat()); swMesh.castShadow = castShadow; swMesh.scale.setScalar(S.sw.scale); swSpin.add(swMesh);
   // digital face (canvas): static for rivals, live for the player via model.setDash()
-  const dashCv = mkCanvas(512, 256); drawDash(dashCv, { gear: 'N', speed: 0, pos: '-', lap: 1, laps: 3, shift: 0, rpmN: 0 });
+  const dashCv = mkCanvas(600, 330); drawDash(dashCv, { speed: 0, shift: 0, name: ch.name });
   const dashTex = new THREE.CanvasTexture(dashCv); dashTex.colorSpace = THREE.SRGBColorSpace; dashTex.anisotropy = 4;
   const dashMat = new THREE.MeshBasicMaterial({ map: dashTex, toneMapped: false }); K.own.push(dashTex, dashMat);
-  const dash = new THREE.Mesh(sharedGeo('kart-f1face', () => new THREE.PlaneGeometry(F1W.faceW, F1W.faceH).rotateY(Math.PI)), dashMat);
-  dash.position.z = -(F1W.t / 2 + 0.0085) * S.sw.scale; dash.scale.setScalar(S.sw.scale); swSpin.add(dash);
+  const dash = new THREE.Mesh(f1FaceGeo(), dashMat);
+  dash.position.z = -(F1W.t / 2 + 0.0058) * S.sw.scale; dash.scale.setScalar(S.sw.scale); swSpin.add(dash);
   let dashT = 0;
   const gripR = 0.124 * S.sw.scale;
 
@@ -1842,11 +1876,11 @@ export function createKartWithDriver(character, opts = {}) {
     eyeAnchor, steeringWheelGroup: swGroup,
     setFirstPerson(on) { st.fp = !!on; if (D.head) D.head.visible = !on; for (const u of D.uppers || []) u.visible = !on; },
     /** live steering-wheel display: {speed (km/h), gear, rpmN 0..1, shift 0..1, pos, lap, laps}; redrawn at ~15 Hz */
-    setDash(d) { const now = performance.now(); if (now - dashT < 66) return; dashT = now; drawDash(dashCv, d || {}); dashTex.needsUpdate = true; },
+    setDash(d) { const now = performance.now(); if (now - dashT < 66) return; dashT = now; drawDash(dashCv, { name: ch.name, ...(d || {}) }); dashTex.needsUpdate = true; },
     setSteer(angle) {
       const a = clamp(angle || 0, -0.7, 0.7); st.steer = a;
       wheels.fl.userData.pivot.rotation.y = -a; wheels.fr.userData.pivot.rotation.y = -a;
-      swSpin.rotation.z = a * 1.6;
+      swSpin.rotation.z = -a * 1.6; // wheel turns the same way as the kart
     },
     // ARCH: setWheelSpin(deltaRad) (angle of a 0.34-radius reference wheel). Legacy/physics form: setWheelSpin(radPerSec, dt).
     setWheelSpin(a, dt) {
