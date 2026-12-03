@@ -8,7 +8,7 @@
 // steering wheel, emotes, exhaust flicker, star-mode rainbow cycling).
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
 
 // ---------------------------------------------------------------------------
 // Face calibration (measured from the user's photos).
@@ -1448,10 +1448,16 @@ export function loadKartModel() {
   // Re-pack it into a GLB in memory so GLTFLoader never has to fetch() a data: URI (blocked by CSP on some hosts).
   _glbPromise = fetch(KART_GLB_URL).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((json) => {
     const buf0 = json.buffers && json.buffers[0];
-    if (!buf0 || !buf0.uri || !buf0.uri.startsWith('data:')) return new GLTFLoader().loadAsync(KART_GLB_URL);
-    const b64 = buf0.uri.slice(buf0.uri.indexOf(',') + 1), bs = atob(b64), bin = new Uint8Array(bs.length);
+    if (!buf0 || (!buf0.x_file && !(buf0.uri && buf0.uri.startsWith('data:')))) return new GLTFLoader().loadAsync(KART_GLB_URL);
+    const rel = (f) => new URL(f, KART_GLB_URL).href;
+    // geometry: base64 text file (or legacy embedded data: URI); textures: separate image files patched into the buffer
+    const b64P = buf0.x_file ? fetch(rel(buf0.x_file)).then((r) => r.text()) : Promise.resolve(buf0.uri.slice(buf0.uri.indexOf(',') + 1));
+    const imgP = Promise.all((json.images || []).map((im) => im.x_file ? fetch(rel(im.x_file)).then((r) => r.arrayBuffer()) : null));
+    return Promise.all([b64P, imgP]).then(([b64, imgs]) => {
+    const bs = atob(b64.trim()), bin = new Uint8Array(bs.length);
     for (let i = 0; i < bs.length; i++) bin[i] = bs.charCodeAt(i);
-    delete buf0.uri;
+    (json.images || []).forEach((im, i) => { if (imgs[i]) { const bv = json.bufferViews[im.bufferView]; bin.set(new Uint8Array(imgs[i]), bv.byteOffset || 0); } delete im.x_file; });
+    delete buf0.uri; delete buf0.x_file;
     let jb = new TextEncoder().encode(JSON.stringify(json));
     const jPad = (4 - (jb.length % 4)) % 4, bPad = (4 - (bin.length % 4)) % 4;
     const total = 12 + 8 + jb.length + jPad + 8 + bin.length + bPad;
@@ -1464,6 +1470,7 @@ export function loadKartModel() {
     const cib = self.createImageBitmap;
     try { self.createImageBitmap = undefined; return new GLTFLoader().parseAsync(out, ''); }
     finally { self.createImageBitmap = cib; }
+    });
   }).then((gltf) => {
     const out = { wheels: {} };
     gltf.scene.traverse((o) => {
