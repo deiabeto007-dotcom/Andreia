@@ -8,7 +8,7 @@
  */
 import * as THREE from 'three';
 import { DERIVADAS, cor } from './paleta.js';
-import { clonarAnimado, clonarEstatico, clipe } from './modelos.js';
+import { clonarAnimado, clonarEstatico, clipe, clonarDoElenco, clipesAdaptados, nomesElenco, COMPARTILHADOS } from './modelos.js';
 import { parte, mesclar, Cil, Esf, Cx, Cone, MAT_VC } from './geo.js';
 import { criarHalo } from './mundo.js';
 
@@ -17,8 +17,62 @@ const CALCADO = /^(Sneaker_|Sole_|Leather_)/;
 const CABELO = /^Hair_/;
 export const BASES_HOMEM = ['homem-a', 'homem-b', 'homem-c', 'homem-d'];
 export const BASES_MULHER = ['mulher-a', 'mulher-b', 'mulher-c', 'mulher-d'];
+// figurantes do elenco realista (os nomeados vêm de spec.humano)
+const POVO_HOMEM = ['homem-jovem', 'homem-medio', 'homem-forte', 'homem-medio', 'homem-jovem'];
+const POVO_MULHER = ['mulher', 'mulher-jovem', 'serva', 'mulher-jovem'];
+const FEMININOS = new Set(['maria', 'madalena', 'serva', 'mulher', 'mulher-jovem', 'menina']);
 
-const MAT_VESTE = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, metalness: 0, side: THREE.DoubleSide });
+/** Personagem do elenco realista para esta spec (ou null se o elenco não carregou). */
+function escolherHumano(s) {
+  const nomes = nomesElenco();
+  if (!nomes.length) return null;
+  if (s.humano && nomes.includes(s.humano)) return s.humano;
+  const v = Math.abs(s.variante || 0);
+  if (s.crianca) return s.mulher ? 'menina' : 'menino';
+  if (!s.mulher && (s.cabelo === 'grisalho' || s.barba === 'grisalho')) return 'anciao';
+  const lista = s.mulher ? POVO_MULHER : POVO_HOMEM;
+  return lista[v % lista.length];
+}
+
+/**
+ * Tecido: dobras verticais (caimento) e trama, em tons de cinza multiplicados pela cor de
+ * cada veste. Gerado num canvas pequeno (sem download), repetido ao redor do corpo.
+ */
+function texturaTecido() {
+  if (typeof document === 'undefined') return null;
+  const W = 128;
+  const H = 128;
+  const cv = document.createElement('canvas');
+  cv.width = W;
+  cv.height = H;
+  const cx = cv.getContext('2d');
+  const img = cx.createImageData(W, H);
+  let sem = 7;
+  const rnd = () => { sem = (sem * 16807) % 2147483647; return sem / 2147483647; };
+  const fase = Array.from({ length: 4 }, () => rnd() * 6.28);
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const u = (x / W) * Math.PI * 2;
+      const v = y / H;
+      // dobras: ondas que se abrem para baixo, mais fundas na barra
+      let d = 0.6 * Math.sin(u * 3 + fase[0] + Math.sin(v * 6.28 + fase[1]) * 0.8)
+        + 0.3 * Math.sin(u * 7 + fase[2] + v * 3) + 0.1 * Math.sin(u * 13 + fase[3]);
+      d = Math.sign(d) * Math.pow(Math.abs(d), 1.4); // dobras arredondadas, fundos estreitos
+      const trama = ((x + y) % 2 ? 0.012 : -0.012) + (rnd() - 0.5) * 0.03;
+      const c = Math.max(0, Math.min(1, 0.86 + d * 0.11 + trama));
+      const i = (y * W + x) * 4;
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = c * 255;
+      img.data[i + 3] = 255;
+    }
+  }
+  cx.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 2;
+  return t;
+}
+const MAT_VESTE = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, metalness: 0, side: THREE.DoubleSide, map: texturaTecido() });
 const MAT_ADERECO = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0.05, side: THREE.DoubleSide });
 
 const comoCor = (c) => (c instanceof THREE.Color ? c : (typeof c === 'string' && DERIVADAS[c]) ? DERIVADAS[c] : cor(c));
@@ -43,8 +97,11 @@ function tubo(aneis, segs, indiceOsso) {
   const si = [];
   const sw = [];
   const idx = [];
+  const uv = [];
   const base = new THREE.Vector3();
+  let compr = 0;
   aneis.forEach((a, i) => {
+    if (i > 0) compr += a.c.distanceTo(aneis[i - 1].c);
     const eixo = a.eixo.clone().normalize();
     // base ortonormal do anel
     const ref = Math.abs(eixo.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
@@ -58,6 +115,8 @@ function tubo(aneis, segs, indiceOsso) {
       const dz = Math.sin(ang);
       base.copy(a.c).addScaledVector(u, dx * a.r).addScaledVector(w, dz * (a.rz ?? a.r));
       pos.push(base.x, base.y, base.z);
+      // u: uma volta do padrão ao redor do tubo; v: metros ao longo dele
+      uv.push(k / segs, compr * 0.8);
       const n = new THREE.Vector3().addScaledVector(u, dx).addScaledVector(w, dz).normalize();
       nor.push(n.x, n.y, n.z);
       col.push(a.cor.r, a.cor.g, a.cor.b);
@@ -76,7 +135,7 @@ function tubo(aneis, segs, indiceOsso) {
       for (let k = 0; k < segs; k++) idx.push(a0 + k, b0 + k, a0 + k + 1, a0 + k + 1, b0 + k, b0 + k + 1);
     }
   });
-  return { pos, nor, col, si, sw, idx };
+  return { pos, nor, col, si, sw, idx, uv };
 }
 
 function juntar(partes) {
@@ -87,18 +146,119 @@ function juntar(partes) {
   const si = [];
   const sw = [];
   const idx = [];
+  const uv = [];
   for (const p of partes) {
     const off = pos.length / 3;
-    pos.push(...p.pos); nor.push(...p.nor); col.push(...p.col); si.push(...p.si); sw.push(...p.sw);
+    pos.push(...p.pos); nor.push(...p.nor); col.push(...p.col); si.push(...p.si); sw.push(...p.sw); uv.push(...p.uv);
     for (const i of p.idx) idx.push(i + off);
   }
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
   g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
   g.setIndex(idx);
   return g;
+}
+
+// ---------------------------------------------------------------- medidas do corpo (elenco realista)
+
+const TRONCO = new Set(['Hips', 'Spine', 'Chest', 'Neck', 'UpperLeg_L', 'UpperLeg_R', 'LowerLeg_L', 'LowerLeg_R']);
+
+/** Pontos do corpo em repouso, no espaço do personagem, com o osso dominante de cada vértice. */
+function pontosDoCorpo(h) {
+  const { corpo } = h;
+  const g = corpo.geometry;
+  const pos = g.attributes.position;
+  const si = g.attributes.skinIndex;
+  const sw = g.attributes.skinWeight;
+  const nomes = corpo.skeleton.bones.map((b) => b.name);
+  const pts = [];
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    let melhor = 0;
+    for (let j = 1; j < 4; j++) if (sw.getComponent(i, j) > sw.getComponent(i, melhor)) melhor = j;
+    v.fromBufferAttribute(pos, i).applyMatrix4(corpo.matrixWorld);
+    pts.push({ x: v.x, y: v.y, z: v.z, osso: nomes[si.getComponent(i, melhor)] });
+  }
+  return pts;
+}
+
+/**
+ * Anel que contém o corpo na altura y: semi-eixos no mínimo (r, rz), centro em z no meio do
+ * corpo, e escala até a elipse cobrir todos os pontos do tronco/pernas nessa faixa.
+ */
+function anelMedido(pts, y, r, rz, cz, margem, banda = 0.035) {
+  let X = 0;
+  let z0 = Infinity;
+  let z1 = -Infinity;
+  const sel = [];
+  for (const p of pts) {
+    if (!TRONCO.has(p.osso) || Math.abs(p.y - y) > banda) continue;
+    sel.push(p);
+    X = Math.max(X, Math.abs(p.x));
+    z0 = Math.min(z0, p.z);
+    z1 = Math.max(z1, p.z);
+  }
+  if (!sel.length) return { r, rz, cz };
+  const c = (z0 + z1) / 2;
+  const a = Math.max(r, X);
+  const b = Math.max(rz, (z1 - z0) / 2);
+  let f = 1;
+  for (const p of sel) f = Math.max(f, Math.hypot(p.x / a, (p.z - c) / b));
+  return { r: a * f * margem, rz: b * f * margem, cz: c };
+}
+
+/** Maior distância dos vértices de um osso ao segmento a→b (raio do braço). */
+function raioMembro(pts, osso, a, b) {
+  const ab = b.clone().sub(a);
+  const L2 = ab.lengthSq() || 1;
+  const p = new THREE.Vector3();
+  let r = 0;
+  for (const q of pts) {
+    if (q.osso !== osso) continue;
+    p.set(q.x, q.y, q.z);
+    const t = p.clone().sub(a).dot(ab) / L2;
+    if (t < 0.15 || t > 1) continue; // a bola do ombro/cotovelo fica dentro do tronco/da manga vizinha
+    r = Math.max(r, p.distanceTo(a.clone().addScaledVector(ab, t)));
+  }
+  return r;
+}
+
+/**
+ * O que fica sob as vestes não é desenhado (tronco, coxas e braços): menos pixels no Android
+ * e nada atravessa o tecido nas animações. A geometria filtrada é compartilhada entre clones.
+ */
+const cacheCoberto = new Map();
+function cobrirCorpo(h, longa) {
+  const { corpo } = h;
+  const g = corpo.geometry;
+  const id = `${g.uuid}|${longa}`;
+  if (!cacheCoberto.has(id)) {
+    const pts = h.pontos;
+    const pescoco = h.ossos.Neck.getWorldPosition(new THREE.Vector3()).y;
+    const esconder = (p) => {
+      if (p.osso === 'Hips' || p.osso === 'Spine' || p.osso === 'UpperArm_L' || p.osso === 'UpperArm_R') return true;
+      if (p.osso === 'Chest') return p.y < pescoco - 0.05;
+      if (p.osso === 'UpperLeg_L' || p.osso === 'UpperLeg_R') return longa || p.y > h.ossos.LowerLeg_L.getWorldPosition(_v).y + 0.12;
+      return false;
+    };
+    const ocultos = pts.map(esconder);
+    const idx = g.index.array;
+    const novo = [];
+    for (let i = 0; i < idx.length; i += 3) {
+      if (ocultos[idx[i]] && ocultos[idx[i + 1]] && ocultos[idx[i + 2]]) continue;
+      novo.push(idx[i], idx[i + 1], idx[i + 2]);
+    }
+    const g2 = new THREE.BufferGeometry();
+    for (const [n, a] of Object.entries(g.attributes)) g2.setAttribute(n, a);
+    g2.setIndex(new THREE.BufferAttribute(idx.length > 65535 * 3 || g.attributes.position.count > 65535 ? new Uint32Array(novo) : new Uint16Array(novo), 1));
+    g2.boundingSphere = g.boundingSphere;
+    COMPARTILHADOS.add(g2);
+    cacheCoberto.set(id, g2);
+  }
+  corpo.geometry = cacheCoberto.get(id);
 }
 
 function vestir(h, s, k) {
@@ -144,7 +304,20 @@ function vestir(h, s, k) {
     [bainha, longa ? 0.28 : 0.245, longa ? 0.21 : 0.185],
   ];
   const partes = [];
-  partes.push(tubo(perfil.map(([y, r, rz]) => ({ c: new THREE.Vector3(0, y, cz), r: R(r), rz: R(rz), eixo: UP, cor: corVeste, pesos: pesosCorpo })), 16, indice));
+  // corpo realista: cada anel abre até conter o corpo naquela altura (ombros, quadril, busto)
+  const pts = h.pontos;
+  const anelTronco = (lista, cz0, margem, corA) => {
+    let f0 = null;
+    return lista.map(([y, r, rz]) => {
+      if (!pts) return { c: new THREE.Vector3(0, y, cz0), r: R(r), rz: R(rz), eixo: UP, cor: corA, pesos: pesosCorpo };
+      const m = anelMedido(pts, y, R(r), R(rz), cz0, margem);
+      // a saia não afina abaixo do quadril (as pernas se movem dentro dela)
+      if (y < hips.y && f0) { m.r = Math.max(m.r, f0.r); m.rz = Math.max(m.rz, f0.rz); }
+      if (y <= hips.y) f0 = { r: Math.max(m.r, f0?.r || 0), rz: Math.max(m.rz, f0?.rz || 0) };
+      return { c: new THREE.Vector3(0, y, m.cz), r: m.r, rz: m.rz, eixo: UP, cor: corA, pesos: pesosCorpo };
+    });
+  };
+  partes.push(tubo(anelTronco(perfil, cz, 1.07, corVeste), 20, indice));
   // manto (himation) sobre o corpo, até abaixo do joelho
   if (s.manto) {
     const pm = [
@@ -155,11 +328,13 @@ function vestir(h, s, k) {
       [hips.y, 0.205, 0.162],
       [joelho.y - R(0.06), 0.25, 0.19],
     ];
-    partes.push(tubo(pm.map(([y, r, rz]) => ({ c: new THREE.Vector3(0, y, cz - R(0.004)), r: R(r), rz: R(rz), eixo: UP, cor: corManto, pesos: pesosCorpo })), 16, indice));
+    // o manto fica por fora da túnica (mesma folga + 8%)
+    const mt = anelTronco(pm, cz - R(0.004), 1.15, corManto);
+    partes.push(tubo(mt, 20, indice));
   } else {
     // cinto
     const yc = (spine.y + hips.y) / 2;
-    partes.push(tubo([0.035, -0.035].map((d) => ({ c: new THREE.Vector3(0, yc + R(d), cz), r: R(0.19), rz: R(0.145), eixo: UP, cor: corCinto, pesos: pesosCorpo })), 16, indice));
+    partes.push(tubo(anelTronco([0.035, -0.035].map((d) => [yc + R(d), 0.19, 0.145]), cz, 1.08, corCinto), 16, indice));
   }
   // mangas largas, do ombro até o pulso
   for (const lado of ['L', 'R']) {
@@ -168,17 +343,20 @@ function vestir(h, s, k) {
     const c = P(`Hand_${lado}`);
     const fim = b.clone().lerp(c, 0.8);
     const corManga = s.manto ? corManto : corVeste;
+    // braço realista: a manga cobre o braço medido (+ folga de tecido)
+    const rBraco = pts ? raioMembro(pts, `UpperArm_${lado}`, a, b) * 1.15 + 0.012 : 0;
+    const rAnte = pts ? raioMembro(pts, `LowerArm_${lado}`, b, c) * 1.15 + 0.012 : 0;
     const pontos = [
-      [a.clone().lerp(b, 0.02), 0.068, [[`UpperArm_${lado}`, 0.7], ['Chest', 0.3]]],
-      [a.clone().lerp(b, 0.5), 0.075, [[`UpperArm_${lado}`, 1]]],
-      [b.clone(), 0.072, [[`UpperArm_${lado}`, 0.5], [`LowerArm_${lado}`, 0.5]]],
-      [b.clone().lerp(fim, 0.55), 0.085, [[`LowerArm_${lado}`, 1]]],
-      [fim, 0.105, [[`LowerArm_${lado}`, 1]]],
+      [a.clone().lerp(b, pts ? 0.1 : 0.02), Math.max(R(0.068), rBraco), [[`UpperArm_${lado}`, 0.7], ['Chest', 0.3]]],
+      [a.clone().lerp(b, 0.5), Math.max(R(0.075), rBraco), [[`UpperArm_${lado}`, 1]]],
+      [b.clone(), Math.max(R(0.072), (rBraco + rAnte) / 2), [[`UpperArm_${lado}`, 0.5], [`LowerArm_${lado}`, 0.5]]],
+      [b.clone().lerp(fim, 0.55), Math.max(R(0.085), rAnte * 1.1), [[`LowerArm_${lado}`, 1]]],
+      [fim, Math.max(R(0.105), rAnte * 1.3), [[`LowerArm_${lado}`, 1]]],
     ];
     partes.push(tubo(pontos.map(([c0, r, pw], i) => {
       const prox = pontos[Math.min(i + 1, pontos.length - 1)][0];
       const ant = pontos[Math.max(i - 1, 0)][0];
-      return { c: c0, r: R(r), eixo: prox.clone().sub(ant), cor: corManga, pesos: pw };
+      return { c: c0, r, eixo: prox.clone().sub(ant), cor: corManga, pesos: pw };
     }), 10, indice));
   }
   const geo = juntar(partes);
@@ -214,11 +392,23 @@ function adereco(osso, partes) {
 function medirCabeca(h, topo) {
   // caixa do rosto (malha Face_*) e do cabelo, no espaço do personagem (raiz na origem)
   const caixa = new THREE.Box3();
+  let queixo = Infinity;
   for (const o of h.corposTodos) {
-    if (!/^(Face_|Hair_)/.test(o.material.name || '')) continue;
-    o.computeBoundingBox();
-    caixa.union(o.boundingBox.clone().applyMatrix4(o.matrixWorld));
+    const n = o.material.name || '';
+    if (!/^(Face_|Hair_|Rosto|Cabelo)/.test(n)) continue;
+    let b;
+    if (h.realista) {
+      // repouso (antes do 1º quadro as matrizes dos ossos ainda não existem)
+      b = new THREE.Box3().setFromBufferAttribute(o.geometry.attributes.position).applyMatrix4(o.matrixWorld);
+    } else {
+      o.computeBoundingBox();
+      b = o.boundingBox.clone().applyMatrix4(o.matrixWorld);
+    }
+    if (/^(Face_|Rosto)/.test(n)) queixo = Math.min(queixo, b.min.y);
+    caixa.union(b);
   }
+  // cabelo comprido não conta como cabeça (o queixo vem do rosto)
+  if (queixo < Infinity) caixa.min.y = Math.max(caixa.min.y, queixo);
   if (caixa.isEmpty()) {
     const H = h.ossos.Head.getWorldPosition(new THREE.Vector3());
     caixa.set(new THREE.Vector3(-0.085, topo - 0.24, H.z - 0.095), new THREE.Vector3(0.085, topo, H.z + 0.115));
@@ -237,12 +427,12 @@ function cabeca(h, s, k, topo) {
   const cc = s.corCabeca || 'veste6';
   const P = [];
   const rr = Math.max(rx, rz); // raio do crânio
-  if (s.barba) {
+  if (s.barba && !h.realista) {
     // barba curta rente ao queixo e bigode; o rosto do modelo continua visível
     P.push(parte(Esf(1, 14, 10), s.barba, [cx, queixo + 0.045, cz + 0.035], [0.2, 0, 0], [rx * 0.92, 0.058, rz * 0.82]));
     P.push(parte(Esf(1, 10, 6), s.barba, [cx, queixo + 0.075, M.frente - 0.03], [0, 0, 0], [0.034, 0.011, 0.02]));
   }
-  if (s.cabeloLongo) P.push(parte(Esf(1, 14, 10), s.cabelo || 'cabelo', [cx, top - 0.13, cz - rz * 0.45], [0.15, 0, 0], [rx * 1.12, 0.15, rz * 0.62]));
+  if (s.cabeloLongo && !h.realista) P.push(parte(Esf(1, 14, 10), s.cabelo || 'cabelo', [cx, top - 0.13, cz - rz * 0.45], [0.15, 0, 0], [rx * 1.12, 0.15, rz * 0.62]));
   // pano com a frente aberta (lenço, véu, capuz): o rosto fica sempre à mostra
   const pano = (q, caimento, larg) => {
     const r = rr * q + 0.012;
@@ -316,6 +506,11 @@ function maos(h, s, k) {
 // ---------------------------------------------------------------- criação
 
 export function criarHumano(spec) {
+  const real = escolherHumano(spec);
+  if (real) {
+    const h = criarRealista(real, spec);
+    if (h) return h;
+  }
   const s = { altura: 1.75, veste: 'veste1', cabeca: 'nada', ...spec };
   const lista = s.mulher ? BASES_MULHER : BASES_HOMEM;
   const chave = s.base || lista[Math.abs(s.variante || 0) % lista.length];
@@ -379,6 +574,70 @@ export function criarHumano(spec) {
   return h;
 }
 
+/**
+ * Pessoa do elenco realista (MakeHuman, CC0): malha de corpo inteiro com rosto, olhos,
+ * sobrancelhas, cílios, cabelo e barba próprios, no esqueleto das pessoas GLB — as
+ * animações Idle/Walk/Run delas valem sem mudança (só o passo do quadril muda de escala).
+ */
+function criarRealista(nome, spec) {
+  const c = clonarDoElenco(nome);
+  if (!c) return null;
+  const ex = c.extras;
+  const altModelo = ex.altura || 1.75;
+  // altura: a do personagem gerado, salvo pedido explícito (crianças, figurantes)
+  const s = { veste: 'veste1', cabeca: 'nada', ...spec, altura: spec.altura || altModelo };
+  const modelo = c.raiz;
+  const raiz = new THREE.Group();
+  const postura = new THREE.Group();
+  raiz.add(postura);
+  postura.add(modelo);
+  const k = s.altura / altModelo;
+  modelo.scale.setScalar(k);
+  raiz.updateMatrixWorld(true);
+  const topo = s.altura;
+  const ossos = {};
+  const corpos = [];
+  modelo.traverse((o) => {
+    if (o.isBone) ossos[o.name] = o;
+    if (o.isSkinnedMesh) corpos.push(o);
+  });
+  const corpo = corpos.find((o) => o.name === 'Corpo') || corpos[0];
+  const h = {
+    spec: s, chave: `elenco:${nome}`, realista: nome, raiz, postura, modelo, ossos, corpo, k, corposTodos: corpos,
+    ang: 0, angAlvo: null, fase: Math.random() * 6, pose: 'pe', wPose: 0, poseAtual: 'pe', y: 0, deitado: 0, caido: 0,
+    lanterna: null,
+  };
+  h.quadril = ossos.Hips.getWorldPosition(new THREE.Vector3()).y;
+  // detalhes pequenos do rosto: só perto da câmera (e sem sombra); o corpo fica sob as vestes
+  h.detalhes = corpos.filter((o) => o.name === 'Olhos' || o.name === 'Sobrancelhas' || o.name === 'Cilios');
+  for (const o of corpos) if (o.name !== 'Rosto' && o.name !== 'Cabelo') o.castShadow = false;
+  if (s.pele === 'peleEscura' && nome !== 'simao') {
+    for (const o of corpos) {
+      if (o.name === 'Corpo' || o.name === 'Rosto') { o.material = o.material.clone(); o.material.color.multiply(new THREE.Color(0.7, 0.58, 0.5)); }
+    }
+  }
+  h.pontos = pontosDoCorpo(h);
+  vestir(h, s, k);
+  cobrirCorpo(h, s.tipo !== 'curta');
+  cabeca(h, s, k, topo);
+  maos(h, s, k);
+  h.pontos = null;
+  h.repouso = {};
+  for (const [n, b] of Object.entries(ossos)) h.repouso[n] = b.quaternion.clone();
+  h.mixer = new THREE.AnimationMixer(modelo);
+  const clipes = clipesAdaptados(FEMININOS.has(nome) ? 'mulher-a' : 'homem-a', ossos.Hips.position.y);
+  h.acoes = {};
+  for (const [n, cl] of [['idle', clipe(clipes, 'Idle')], ['walk', clipe(clipes, 'Walk')], ['run', clipe(clipes, 'Run')]]) {
+    if (!cl) continue;
+    const a = h.mixer.clipAction(cl);
+    a.play();
+    a.setEffectiveWeight(n === 'idle' ? 1 : 0);
+    a.time = Math.random() * cl.duration;
+    h.acoes[n] = a;
+  }
+  return h;
+}
+
 // ---------------------------------------------------------------- poses por mira de ossos
 
 const D = (x, y, z) => new THREE.Vector3(x, y, z).normalize();
@@ -431,8 +690,15 @@ export function definirPoseHumano(h, nome) { h.pose = POSES[nome] ? nome : 'pe';
 
 const amortecer = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 
-export function animarHumano(h, { vel, acel, dt, t, reduzMov }) {
+const _cam = new THREE.Vector3();
+export function animarHumano(h, { vel, acel, dt, t, reduzMov, camera }) {
   const rap = vel ? Math.hypot(vel.x, vel.z) : 0;
+  if (h.detalhes && camera) {
+    // olhos, sobrancelhas e cílios somem a mais de 9 m (poucos pixels; 3 draw calls a menos)
+    camera.getWorldPosition(_cam);
+    const perto = h.raiz.getWorldPosition(_v).distanceToSquared(_cam) < 81;
+    if (perto !== h.detalhesVisiveis) { h.detalhesVisiveis = perto; for (const o of h.detalhes) o.visible = perto; }
+  }
   // direção
   let alvo = h.ang;
   if (h.angAlvo != null) alvo = h.angAlvo;

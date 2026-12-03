@@ -20,6 +20,9 @@ export const CATALOGO = {
   'mulher-b': 'personagens/business-woman.glb',
   'mulher-c': 'personagens/runner-woman.glb',
   'mulher-d': 'personagens/doctor.glb',
+  // elenco realista gerado a partir dos dados do MakeHuman (CC0): corpo, rosto, olhos, cabelo
+  // e barba de cada personagem, no mesmo esqueleto das pessoas acima (usa as animações delas)
+  elenco: 'humanos/elenco.glb',
   // Roma (Shuriken Studio)
   legionario: 'romanos/roman-legionary-soldier.glb',
   // cenário (Shuriken Studio)
@@ -114,6 +117,56 @@ export function clonarAnimado(chave) {
     }
   });
   return { raiz, clipes: g.animations };
+}
+
+/** Nomes dos personagens do elenco realista (filhos da cena de humanos/elenco.glb). */
+export function nomesElenco() {
+  const g = cache.get('elenco');
+  return g ? g.scene.children.map((o) => o.name) : [];
+}
+
+/**
+ * Clone de um personagem do elenco realista, com esqueleto próprio. O GLTFLoader torna os
+ * nomes únicos no arquivo (Hips_1, Corpo_2...); o clone volta aos nomes do esqueleto para
+ * que as faixas das animações encontrem os ossos.
+ */
+export function clonarDoElenco(nome) {
+  const g = cache.get('elenco');
+  const fonte = g?.scene.getObjectByName(nome);
+  if (!fonte) return null;
+  const raiz = SkeletonUtils.clone(fonte);
+  raiz.position.set(0, 0, 0);
+  raiz.traverse((o) => {
+    if (o !== raiz) o.name = o.name.replace(/_\d+$/, '');
+    if (o.isMesh) {
+      o.castShadow = o.name !== 'Cilios' && o.name !== 'Olhos' && o.name !== 'Sobrancelhas';
+      o.receiveShadow = true;
+      o.frustumCulled = false;
+    }
+  });
+  return { raiz, extras: fonte.userData || {} };
+}
+
+/**
+ * Animações das pessoas (Idle/Walk/Run) adaptadas a outro esqueleto com os mesmos nomes de
+ * ossos: as rotações valem como estão; só o deslocamento do quadril muda de escala.
+ */
+const cacheAdaptado = new Map();
+export function clipesAdaptados(chaveFonte, quadril) {
+  const g = cache.get(chaveFonte);
+  if (!g) return [];
+  const id = `${chaveFonte}|${quadril.toFixed(3)}`;
+  if (cacheAdaptado.has(id)) return cacheAdaptado.get(id);
+  const hipsFonte = g.scene.getObjectByName('Hips');
+  const f = quadril / (hipsFonte ? hipsFonte.position.y : 0.95);
+  const lista = g.animations.map((c) => {
+    const n = c.clone();
+    n.tracks = n.tracks.filter((t) => !t.name.endsWith('.position') || t.name === 'Hips.position');
+    for (const t of n.tracks) if (t.name === 'Hips.position') { t.values = t.values.slice(); for (let i = 0; i < t.values.length; i++) t.values[i] *= f; }
+    return n;
+  });
+  cacheAdaptado.set(id, lista);
+  return lista;
 }
 
 /** Clone estático (compartilha geometria e material). `nomes`: só esses nós (e descendentes). */

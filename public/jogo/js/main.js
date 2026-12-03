@@ -318,6 +318,7 @@ function montarCapitulo(idx, def = HISTORIA[idx]) {
   cena.add(f.grupo);
   jogo.fase = f;
   jogo.cap = idx;
+  som.musica(def === HISTORIA[idx] ? idx : 'titulo');
   for (const [id, d] of Object.entries(def.atores || {})) motor.atores.set(id, criarAtor(id, d, f, cena));
   // vida ambiente (animais, pastor, crianças): só nos capítulos da história e com os modelos carregados
   if (def === HISTORIA[idx] && estadoCarga.pronto && Q.nome !== 'baixa') {
@@ -799,6 +800,7 @@ function prepararTitulo() {
   J.cancelar();
   jogo.sessao++;
   montarCapitulo(0);
+  som.musica('titulo');
   ambiente('tarde', 0);
   jogo.modo = 'titulo';
   const tem = progresso.cap != null && progresso.estado;
@@ -930,6 +932,8 @@ function rotuloSom() {
   b.querySelector('use').setAttribute('href', config.som ? '#i-som' : '#i-mudo');
   b.querySelector('span').textContent = `Som: ${config.som ? 'ligado' : 'desligado'}`;
 }
+// o navegador só libera o áudio depois de um toque: o coro já começa na tela de título
+addEventListener('pointerdown', () => { if (config.som) { som.iniciar(); som.alternar(true); } }, { once: true });
 $('#btn-som').addEventListener('click', () => { config.som = !config.som; som.alternar(config.som); gravar('umissao.config', config); rotuloSom(); });
 function rotuloBrilho() { $('#brilho-valor').textContent = `Brilho ${config.brilho + 1} / ${BRILHOS.length}`; }
 function mudarBrilho(d) {
@@ -1018,9 +1022,17 @@ function quadro() {
   }
   atualizarAtores([...motor.atores.values()], ctxAtores(dt));
 
+  // perigo por perto: rumor grave sobe e o coro se recolhe
+  if ((jogo.tAmeaca = (jogo.tAmeaca || 0) - dt) <= 0) {
+    jogo.tAmeaca = 0.25;
+    let nv = 0;
+    if (jogo.modo === 'jogo') for (const a of motor.atores.values()) if (a.g?.ativo && a.g.estado !== 'caido') nv = Math.max(nv, a.g.estado === 'alerta' ? 1 : a.g.suspeita || 0);
+    som.ameaca(nv);
+  }
+
   if (jogador.olhar) jogador.p.angAlvo = Math.atan2(jogador.olhar.x - jogador.pos.x, jogador.olhar.z - jogador.pos.z);
   else if (jogador.tGolpe <= 0) jogador.p.angAlvo = null;
-  animarPessoa(jogador.p, { vel: jogador.vel, acel: jogador.acel, dt, t: jogo.t, reduzMov });
+  animarPessoa(jogador.p, { vel: jogador.vel, acel: jogador.acel, dt, t: jogo.t, reduzMov, camera });
 
   // lanterna (L1): coberta no modo furtivo; o alcance dela é a sua presença no escuro
   const L = jogador.p.lanterna;

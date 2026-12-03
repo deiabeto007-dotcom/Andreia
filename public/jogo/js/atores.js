@@ -11,25 +11,25 @@ import { COMPARTILHADOS } from './modelos.js';
 // ---------------------------------------------------------------- elenco
 
 export const ELENCO = {
-  viajante: { nome: 'Você', spec: { base: 'homem-b', veste: 'veste4', manto: 'manto', cabeca: 'capuz', corCabeca: 'manto', item: 'lanterna', cabelo: 'cabelo' } },
-  jesus: { nome: 'Jesus', spec: { base: 'homem-a', veste: 'linho', manto: 'veste2', barba: 'cabelo', cabelo: 'cabelo', cabeloLongo: true, altura: 1.76 } },
-  pedro: { nome: 'Pedro', spec: { base: 'homem-c', veste: 'veste1', manto: 'veste4', barba: 'grisalho', cabelo: 'grisalho', altura: 1.8 } },
-  joao: { nome: 'João', spec: { base: 'homem-d', veste: 'veste6', manto: 'veste2', cabelo: 'cabelo', altura: 1.7 } },
-  tiago: { nome: 'Tiago', spec: { base: 'homem-b', veste: 'veste3', manto: 'veste4', barba: 'cabelo', altura: 1.77 } },
-  judas: { nome: 'Judas', spec: { base: 'homem-a', veste: 'veste4', manto: 'veste5', barba: 'cabelo', cabeca: 'lenco', corCabeca: 'veste4', bolsa: true, altura: 1.74 } },
-  madalena: { nome: 'Maria Madalena', spec: { base: 'mulher-d', mulher: true, veste: 'veste6', cabeca: 'veu', corCabeca: 'veste3', altura: 1.63 } },
-  maria: { nome: 'Maria, mãe de Jesus', spec: { base: 'mulher-b', mulher: true, veste: 'veste2', cabeca: 'veu', corCabeca: 'veste2', altura: 1.6 } },
-  pilatos: { nome: 'Pôncio Pilatos', spec: { base: 'homem-b', tipo: 'toga', veste: 'linho', manto: 'linho', cabelo: 'cabelo', altura: 1.77 } },
-  caifas: { nome: 'Caifás', spec: { base: 'homem-c', tipo: 'sacerdote', veste: 'linho', manto: 'veste2', barba: 'grisalho', cabeca: 'turbante', altura: 1.74 } },
-  sacerdote: { nome: 'Sacerdote', spec: { base: 'homem-d', tipo: 'sacerdote', veste: 'linho', manto: 'veste4', barba: 'cabelo', cabeca: 'turbante' } },
-  anciao: { nome: 'Ancião', spec: { base: 'homem-c', cabelo: 'grisalho', veste: 'veste6', manto: 'veste1', barba: 'grisalho', cabeca: 'lenco', corCabeca: 'linho' } },
-  malco: { nome: 'Malco', spec: { base: 'homem-d', veste: 'veste1', cabeca: 'lenco', corCabeca: 'veste1', barba: 'cabelo' } },
-  guardaTemplo: { nome: 'Guarda do Templo', spec: { base: 'homem-c', veste: 'veste4', cinto: 'bronze', cabeca: 'lenco', corCabeca: 'veste4', item: 'cajado', barba: 'cabelo' } },
+  viajante: { nome: 'Você', spec: { humano: 'viajante', base: 'homem-b', veste: 'veste4', manto: 'manto', cabeca: 'capuz', corCabeca: 'manto', item: 'lanterna', cabelo: 'cabelo' } },
+  jesus: { nome: 'Jesus', spec: { humano: 'jesus', base: 'homem-a', veste: 'linho', manto: 'veste2', barba: 'cabelo', cabelo: 'cabelo', cabeloLongo: true, altura: 1.76 } },
+  pedro: { nome: 'Pedro', spec: { humano: 'pedro', base: 'homem-c', veste: 'veste1', manto: 'veste4', barba: 'grisalho', cabelo: 'grisalho', altura: 1.8 } },
+  joao: { nome: 'João', spec: { humano: 'joao', base: 'homem-d', veste: 'veste6', manto: 'veste2', cabelo: 'cabelo', altura: 1.7 } },
+  tiago: { nome: 'Tiago', spec: { humano: 'tiago', base: 'homem-b', veste: 'veste3', manto: 'veste4', barba: 'cabelo', altura: 1.77 } },
+  judas: { nome: 'Judas', spec: { humano: 'judas', base: 'homem-a', veste: 'veste4', manto: 'veste5', barba: 'cabelo', cabeca: 'lenco', corCabeca: 'veste4', bolsa: true, altura: 1.74 } },
+  madalena: { nome: 'Maria Madalena', spec: { humano: 'madalena', base: 'mulher-d', mulher: true, veste: 'veste6', cabeca: 'veu', corCabeca: 'veste3', altura: 1.63 } },
+  maria: { nome: 'Maria, mãe de Jesus', spec: { humano: 'maria', base: 'mulher-b', mulher: true, veste: 'veste2', cabeca: 'veu', corCabeca: 'veste2', altura: 1.6 } },
+  pilatos: { nome: 'Pôncio Pilatos', spec: { humano: 'pilatos', base: 'homem-b', tipo: 'toga', veste: 'linho', manto: 'linho', cabelo: 'cabelo', altura: 1.77 } },
+  caifas: { nome: 'Caifás', spec: { humano: 'caifas', base: 'homem-c', tipo: 'sacerdote', veste: 'linho', manto: 'veste2', barba: 'grisalho', cabeca: 'turbante', altura: 1.74 } },
+  sacerdote: { nome: 'Sacerdote', spec: { humano: 'homem-medio', base: 'homem-d', tipo: 'sacerdote', veste: 'linho', manto: 'veste4', barba: 'cabelo', cabeca: 'turbante' } },
+  anciao: { nome: 'Ancião', spec: { humano: 'anciao', base: 'homem-c', cabelo: 'grisalho', veste: 'veste6', manto: 'veste1', barba: 'grisalho', cabeca: 'lenco', corCabeca: 'linho' } },
+  malco: { nome: 'Malco', spec: { humano: 'homem-jovem', base: 'homem-d', veste: 'veste1', cabeca: 'lenco', corCabeca: 'veste1', barba: 'cabelo' } },
+  guardaTemplo: { nome: 'Guarda do Templo', spec: { humano: 'homem-forte', base: 'homem-c', veste: 'veste4', cinto: 'bronze', cabeca: 'lenco', corCabeca: 'veste4', item: 'cajado', barba: 'cabelo' } },
   romano: { nome: 'Soldado romano', spec: { tipo: 'romano', veste: 'tunicaRomana', cabeca: 'capacete', item: 'lanca', escudo: true } },
   centuriao: { nome: 'Centurião', spec: { tipo: 'romano', veste: 'tunicaRomana', cabeca: 'capacete', item: 'espada', escudo: true, altura: 1.8 } },
-  serva: { nome: 'Serva', spec: { base: 'mulher-a', mulher: true, veste: 'veste1', cabeca: 'veu', corCabeca: 'veste6', altura: 1.58 } },
-  aguadeiro: { nome: 'Homem do cântaro', spec: { base: 'homem-a', veste: 'veste1', cabeca: 'lenco', corCabeca: 'veste6', cantaro: true, barba: 'cabelo' } },
-  simao: { nome: 'Simão de Cirene', spec: { base: 'homem-c', veste: 'veste3', manto: 'veste1', barba: 'cabelo', cabeca: 'lenco', corCabeca: 'veste1', peleEscura: true, pele: 'peleEscura' } },
+  serva: { nome: 'Serva', spec: { humano: 'serva', base: 'mulher-a', mulher: true, veste: 'veste1', cabeca: 'veu', corCabeca: 'veste6', altura: 1.58 } },
+  aguadeiro: { nome: 'Homem do cântaro', spec: { humano: 'homem-jovem', base: 'homem-a', veste: 'veste1', cabeca: 'lenco', corCabeca: 'veste6', cantaro: true, barba: 'cabelo' } },
+  simao: { nome: 'Simão de Cirene', spec: { humano: 'simao', base: 'homem-c', veste: 'veste3', manto: 'veste1', barba: 'cabelo', cabeca: 'lenco', corCabeca: 'veste1', peleEscura: true, pele: 'peleEscura' } },
 };
 
 const POVO = [
@@ -304,7 +304,7 @@ export function atualizarAtores(atores, ctx) {
       if (a.olhar) {
         a.p.angAlvo = Math.atan2(a.olhar.x - a.pos.x, a.olhar.z - a.pos.z);
       } else if (!a.g || a.g.estado === 'caido') a.p.angAlvo = null;
-      animarPessoa(a.p, { vel: a.montaria ? a.montaria.vel : a.vel, dt, t, reduzMov });
+      animarPessoa(a.p, { vel: a.montaria ? a.montaria.vel : a.vel, dt, t, reduzMov, camera: ctx.camera });
     } else if (a.jumento && !a.jumento.vazio) {
       if (a.olhar) a.jumento.angAlvo = Math.atan2(a.olhar.x - a.pos.x, a.olhar.z - a.pos.z); else a.jumento.angAlvo = null;
       animarJumento(a.jumento, { vel: a.vel, dt, t, reduzMov });

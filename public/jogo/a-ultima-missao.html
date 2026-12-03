@@ -17549,15 +17549,18 @@ var ef = /* @__PURE__ */ t({
 	CATALOGO: () => tf,
 	COMPARTILHADOS: () => rf,
 	carregarTudo: () => cf,
-	clipe: () => _f,
+	clipe: () => xf,
+	clipesAdaptados: () => hf,
 	clonarAnimado: () => df,
-	clonarEstatico: () => ff,
+	clonarDoElenco: () => pf,
+	clonarEstatico: () => gf,
 	definirBase: () => sf,
 	estadoCarga: () => of,
 	gltf: () => uf,
-	instanciarModelo: () => hf,
-	mesclado: () => mf,
-	peca: () => gf,
+	instanciarModelo: () => yf,
+	mesclado: () => vf,
+	nomesElenco: () => ff,
+	peca: () => bf,
 	tem: () => lf
 }), tf = {
 	"homem-a": "personagens/casual-man.glb",
@@ -17568,6 +17571,7 @@ var ef = /* @__PURE__ */ t({
 	"mulher-b": "personagens/business-woman.glb",
 	"mulher-c": "personagens/runner-woman.glb",
 	"mulher-d": "personagens/doctor.glb",
+	elenco: "humanos/elenco.glb",
 	legionario: "romanos/roman-legionary-soldier.glb",
 	banca: "cenario/ancient-market-stall.glb",
 	ceramica: "cenario/classical-pottery-set.glb",
@@ -17645,7 +17649,39 @@ function df(e) {
 		clipes: t.animations
 	};
 }
-function ff(e, t = null) {
+function ff() {
+	let e = nf.get("elenco");
+	return e ? e.scene.children.map((e) => e.name) : [];
+}
+function pf(e) {
+	let t = nf.get("elenco")?.scene.getObjectByName(e);
+	if (!t) return null;
+	let n = Qd(t);
+	return n.position.set(0, 0, 0), n.traverse((e) => {
+		e !== n && (e.name = e.name.replace(/_\d+$/, "")), e.isMesh && (e.castShadow = e.name !== "Cilios" && e.name !== "Olhos" && e.name !== "Sobrancelhas", e.receiveShadow = !0, e.frustumCulled = !1);
+	}), {
+		raiz: n,
+		extras: t.userData || {}
+	};
+}
+var mf = /* @__PURE__ */ new Map();
+function hf(e, t) {
+	let n = nf.get(e);
+	if (!n) return [];
+	let r = `${e}|${t.toFixed(3)}`;
+	if (mf.has(r)) return mf.get(r);
+	let i = n.scene.getObjectByName("Hips"), a = t / (i ? i.position.y : .95), o = n.animations.map((e) => {
+		let t = e.clone();
+		t.tracks = t.tracks.filter((e) => !e.name.endsWith(".position") || e.name === "Hips.position");
+		for (let e of t.tracks) if (e.name === "Hips.position") {
+			e.values = e.values.slice();
+			for (let t = 0; t < e.values.length; t++) e.values[t] *= a;
+		}
+		return t;
+	});
+	return mf.set(r, o), o;
+}
+function gf(e, t = null) {
 	let n = nf.get(e);
 	if (!n) return null;
 	n.scene;
@@ -17663,10 +17699,10 @@ function ff(e, t = null) {
 		e.isMesh && (e.castShadow = !0, e.receiveShadow = !0);
 	}), r;
 }
-var pf = /* @__PURE__ */ new Map();
-function mf(e, { nomes: t = null, escala: n = 1, centrar: r = !0 } = {}) {
+var _f = /* @__PURE__ */ new Map();
+function vf(e, { nomes: t = null, escala: n = 1, centrar: r = !0 } = {}) {
 	let i = `${e}|${t ? t.join(",") : "*"}|${n}|${r}`;
-	if (pf.has(i)) return pf.get(i);
+	if (_f.has(i)) return _f.get(i);
 	let a = nf.get(e);
 	if (!a) return null;
 	a.scene.updateMatrixWorld(!0);
@@ -17701,9 +17737,9 @@ function mf(e, { nomes: t = null, escala: n = 1, centrar: r = !0 } = {}) {
 		for (let n of l) n.geometry.translate(-e, -c.min.y, -t), n.geometry.computeBoundingSphere();
 		c.translate(new F(-e, -c.min.y, -t));
 	}
-	return l.tamanho = c.getSize(new F()), pf.set(i, l), l;
+	return l.tamanho = c.getSize(new F()), _f.set(i, l), l;
 }
-function hf(e, t, { sombra: n = !0, receber: r = !0 } = {}) {
+function yf(e, t, { sombra: n = !0, receber: r = !0 } = {}) {
 	let i = new jo();
 	if (!e || !t.length) return i;
 	for (let a of e) {
@@ -17712,8 +17748,8 @@ function hf(e, t, { sombra: n = !0, receber: r = !0 } = {}) {
 	}
 	return i;
 }
-function gf(e, t = {}) {
-	let n = mf(e, t), r = new jo();
+function bf(e, t = {}) {
+	let n = vf(e, t), r = new jo();
 	if (!n) return r;
 	for (let e of n) {
 		let n = new z(e.geometry, e.material);
@@ -17721,14 +17757,14 @@ function gf(e, t = {}) {
 	}
 	return r.userData.tamanho = n.tamanho, r;
 }
-function _f(e, ...t) {
+function xf(e, ...t) {
 	for (let n of t) {
 		let t = e.find((e) => e.name === n || e.name.endsWith(`|${n}`));
 		if (t) return t;
 	}
 	return null;
 }
-var vf = Object.freeze({
+var Sf = Object.freeze({
 	alturaParede: 5,
 	alturaParedeCorte: .7,
 	alturaInterna: 2.4,
@@ -17739,17 +17775,17 @@ var vf = Object.freeze({
 	raioAcender: 1.7,
 	tempoAcender: .9,
 	dirLua: new F(-.32, 1, -.48).normalize()
-}), yf = null;
-function bf() {
-	if (yf) return yf;
+}), Cf = null;
+function wf() {
+	if (Cf) return Cf;
 	let e = document.createElement("canvas");
 	e.width = e.height = 64;
 	let t = e.getContext("2d"), n = t.createRadialGradient(32, 32, 0, 32, 32, 32);
-	return n.addColorStop(0, "rgba(255,255,255,1)"), n.addColorStop(.25, "rgba(255,255,255,0.45)"), n.addColorStop(.6, "rgba(255,255,255,0.08)"), n.addColorStop(1, "rgba(255,255,255,0)"), t.fillStyle = n, t.fillRect(0, 0, 64, 64), yf = new ec(e), yf.colorSpace = Be, yf;
+	return n.addColorStop(0, "rgba(255,255,255,1)"), n.addColorStop(.25, "rgba(255,255,255,0.45)"), n.addColorStop(.6, "rgba(255,255,255,0.08)"), n.addColorStop(1, "rgba(255,255,255,0)"), t.fillStyle = n, t.fillRect(0, 0, 64, 64), Cf = new ec(e), Cf.colorSpace = Be, Cf;
 }
-function xf(e, t, n) {
+function Tf(e, t, n) {
 	let r = new os(new Ko({
-		map: bf(),
+		map: wf(),
 		color: ku(e),
 		transparent: !0,
 		opacity: n,
@@ -17759,24 +17795,24 @@ function xf(e, t, n) {
 	}));
 	return r.scale.setScalar(t), r.renderOrder = 5, r;
 }
-var Sf = "\n  varying float vAlt; varying vec3 vN; varying vec3 vV;\n  void main() {\n    vAlt = uv.y;\n    vec4 wp = modelMatrix * vec4(position, 1.0);\n    vN = normalize(mat3(modelMatrix) * normal);\n    vV = normalize(cameraPosition - wp.xyz);\n    gl_Position = projectionMatrix * viewMatrix * wp;\n  }", Cf = "\n  uniform vec3 uCor; uniform float uForca; uniform float uTempo;\n  varying float vAlt; varying vec3 vN; varying vec3 vV;\n  void main() {\n    float borda = pow(abs(dot(normalize(vN), normalize(vV))), 2.2);\n    float alt = smoothstep(0.0, 0.06, vAlt) * (1.0 - smoothstep(0.25, 1.0, vAlt));\n    float respira = 0.92 + 0.08 * sin(uTempo * 0.6 + vAlt * 5.0);\n    gl_FragColor = vec4(uCor * borda * alt * uForca * respira, 1.0);\n  }";
-function wf(e, t) {
+var Ef = "\n  varying float vAlt; varying vec3 vN; varying vec3 vV;\n  void main() {\n    vAlt = uv.y;\n    vec4 wp = modelMatrix * vec4(position, 1.0);\n    vN = normalize(mat3(modelMatrix) * normal);\n    vV = normalize(cameraPosition - wp.xyz);\n    gl_Position = projectionMatrix * viewMatrix * wp;\n  }", Df = "\n  uniform vec3 uCor; uniform float uForca; uniform float uTempo;\n  varying float vAlt; varying vec3 vN; varying vec3 vV;\n  void main() {\n    float borda = pow(abs(dot(normalize(vN), normalize(vV))), 2.2);\n    float alt = smoothstep(0.0, 0.06, vAlt) * (1.0 - smoothstep(0.25, 1.0, vAlt));\n    float respira = 0.92 + 0.08 * sin(uTempo * 0.6 + vAlt * 5.0);\n    gl_FragColor = vec4(uCor * borda * alt * uForca * respira, 1.0);\n  }";
+function Of(e, t) {
 	return new Nr({
 		uniforms: {
 			uCor: { value: ku(e) },
 			uForca: { value: t },
 			uTempo: { value: 0 }
 		},
-		vertexShader: Sf,
-		fragmentShader: Cf,
+		vertexShader: Ef,
+		fragmentShader: Df,
 		transparent: !0,
 		depthWrite: !1,
 		blending: 2,
 		side: 2
 	});
 }
-var Tf = "\n  uniform vec3 uCor; uniform float uForca; varying vec2 vUv;\n  void main() {\n    float r = length(vUv - 0.5) * 2.0;\n    float a = pow(1.0 - smoothstep(0.0, 1.0, r), 2.0) * uForca;\n    gl_FragColor = vec4(uCor * a, 1.0);\n  }", Ef = "\n  uniform vec3 uCor; uniform float uForca; varying vec2 vUv;\n  void main() {\n    float r = length(vUv - 0.5) * 2.0;\n    float a = (1.0 - smoothstep(0.1, 1.0, r)) * uForca;\n    gl_FragColor = vec4(uCor, a);\n  }", Df = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }";
-function Of(e, t, n, r = !1) {
+var kf = "\n  uniform vec3 uCor; uniform float uForca; varying vec2 vUv;\n  void main() {\n    float r = length(vUv - 0.5) * 2.0;\n    float a = pow(1.0 - smoothstep(0.0, 1.0, r), 2.0) * uForca;\n    gl_FragColor = vec4(uCor * a, 1.0);\n  }", Af = "\n  uniform vec3 uCor; uniform float uForca; varying vec2 vUv;\n  void main() {\n    float r = length(vUv - 0.5) * 2.0;\n    float a = (1.0 - smoothstep(0.1, 1.0, r)) * uForca;\n    gl_FragColor = vec4(uCor, a);\n  }", jf = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }";
+function Mf(e, t, n, r = !1) {
 	let i = new Qr(t * 2, t * 2);
 	i.rotateX(-Math.PI / 2);
 	let a = new z(i, new Nr({
@@ -17784,8 +17820,8 @@ function Of(e, t, n, r = !1) {
 			uCor: { value: ku(r ? "tinta" : e) },
 			uForca: { value: n }
 		},
-		vertexShader: Df,
-		fragmentShader: r ? Ef : Tf,
+		vertexShader: jf,
+		fragmentShader: r ? Af : kf,
 		transparent: !0,
 		depthWrite: !1,
 		blending: r ? 1 : 2,
@@ -17795,8 +17831,8 @@ function Of(e, t, n, r = !1) {
 	}));
 	return a.position.y = .02, a.renderOrder = 2, a;
 }
-var kf = "\n  uniform vec3 uCor; uniform float uProg; uniform float uForca; varying vec2 vUv;\n  void main() {\n    vec2 p = vUv - 0.5; float r = length(p) * 2.0;\n    float ang = atan(p.x, -p.y) / 6.28318 + 0.5;\n    float faixa = smoothstep(0.80, 0.86, r) * (1.0 - smoothstep(0.92, 0.98, r));\n    float trilho = faixa * 0.18;\n    float cheio = faixa * step(ang, uProg);\n    gl_FragColor = vec4(uCor * (trilho + cheio) * uForca, 1.0);\n  }";
-function Af(e) {
+var Nf = "\n  uniform vec3 uCor; uniform float uProg; uniform float uForca; varying vec2 vUv;\n  void main() {\n    vec2 p = vUv - 0.5; float r = length(p) * 2.0;\n    float ang = atan(p.x, -p.y) / 6.28318 + 0.5;\n    float faixa = smoothstep(0.80, 0.86, r) * (1.0 - smoothstep(0.92, 0.98, r));\n    float trilho = faixa * 0.18;\n    float cheio = faixa * step(ang, uProg);\n    gl_FragColor = vec4(uCor * (trilho + cheio) * uForca, 1.0);\n  }";
+function Pf(e) {
 	let t = new Qr(e * 2, e * 2);
 	t.rotateX(-Math.PI / 2);
 	let n = new z(t, new Nr({
@@ -17805,16 +17841,16 @@ function Af(e) {
 			uProg: { value: 0 },
 			uForca: { value: 0 }
 		},
-		vertexShader: Df,
-		fragmentShader: kf,
+		vertexShader: jf,
+		fragmentShader: Nf,
 		transparent: !0,
 		depthWrite: !1,
 		blending: 2
 	}));
 	return n.position.y = .03, n.renderOrder = 3, n;
 }
-var jf = "\n  attribute float aSemente;\n  uniform float uTempo; uniform float uAltura; uniform float uPx; uniform vec2 uIncl;\n  varying float vA;\n  void main() {\n    vec3 p = position;\n    float y = mod(p.y - uTempo * 0.12 * (0.4 + aSemente), uAltura);\n    p.y = y;\n    p.xz += uIncl * y;\n    p.x += sin(uTempo * 0.3 + aSemente * 20.0) * 0.12;\n    p.z += cos(uTempo * 0.23 + aSemente * 13.0) * 0.12;\n    vec4 mv = modelViewMatrix * vec4(p, 1.0);\n    gl_PointSize = uPx * (0.6 + aSemente) / -mv.z;\n    vA = smoothstep(0.0, 1.2, y) * (1.0 - smoothstep(uAltura * 0.35, uAltura * 0.8, y));\n    gl_Position = projectionMatrix * mv;\n  }", Mf = "\n  uniform vec3 uCor; uniform float uForca; varying float vA;\n  void main() {\n    float d = length(gl_PointCoord - 0.5);\n    float a = (1.0 - smoothstep(0.1, 0.5, d)) * vA * uForca;\n    gl_FragColor = vec4(uCor * a, 1.0);\n  }";
-function Nf(e, t, n, r, i) {
+var Ff = "\n  attribute float aSemente;\n  uniform float uTempo; uniform float uAltura; uniform float uPx; uniform vec2 uIncl;\n  varying float vA;\n  void main() {\n    vec3 p = position;\n    float y = mod(p.y - uTempo * 0.12 * (0.4 + aSemente), uAltura);\n    p.y = y;\n    p.xz += uIncl * y;\n    p.x += sin(uTempo * 0.3 + aSemente * 20.0) * 0.12;\n    p.z += cos(uTempo * 0.23 + aSemente * 13.0) * 0.12;\n    vec4 mv = modelViewMatrix * vec4(p, 1.0);\n    gl_PointSize = uPx * (0.6 + aSemente) / -mv.z;\n    vA = smoothstep(0.0, 1.2, y) * (1.0 - smoothstep(uAltura * 0.35, uAltura * 0.8, y));\n    gl_Position = projectionMatrix * mv;\n  }", If = "\n  uniform vec3 uCor; uniform float uForca; varying float vA;\n  void main() {\n    float d = length(gl_PointCoord - 0.5);\n    float a = (1.0 - smoothstep(0.1, 0.5, d)) * vA * uForca;\n    gl_FragColor = vec4(uCor * a, 1.0);\n  }";
+function Lf(e, t, n, r, i) {
 	let a = new Float32Array(n * 3), o = new Float32Array(n);
 	for (let r = 0; r < n; r++) {
 		let n = Math.random() * Math.PI * 2, i = Math.sqrt(Math.random()) * e;
@@ -17831,28 +17867,28 @@ function Nf(e, t, n, r, i) {
 			uCor: { value: ku("osso") },
 			uForca: { value: .55 }
 		},
-		vertexShader: jf,
-		fragmentShader: Mf,
+		vertexShader: Ff,
+		fragmentShader: If,
 		transparent: !0,
 		depthWrite: !1,
 		blending: 2
 	}));
 	return c.frustumCulled = !1, c;
 }
-function Pf(e, t, n, { poeira: r = !0, px: i = 60 } = {}) {
-	let a = new jo(), o = vf.dirLua, s = new F(o.x / o.y, 0, o.z / o.y), c = new F(s.x * 12, 12, s.z * 12), l = c.length(), u = new Ec(t * .72, t, l, 24, 1, !0), d = wf(e, n), f = new z(u, d);
+function Rf(e, t, n, { poeira: r = !0, px: i = 60 } = {}) {
+	let a = new jo(), o = Sf.dirLua, s = new F(o.x / o.y, 0, o.z / o.y), c = new F(s.x * 12, 12, s.z * 12), l = c.length(), u = new Ec(t * .72, t, l, 24, 1, !0), d = Of(e, n), f = new z(u, d);
 	f.quaternion.setFromUnitVectors(new F(0, 1, 0), c.clone().normalize()), f.position.copy(c).multiplyScalar(.5), f.renderOrder = 6, a.add(f);
-	let p = Of(e, t * 1.6, n * 1.1);
+	let p = Mf(e, t * 1.6, n * 1.1);
 	a.add(p);
 	let m = null;
-	return r && (m = Nf(t * .8, 12 * .6, 70, s, i), a.add(m)), a.userData = {
+	return r && (m = Lf(t * .8, 12 * .6, 70, s, i), a.add(m)), a.userData = {
 		cone: f,
 		poca: p,
 		pts: m,
 		mat: d
 	}, a;
 }
-function Ff(e) {
+function zf(e) {
 	let t = e.corParede ? ju[e.corParede] || ku(e.corParede) : H("pedra", "ardosia", .35);
 	return {
 		pedra: new Cl({
@@ -17911,20 +17947,20 @@ function Ff(e) {
 		corParede: t
 	};
 }
-function If(e) {
+function Bf(e) {
 	let t = e >>> 0;
 	return () => (t = t * 1664525 + 0x3c6ef35f >>> 0) / 4294967296;
 }
-var Lf = new I(), Rf = new I(), zf = new I();
+var Vf = new I(), Hf = new I(), Uf = new I();
 new At(), new gn(), new F(), new F();
-function Bf(e, t, n, r = 0, i = 0, a = 0, o = 1, s = 1, c = 1) {
+function Wf(e, t, n, r = 0, i = 0, a = 0, o = 1, s = 1, c = 1) {
 	return new I().compose(new F(e, t, n), new At().setFromEuler(new gn(r, i, a)), new F(o, s, c));
 }
-function Vf(e, t, n, r, i = !0) {
+function Gf(e, t, n, r, i = !0) {
 	let a = new js(e, t, Math.max(1, n.length));
 	return a.count = n.length, n.forEach((e, t) => a.setMatrixAt(t, e)), r && r.length && r.forEach((e, t) => a.setColorAt(t, e)), a.castShadow = i, a.receiveShadow = !0, a;
 }
-var Hf = {
+var Kf = {
 	banca: {
 		k: "banca",
 		esc: .2
@@ -18066,20 +18102,20 @@ var Hf = {
 		k: "vila",
 		esc: .4
 	}
-}, Uf = (e) => of.pronto && Hf[e] && lf(Hf[e].k), Wf = (e) => Uf(e) ? mf(Hf[e].k, {
-	nomes: Hf[e].nomes || null,
-	escala: Hf[e].esc
+}, qf = (e) => of.pronto && Kf[e] && lf(Kf[e].k), Jf = (e) => qf(e) ? vf(Kf[e].k, {
+	nomes: Kf[e].nomes || null,
+	escala: Kf[e].esc
 }) : null;
-function Gf() {
+function Yf() {
 	let e = /* @__PURE__ */ new Map();
 	return {
 		por(t, n, r, i, a = 0, o = 1) {
-			return Uf(t) ? (e.has(t) || e.set(t, []), e.get(t).push(Bf(n, r, i, 0, a, 0, o, o, o)), this.ultimo = e.get(t).length - 1, !0) : !1;
+			return qf(t) ? (e.has(t) || e.set(t, []), e.get(t).push(Wf(n, r, i, 0, a, 0, o, o, o)), this.ultimo = e.get(t).length - 1, !0) : !1;
 		},
 		montar(t, { sombra: n = !0 } = {}) {
 			let r = {};
 			for (let [i, a] of e) {
-				let e = hf(Wf(i), a, {
+				let e = yf(Jf(i), a, {
 					sombra: n,
 					receber: !0
 				});
@@ -18092,12 +18128,12 @@ function Gf() {
 		}
 	};
 }
-var Kf = /* @__PURE__ */ new Set([
+var Xf = /* @__PURE__ */ new Set([
 	"#",
 	" ",
 	"C",
 	"G"
-]), qf = [
+]), Zf = [
 	[
 		0,
 		1,
@@ -18118,14 +18154,14 @@ var Kf = /* @__PURE__ */ new Set([
 		0,
 		-Math.PI / 2
 	]
-], Jf = /* @__PURE__ */ new Set([
+], Qf = /* @__PURE__ */ new Set([
 	"=",
 	"M",
 	"J",
 	"W",
 	"t",
 	"F"
-]), Yf = {
+]), $f = {
 	cruz: () => [
 		W(K(.26, 4.4, .22), "madeira", [
 			0,
@@ -18290,10 +18326,10 @@ var Kf = /* @__PURE__ */ new Set([
 		0
 	])]
 };
-function Xf(e, { maxLuzes: t = 5, detalhe: n = 2 } = {}) {
-	let r = e.mapa, i = r.length, a = r[0].length, o = new jo(), s = Ff(e), c = If(a * 131 + i * 7 + (e.semente || 0)), l = [], u = 0, d = (e, n, r, i) => u >= t ? null : (u++, new uu(ku(e), n, r, i)), f = (e) => (e - (a - 1) / 2) * 2, p = (e) => (e - (i - 1) / 2) * 2, m = (e, t) => t >= 0 && t < i && e >= 0 && e < a ? r[t][e] : " ", h = (e) => e !== "#" && e !== " ", g = (e) => [Math.round(e.x / 2 + (a - 1) / 2), Math.round(e.z / 2 + (i - 1) / 2)], _ = (e, t) => {
+function ep(e, { maxLuzes: t = 5, detalhe: n = 2 } = {}) {
+	let r = e.mapa, i = r.length, a = r[0].length, o = new jo(), s = zf(e), c = Bf(a * 131 + i * 7 + (e.semente || 0)), l = [], u = 0, d = (e, n, r, i) => u >= t ? null : (u++, new uu(ku(e), n, r, i)), f = (e) => (e - (a - 1) / 2) * 2, p = (e) => (e - (i - 1) / 2) * 2, m = (e, t) => t >= 0 && t < i && e >= 0 && e < a ? r[t][e] : " ", h = (e) => e !== "#" && e !== " ", g = (e) => [Math.round(e.x / 2 + (a - 1) / 2), Math.round(e.z / 2 + (i - 1) / 2)], _ = (e, t) => {
 		let n = 0, r = -1;
-		for (let [i, a, o] of qf) {
+		for (let [i, a, o] of Zf) {
 			let s = 0;
 			for (let n = 1; n <= 3 && h(m(e + i * n, t + a * n)) && m(e + i * n, t + a * n) !== "C"; n++) s++;
 			a === 1 && (s += .5), s > r && (r = s, n = o);
@@ -18308,11 +18344,11 @@ function Xf(e, { maxLuzes: t = 5, detalhe: n = 2 } = {}) {
 		[.08, .56],
 		[.07, .64],
 		[.1, .66]
-	].map(([e, t]) => new N(e, t)), y = [], b = [], x = [], S = [], C = [], w = Gf(), T = [], E = {}, D = new F(), O = null, k = null, A = e.piso === "terra" ? ju.terra : e.piso === "calcario" ? ju.calcario : ku("pedra"), ee = [], te = [], ne = [], re = [];
+	].map(([e, t]) => new N(e, t)), y = [], b = [], x = [], S = [], C = [], w = Yf(), T = [], E = {}, D = new F(), O = null, k = null, A = e.piso === "terra" ? ju.terra : e.piso === "calcario" ? ju.calcario : ku("pedra"), ee = [], te = [], ne = [], re = [];
 	for (let t = 0; t < i; t++) for (let n = 0; n < a; n++) {
 		let i = r[t][n];
 		if (h(i)) {
-			if (i === "," || e.piso === "terra") ne.push(Bf(f(n), -.15, p(t))), re.push((i === "," ? ju.terra : A).clone().multiplyScalar(.94 + c() * .08));
+			if (i === "," || e.piso === "terra") ne.push(Wf(f(n), -.15, p(t))), re.push((i === "," ? ju.terra : A).clone().multiplyScalar(.94 + c() * .08));
 			else for (let [e, r] of [
 				[-.5, -.5],
 				[.5, -.5],
@@ -18320,18 +18356,18 @@ function Xf(e, { maxLuzes: t = 5, detalhe: n = 2 } = {}) {
 				[.5, .5]
 			]) {
 				let i = .9 + c() * .07;
-				ee.push(Bf(f(n) + e + (c() - .5) * .03, -.15 - c() * .015, p(t) + r + (c() - .5) * .03, 0, 0, 0, i, 1, .92 + c() * .06)), te.push(A.clone().multiplyScalar(.88 + c() * .14));
+				ee.push(Wf(f(n) + e + (c() - .5) * .03, -.15 - c() * .015, p(t) + r + (c() - .5) * .03, 0, 0, 0, i, 1, .92 + c() * .06)), te.push(A.clone().multiplyScalar(.88 + c() * .14));
 			}
 		}
 	}
 	let ie = new Or(1.06, .3, 1.06), ae = new Or(2.02, .3, 2.02);
-	ee.length && o.add(Vf(ie, s.pedra, ee, te, !1)), ne.length && o.add(Vf(ae, s.pedra, ne, re, !1)), l.push(ie, ae);
+	ee.length && o.add(Gf(ie, s.pedra, ee, te, !1)), ne.length && o.add(Gf(ae, s.pedra, ne, re, !1)), l.push(ie, ae);
 	let oe = new Qr(a * 2 + 240, i * 2 + 240);
 	oe.rotateX(-Math.PI / 2);
 	let se = new z(oe, new tr({ color: A.clone().multiplyScalar(.42) }));
 	se.position.y = -.32, o.add(se);
 	let ce = [], le = [], ue = [];
-	for (let e = 0; e < i; e++) for (let t = 0; t < a; t++) r[e][t] === "#" && (e === i - 1 ? le.push(Bf(f(t), vf.alturaParedeCorte / 2, p(e))) : e === 0 || t === 0 || t === a - 1 ? ce.push(Bf(f(t), vf.alturaParede / 2, p(e))) : ue.push(Bf(f(t), vf.alturaInterna / 2, p(e), 0, 0, 0, 1, vf.alturaInterna / vf.alturaParede, 1)));
+	for (let e = 0; e < i; e++) for (let t = 0; t < a; t++) r[e][t] === "#" && (e === i - 1 ? le.push(Wf(f(t), Sf.alturaParedeCorte / 2, p(e))) : e === 0 || t === 0 || t === a - 1 ? ce.push(Wf(f(t), Sf.alturaParede / 2, p(e))) : ue.push(Wf(f(t), Sf.alturaInterna / 2, p(e), 0, 0, 0, 1, Sf.alturaInterna / Sf.alturaParede, 1)));
 	let de = [
 		s.parede,
 		s.parede,
@@ -18339,22 +18375,22 @@ function Xf(e, { maxLuzes: t = 5, detalhe: n = 2 } = {}) {
 		s.parede,
 		s.parede,
 		s.parede
-	], fe = new Or(2, vf.alturaParede, 2), pe = new Or(2, vf.alturaParedeCorte, 2);
-	o.add(Vf(fe, de, ce)), ue.length && o.add(Vf(fe, s.parede, ue)), o.add(Vf(pe, de, le, null, !1)), l.push(fe, pe);
+	], fe = new Or(2, Sf.alturaParede, 2), pe = new Or(2, Sf.alturaParedeCorte, 2);
+	o.add(Gf(fe, de, ce)), ue.length && o.add(Gf(fe, s.parede, ue)), o.add(Gf(pe, de, le, null, !1)), l.push(fe, pe);
 	let me = [];
-	for (let e = 0; e < i - 1; e++) for (let t = 0; t < a; t++) if (!(r[e][t] !== "#" || e !== 0 && t !== 0 && t !== a - 1)) for (let n of [-.5, .5]) me.push(Bf(f(t) + n * .9, vf.alturaParede + .25, p(e)));
+	for (let e = 0; e < i - 1; e++) for (let t = 0; t < a; t++) if (!(r[e][t] !== "#" || e !== 0 && t !== 0 && t !== a - 1)) for (let n of [-.5, .5]) me.push(Wf(f(t) + n * .9, Sf.alturaParede + .25, p(e)));
 	let he = new Or(.55, .5, .55);
-	o.add(Vf(he, s.parede, me)), l.push(he);
+	o.add(Gf(he, s.parede, me)), l.push(he);
 	let ge = [], _e = [], ve = [], ye = e.piso === "terra" ? ju.calcario.clone().multiplyScalar(.85) : ju.calcario;
 	for (let e = 0; e < i; e++) for (let t = 0; t < a; t++) {
 		if (r[e][t] !== "C") continue;
 		let n = 2.8 + (t * 7 + e * 13) % 3 * .3;
-		ge.push(Bf(f(t), n / 2, p(e), 0, 0, 0, 1, n / 3.2, 1)), _e.push(ye.clone().multiplyScalar(.82 + c() * .2));
-		for (let [n, r, i] of qf) {
+		ge.push(Wf(f(t), n / 2, p(e), 0, 0, 0, 1, n / 3.2, 1)), _e.push(ye.clone().multiplyScalar(.82 + c() * .2));
+		for (let [n, r, i] of Zf) {
 			let a = m(t + n, e + r);
 			if (!h(a) || a === "C") continue;
 			let o = f(t) + n * 1.01, s = p(e) + r * 1.01, l = c() - .5;
-			c() < .55 && ve.push(Bf(o + (r ? l * .6 : 0), .85, s + (n ? l * .6 : 0), 0, i, 0, .75, 1.7, .04)), c() < .7 && ve.push(Bf(o + (r ? -l * .9 : 0), 2.15, s + (n ? -l * .9 : 0), 0, i, 0, .35, .38, .04));
+			c() < .55 && ve.push(Wf(o + (r ? l * .6 : 0), .85, s + (n ? l * .6 : 0), 0, i, 0, .75, 1.7, .04)), c() < .7 && ve.push(Wf(o + (r ? -l * .9 : 0), 2.15, s + (n ? -l * .9 : 0), 0, i, 0, .35, .38, .04));
 		}
 	}
 	let j = [];
@@ -18366,7 +18402,7 @@ function Xf(e, { maxLuzes: t = 5, detalhe: n = 2 } = {}) {
 			n + .02,
 			a
 		]));
-		for (let [r, o, s] of qf) {
+		for (let [r, o, s] of Zf) {
 			let l = m(t + r, e + o);
 			if (!h(l) || l === "C") continue;
 			let u = +!!o, d = +!!r, f = (e, t, n) => [
@@ -18429,16 +18465,16 @@ function Xf(e, { maxLuzes: t = 5, detalhe: n = 2 } = {}) {
 		s.casa,
 		s.casa
 	];
-	o.add(Vf(be, xe, ge, _e));
+	o.add(Gf(be, xe, ge, _e));
 	let Se = new Or(1, 1, 1);
-	o.add(Vf(Se, s.vazio, ve, null, !1)), l.push(be, Se);
+	o.add(Gf(Se, s.vazio, ve, null, !1)), l.push(be, Se);
 	{
 		let e = Math.max(a, i) * 2 * .5 + 10, t = [], n = [];
 		for (let r = 0; r < 150; r++) {
 			let r = c() * Math.PI * 2, i = e + c() * 55, a = 4 + c() * 7, o = 3 + c() * 7 + (i > e + 35 ? 4 : 0);
-			t.push(Bf(Math.cos(r) * i, o / 2 - .3, Math.sin(r) * i, 0, c() * 3, 0, a, o, 3 + c() * 6)), n.push(ju.calcario.clone().multiplyScalar(.7 + c() * .3));
+			t.push(Wf(Math.cos(r) * i, o / 2 - .3, Math.sin(r) * i, 0, c() * 3, 0, a, o, 3 + c() * 6)), n.push(ju.calcario.clone().multiplyScalar(.7 + c() * .3));
 		}
-		let r = Vf(new Or(1, 1, 1), s.casa, t, n, !1);
+		let r = Gf(new Or(1, 1, 1), s.casa, t, n, !1);
 		r.receiveShadow = !1, o.add(r);
 		let l = [], u = e * .55 + 25, d = -e - 30;
 		l.push(W(K(70, 9, 45), "calcario", [
@@ -18486,13 +18522,13 @@ function Xf(e, { maxLuzes: t = 5, detalhe: n = 2 } = {}) {
 		o.add(new z(qu(p), Bu));
 	}
 	let Ce = [], we = [];
-	for (let e = 0; e < i; e++) for (let t = 0; t < a; t++) r[e][t] === "=" && (Ce.push(Bf(f(t), vf.alturaMuro / 2, p(e))), we.push(Bf(f(t), vf.alturaMuro + .06, p(e))));
-	let Te = new Or(2, vf.alturaMuro, 1.6), Ee = new Or(2, .12, 1.76);
-	o.add(Vf(Te, s.muro, Ce), Vf(Ee, s.coluna, we)), l.push(Te, Ee);
+	for (let e = 0; e < i; e++) for (let t = 0; t < a; t++) r[e][t] === "=" && (Ce.push(Wf(f(t), Sf.alturaMuro / 2, p(e))), we.push(Wf(f(t), Sf.alturaMuro + .06, p(e))));
+	let Te = new Or(2, Sf.alturaMuro, 1.6), Ee = new Or(2, .12, 1.76);
+	o.add(Gf(Te, s.muro, Ce), Gf(Ee, s.coluna, we)), l.push(Te, Ee);
 	let De = [], Oe = [], ke = [], Ae = [], je = [], Me = [], Ne = [];
 	for (let e = 0; e < i; e++) for (let t = 0; t < a; t++) {
 		let n = r[e][t], i = f(t) + (c() - .5) * .4, a = p(e) + (c() - .5) * .4;
-		if (n === "T" && Uf("oliveiraA")) {
+		if (n === "T" && qf("oliveiraA")) {
 			let e = c() < .5 ? "oliveiraA" : "oliveiraB", t = .85 + c() * .3;
 			w.por(e, i, 0, a, c() * 6, t), T.push({
 				n: e,
@@ -18504,7 +18540,7 @@ function Xf(e, { maxLuzes: t = 5, detalhe: n = 2 } = {}) {
 				oliveira: !0,
 				esc: 1
 			});
-		} else if (n === "Y" && Uf("palmeira")) {
+		} else if (n === "Y" && qf("palmeira")) {
 			let e = .85 + c() * .3;
 			w.por("palmeira", i, 0, a, c() * 6, e), T.push({
 				n: "palmeira",
@@ -18517,9 +18553,9 @@ function Xf(e, { maxLuzes: t = 5, detalhe: n = 2 } = {}) {
 			});
 		} else if (n === "T") {
 			let e = (c() - .5) * .35;
-			De.push(Bf(i, .8, a, e, c() * 6, -e, 1, 1, 1)), Oe.push(ju.madeira.clone().multiplyScalar(.8 + c() * .3));
+			De.push(Wf(i, .8, a, e, c() * 6, -e, 1, 1, 1)), Oe.push(ju.madeira.clone().multiplyScalar(.8 + c() * .3));
 			for (let e = 0; e < 3; e++) {
-				let t = e / 3 * Math.PI * 2 + c(), n = .85 + c() * .35, r = i + Math.cos(t) * .45, o = a + Math.sin(t) * .45, s = 2 + c() * .4, l = Bf(r, s, o, c(), c() * 6, 0, n * 1.15, n * .6, n);
+				let t = e / 3 * Math.PI * 2 + c(), n = .85 + c() * .35, r = i + Math.cos(t) * .45, o = a + Math.sin(t) * .45, s = 2 + c() * .4, l = Wf(r, s, o, c(), c() * 6, 0, n * 1.15, n * .6, n);
 				C.push({
 					tipo: "oliveira",
 					idx: ke.length,
@@ -18531,7 +18567,7 @@ function Xf(e, { maxLuzes: t = 5, detalhe: n = 2 } = {}) {
 				}), ke.push(l), Ae.push(ju.folha.clone().lerp(ju.calcario, .18).multiplyScalar(.8 + c() * .3));
 			}
 		} else if (n === "Y") {
-			je.push(Bf(i, 2.1, a, (c() - .5) * .12, 0, (c() - .5) * .12));
+			je.push(Wf(i, 2.1, a, (c() - .5) * .12, 0, (c() - .5) * .12));
 			for (let e = 0; e < 7; e++) {
 				let t = e / 7 * Math.PI * 2 + c() * .4, n = new I().compose(new F(i + Math.sin(t) * .7, 4.15, a + Math.cos(t) * .7), new At().setFromEuler(new gn(.5, t, 0, "YXZ")), new F(1, 1, 1));
 				C.push({
@@ -18546,7 +18582,7 @@ function Xf(e, { maxLuzes: t = 5, detalhe: n = 2 } = {}) {
 			}
 		}
 	}
-	let Pe = new Ec(.12, .22, 1.7, 6), Fe = new fl(1, 1), Ie = new Ec(.1, .17, 4.3, 6), Le = new Or(.32, .04, 1.7), Re = Vf(Pe, s.pedra, De, Oe), ze = Vf(Fe, s.folha, ke, Ae), Be = Vf(Ie, s.madeira, je), Ve = Vf(Le, s.folha, Me, Ne);
+	let Pe = new Ec(.12, .22, 1.7, 6), Fe = new fl(1, 1), Ie = new Ec(.1, .17, 4.3, 6), Le = new Or(.32, .04, 1.7), Re = Gf(Pe, s.pedra, De, Oe), ze = Gf(Fe, s.folha, ke, Ae), Be = Gf(Ie, s.madeira, je), Ve = Gf(Le, s.folha, Me, Ne);
 	o.add(Re, ze, Be, Ve), l.push(Pe, Fe, Ie, Le);
 	let He = [], M = [], Ue = [], We = [
 		"veste1",
@@ -18557,8 +18593,8 @@ function Xf(e, { maxLuzes: t = 5, detalhe: n = 2 } = {}) {
 	];
 	for (let e = 0; e < i; e++) for (let t = 0; t < a; t++) {
 		let n = r[e][t], i = f(t), a = p(e);
-		if (n === "M" && Uf("banca")) w.por("banca", i, 0, a, _(t, e));
-		else if (n === "J" && Uf("anfora")) {
+		if (n === "M" && qf("banca")) w.por("banca", i, 0, a, _(t, e));
+		else if (n === "J" && qf("anfora")) {
 			let e = [
 				"anfora",
 				"anforaTampa",
@@ -18566,7 +18602,7 @@ function Xf(e, { maxLuzes: t = 5, detalhe: n = 2 } = {}) {
 				"cestoOlivas"
 			];
 			for (let t = 0; t < 3; t++) w.por(e[Math.floor(c() * e.length)], i + (t - 1) * .5 + (c() - .5) * .1, 0, a + (c() - .5) * .45, c() * 6, .9 + c() * .25);
-		} else if (n === "W" && Uf("poco")) w.por("poco", i, 0, a, _(t, e));
+		} else if (n === "W" && qf("poco")) w.por("poco", i, 0, a, _(t, e));
 		else if (n === "M") {
 			He.push(W(K(1.8, .85, .9), "madeira", [
 				i,
@@ -18596,7 +18632,7 @@ function Xf(e, { maxLuzes: t = 5, detalhe: n = 2 } = {}) {
 					a + (c() - .5) * .4
 				]));
 			}
-			M.push(Bf(i, 2.2, a, .22, 0, 0, 1, 1, 1)), Ue.push(ju[We[(t + e) % We.length]].clone());
+			M.push(Wf(i, 2.2, a, .22, 0, 0, 1, 1, 1)), Ue.push(ju[We[(t + e) % We.length]].clone());
 		} else if (n === "J") for (let e = 0; e < 3; e++) {
 			let t = .8 + c() * .6;
 			He.push(W(new Cc(v, 10), "barro", [
@@ -18651,8 +18687,8 @@ function Xf(e, { maxLuzes: t = 5, detalhe: n = 2 } = {}) {
 		e.castShadow = !0, e.receiveShadow = !0, o.add(e);
 	}
 	let Ge = new Or(2.1, .04, 1.4);
-	o.add(Vf(Ge, s.tecido, M, Ue)), l.push(Ge);
-	let Ke = new Or(1.3, .45, 1.3), qe = new Or(.9, vf.alturaColuna - .9, .9), Je = new Or(1.3, .45, 1.3);
+	o.add(Gf(Ge, s.tecido, M, Ue)), l.push(Ge);
+	let Ke = new Or(1.3, .45, 1.3), qe = new Or(.9, Sf.alturaColuna - .9, .9), Je = new Or(1.3, .45, 1.3);
 	l.push(Ke, qe, Je);
 	let Ye = new Ec(.32, .4, .18, 8), Xe = new Ec(.06, .08, 1.05, 6), Ze = new Ec(.34, .16, .24, 8), Qe = new Dc(.13, .42, 7);
 	l.push(Ye, Xe, Ze, Qe);
@@ -18663,8 +18699,8 @@ function Xf(e, { maxLuzes: t = 5, detalhe: n = 2 } = {}) {
 	for (let t = 0; t < i; t++) for (let n = 0; n < a; n++) {
 		let i = r[t][n], a = f(n), c = p(t);
 		if (i === "P") D = new F(a, 0, c);
-		else if (i === "|" && Uf("coluna")) {
-			let e = new jo(), t = Wf("coluna"), n = [];
+		else if (i === "|" && qf("coluna")) {
+			let e = new jo(), t = Jf("coluna"), n = [];
 			for (let r of t) {
 				let t = r.material.clone();
 				t.transparent = !0, n.push(t);
@@ -18685,9 +18721,9 @@ function Xf(e, { maxLuzes: t = 5, detalhe: n = 2 } = {}) {
 			let t = new jo(), n = new z(Ke, e);
 			n.position.y = .225;
 			let r = new z(qe, e);
-			r.position.y = .45 + (vf.alturaColuna - .9) / 2;
+			r.position.y = .45 + (Sf.alturaColuna - .9) / 2;
 			let i = new z(Je, e);
-			i.position.y = vf.alturaColuna - .225;
+			i.position.y = Sf.alturaColuna - .225;
 			for (let e of [
 				n,
 				r,
@@ -18701,11 +18737,11 @@ function Xf(e, { maxLuzes: t = 5, detalhe: n = 2 } = {}) {
 				opac: 1
 			});
 		} else if (i === "B") {
-			let t = Pf(e.corFacho || "azinhavre", 1.25, e.forcaFacho ?? .32);
+			let t = Rf(e.corFacho || "azinhavre", 1.25, e.forcaFacho ?? .32);
 			t.position.set(a, 0, c), o.add(t), b.push({
 				grupo: t,
 				pos: new F(a, 0, c),
-				raio: vf.raioLuzFacho
+				raio: Sf.raioLuzFacho
 			});
 		} else if (i === "F") {
 			let e = new jo(), t = [];
@@ -18730,8 +18766,8 @@ function Xf(e, { maxLuzes: t = 5, detalhe: n = 2 } = {}) {
 				e / 3 * Math.PI,
 				.2
 			]));
-			if (Uf("fogueira")) {
-				for (let t of Wf("fogueira")) {
+			if (qf("fogueira")) {
+				for (let t of Jf("fogueira")) {
 					if (/fire/i.test(t.material.name)) continue;
 					let n = new z(t.geometry, t.material);
 					n.receiveShadow = !0, e.add(n);
@@ -18748,9 +18784,9 @@ function Xf(e, { maxLuzes: t = 5, detalhe: n = 2 } = {}) {
 			].map((t) => {
 				let n = new z(Qe, $e);
 				return n.position.set((t - 1) * .14, .3, t % 2 * .1 - .05), n.scale.set(1.3, 1.6 - t * .2, 1.3), e.add(n), n;
-			}), r = xf("brasa", 3, .5);
+			}), r = Tf("brasa", 3, .5);
 			r.position.y = .5, e.add(r);
-			let i = Of("brasa", 3.6, .16);
+			let i = Mf("brasa", 3.6, .16);
 			e.add(i);
 			let s = d("brasa", 9, 11, 1.6);
 			s && (s.position.y = .9, e.add(s)), e.position.set(a, 0, c), o.add(e), S.push({
@@ -18776,15 +18812,15 @@ function Xf(e, { maxLuzes: t = 5, detalhe: n = 2 } = {}) {
 			]) e.castShadow = !0, e.receiveShadow = !0, t.add(e);
 			let l = new z(Qe, $e);
 			l.position.y = 1.62, l.scale.setScalar(.001), t.add(l);
-			let u = xf("brasa", .55, .35);
+			let u = Tf("brasa", .55, .35);
 			u.position.y = 1.48, t.add(u);
-			let f = xf("brasa", 2.6, 0);
+			let f = Tf("brasa", 2.6, 0);
 			f.position.y = 1.6, t.add(f);
-			let p = Of("osso", 1.5, .12);
+			let p = Mf("osso", 1.5, .12);
 			t.add(p);
-			let m = Of("brasa", vf.raioLuzLampiao + .6, 0);
+			let m = Mf("brasa", Sf.raioLuzLampiao + .6, 0);
 			t.add(m);
-			let h = Af(vf.raioAcender * .62);
+			let h = Pf(Sf.raioAcender * .62);
 			t.add(h);
 			let g = d("brasa", 0, 11, 1.6);
 			g && (g.position.y = 1.75, t.add(g)), t.position.set(a, 0, c), o.add(t);
@@ -18804,14 +18840,14 @@ function Xf(e, { maxLuzes: t = 5, detalhe: n = 2 } = {}) {
 			};
 			e.lampioesAcesos && (_.aceso = !0, _.tAceso = 9), y.push(_);
 		} else if (i === "X") {
-			let e = new jo(), r = new Or(.5, vf.alturaParede, 2), i = new Or(2, vf.alturaParede - 3.4, 2), s = new Or(1, 3.4, .22), u = new Qr(1, 3.4);
+			let e = new jo(), r = new Or(.5, Sf.alturaParede, 2), i = new Or(2, Sf.alturaParede - 3.4, 2), s = new Or(1, 3.4, .22), u = new Qr(1, 3.4);
 			l.push(r, i, s, u);
 			let f = new z(r, de);
-			f.position.set(-.75, vf.alturaParede / 2, 0);
+			f.position.set(-.75, Sf.alturaParede / 2, 0);
 			let p = f.clone();
 			p.position.x = .75;
 			let m = new z(i, de);
-			m.position.y = 3.4 + (vf.alturaParede - 3.4) / 2;
+			m.position.y = 3.4 + (Sf.alturaParede - 3.4) / 2;
 			for (let t of [
 				f,
 				p,
@@ -18828,17 +18864,17 @@ function Xf(e, { maxLuzes: t = 5, detalhe: n = 2 } = {}) {
 				fog: !1
 			}));
 			g.position.set(0, 1.7, -.2), e.add(g);
-			let _ = Pf("azinhavre", 1, 0, { poeira: !1 });
+			let _ = Rf("azinhavre", 1, 0, { poeira: !1 });
 			_.position.set(0, 0, 1.6), e.add(_);
 			let v = d("azinhavre", 0, 12, 1.5);
 			v && (v.position.set(0, 2.2, 1.5), e.add(v));
 			for (let t of [-1, 1]) {
-				if (!Uf("tocha")) break;
-				for (let n of Wf("tocha")) {
+				if (!qf("tocha")) break;
+				for (let n of Jf("tocha")) {
 					let r = new z(n.geometry, n.material);
 					r.position.set(t * 1.15, 2.1, 1.12), r.rotation.x = .25, e.add(r);
 				}
-				let n = xf("brasa", .9, .55);
+				let n = Tf("brasa", .9, .55);
 				n.position.set(t * 1.15, 3.3, 1.2), e.add(n);
 			}
 			e.position.set(a, 0, c), o.add(e), O = {
@@ -18866,7 +18902,7 @@ function Xf(e, { maxLuzes: t = 5, detalhe: n = 2 } = {}) {
 				roughness: .95
 			}));
 			r.rotation.x = Math.PI / 2, r.position.set(0, .9, 1.05), r.castShadow = !0, e.add(r);
-			let i = xf("osso", 2.2, 0);
+			let i = Tf("osso", 2.2, 0);
 			i.position.set(0, .8, .8), e.add(i), e.position.set(a, 0, c), o.add(e), k = {
 				grupo: e,
 				pedra: r,
@@ -18877,7 +18913,7 @@ function Xf(e, { maxLuzes: t = 5, detalhe: n = 2 } = {}) {
 			};
 		}
 	}
-	let et = Gf();
+	let et = Yf();
 	if (of.pronto && n > 0) {
 		let t = a * 2 / 2, r = i * 2 / 2, o = (e, n, i = 2.5) => Math.abs(e) > t + i || Math.abs(n) > r + i, s = Math.max(a, i) * 2 * .5 + 10, l = (e, n) => {
 			for (let i = 0; i < 20; i++) {
@@ -18938,9 +18974,9 @@ function Xf(e, { maxLuzes: t = 5, detalhe: n = 2 } = {}) {
 		})));
 	}
 	for (let t of e.deco || []) {
-		let e = f(t.cel[0]) + (t.dx || 0), n = p(t.cel[1]) + (t.dz || 0), r = new jo(), i = new z(qu(Yf[t.tipo]()), Bu);
+		let e = f(t.cel[0]) + (t.dx || 0), n = p(t.cel[1]) + (t.dz || 0), r = new jo(), i = new z(qu($f[t.tipo]()), Bu);
 		if (i.castShadow = t.tipo !== "manto", i.receiveShadow = !0, r.add(i), r.position.set(e, t.y || 0, n), r.rotation.y = t.rot || 0, t.escala && r.scale.setScalar(t.escala), t.interativo) {
-			let e = Of("osso", 1.4, .13), t = xf("brasa", .45, .3);
+			let e = Mf("osso", 1.4, .13), t = Tf("brasa", .45, .3);
 			t.position.y = 1.25, r.add(e, t), r.userData = {
 				marca: e,
 				brasa: t
@@ -18998,10 +19034,10 @@ function Xf(e, { maxLuzes: t = 5, detalhe: n = 2 } = {}) {
 			let o = Math.floor((e.x - t) / 2 + (a - 1) / 2 + .5), s = Math.floor((e.x + t) / 2 + (a - 1) / 2 + .5), c = Math.floor((e.z - t) / 2 + (i - 1) / 2 + .5), l = Math.floor((e.z + t) / 2 + (i - 1) / 2 + .5);
 			for (let i = c; i <= l; i++) for (let a = o; a <= s; a++) {
 				let o = m(a, i), s = f(a), c = p(i);
-				if (Kf.has(o)) r = nt(e, t, s - 1, s + 1, c - 1, c + 1) || r;
+				if (Xf.has(o)) r = nt(e, t, s - 1, s + 1, c - 1, c + 1) || r;
 				else if (o === "X") O?.aberta ? (r = nt(e, t, s - 1, s - 1 + .5, c - 1, c + 1) || r, r = nt(e, t, s + 1 - .5, s + 1, c - 1, c + 1) || r) : r = nt(e, t, s - 1, s + 1, c - 1, c + 1) || r;
 				else if (n) continue;
-				else o === "=" ? r = nt(e, t, s - 1, s + 1, c - .8, c + .8) || r : o === "|" ? r = nt(e, t, s - .55, s + .55, c - .55, c + .55) || r : o === "M" ? r = (Uf("banca") ? nt(e, t, s - 1.2, s + 1.2, c - 1.05, c + 1.05) : nt(e, t, s - .95, s + .95, c - .5, c + .5)) || r : o === "t" ? r = nt(e, t, s - .95, s + .95, c - .5, c + .5) || r : o === "J" ? r = rt(e, t, s, c, .6) || r : o === "W" ? r = rt(e, t, s, c, .8) || r : o === "F" ? r = rt(e, t, s, c, .55) || r : o === "T" ? r = rt(e, t, s, c, .3) || r : o === "Y" ? r = rt(e, t, s, c, .22) || r : o === "L" && (r = rt(e, t, s, c, .4) || r);
+				else o === "=" ? r = nt(e, t, s - 1, s + 1, c - .8, c + .8) || r : o === "|" ? r = nt(e, t, s - .55, s + .55, c - .55, c + .55) || r : o === "M" ? r = (qf("banca") ? nt(e, t, s - 1.2, s + 1.2, c - 1.05, c + 1.05) : nt(e, t, s - .95, s + .95, c - .5, c + .5)) || r : o === "t" ? r = nt(e, t, s - .95, s + .95, c - .5, c + .5) || r : o === "J" ? r = rt(e, t, s, c, .6) || r : o === "W" ? r = rt(e, t, s, c, .8) || r : o === "F" ? r = rt(e, t, s, c, .55) || r : o === "T" ? r = rt(e, t, s, c, .3) || r : o === "Y" ? r = rt(e, t, s, c, .22) || r : o === "L" && (r = rt(e, t, s, c, .4) || r);
 			}
 		}
 		return r;
@@ -19010,13 +19046,13 @@ function Xf(e, { maxLuzes: t = 5, detalhe: n = 2 } = {}) {
 		let n = Math.round(e / 2 + (a - 1) / 2), o = Math.round(t / 2 + (i - 1) / 2);
 		if (n < 0 || o < 0 || n >= a || o >= i) return 0;
 		let s = r[o][n];
-		return s === "#" ? o === i - 1 ? vf.alturaParedeCorte : o === 0 || n === 0 || n === a - 1 ? vf.alturaParede + .5 : vf.alturaInterna : s === "C" ? 2.8 + (n * 7 + o * 13) % 3 * .3 + .2 : s === "X" ? vf.alturaParede : s === "G" ? 3 : s === "|" && Math.abs(e - f(n)) < .6 && Math.abs(t - p(o)) < .6 ? vf.alturaColuna : 0;
+		return s === "#" ? o === i - 1 ? Sf.alturaParedeCorte : o === 0 || n === 0 || n === a - 1 ? Sf.alturaParede + .5 : Sf.alturaInterna : s === "C" ? 2.8 + (n * 7 + o * 13) % 3 * .3 + .2 : s === "X" ? Sf.alturaParede : s === "G" ? 3 : s === "|" && Math.abs(e - f(n)) < .6 && Math.abs(t - p(o)) < .6 ? Sf.alturaColuna : 0;
 	}
 	function at(e, t, n = !1) {
 		let r = Math.hypot(t.x - e.x, t.z - e.z), o = Math.ceil(r / .35);
 		for (let r = 1; r < o; r++) {
 			let s = r / o, c = e.x + (t.x - e.x) * s, l = e.z + (t.z - e.z) * s, u = Math.round(c / 2 + (a - 1) / 2), d = Math.round(l / 2 + (i - 1) / 2), h = m(u, d);
-			if (Kf.has(h) || h === "X" && !O?.aberta || h === "|" && Math.abs(c - f(u)) < .6 && Math.abs(l - p(d)) < .6 || n && Jf.has(h) && r < o - 1) return !1;
+			if (Xf.has(h) || h === "X" && !O?.aberta || h === "|" && Math.abs(c - f(u)) < .6 && Math.abs(l - p(d)) < .6 || n && Qf.has(h) && r < o - 1) return !1;
 		}
 		return !0;
 	}
@@ -19024,7 +19060,7 @@ function Xf(e, { maxLuzes: t = 5, detalhe: n = 2 } = {}) {
 		let t = 0;
 		for (let n of y) {
 			if (!n.aceso) continue;
-			let r = Math.hypot(e.x - n.pos.x, e.z - n.pos.z), i = vf.raioLuzLampiao * Math.min(1, n.tAceso / 1.2);
+			let r = Math.hypot(e.x - n.pos.x, e.z - n.pos.z), i = Sf.raioLuzLampiao * Math.min(1, n.tAceso / 1.2);
 			r < i && (t = Math.max(t, 1 - Math.max(0, r - i * .7) / (i * .3)));
 		}
 		for (let n of b) {
@@ -19086,7 +19122,7 @@ function Xf(e, { maxLuzes: t = 5, detalhe: n = 2 } = {}) {
 		for (let t of Object.values(E)) t.interativo && t.grupo.userData.brasa && (t.grupo.userData.brasa.material.opacity = r ? .3 : .2 + .15 * (.5 + .5 * Math.sin(e * 1.6 + t.pos.x)));
 		for (let e of x) {
 			let r = 1;
-			ht(e.x, e.z, 1.3, -1, vf.alturaColuna + .3, n, i) && (r = .22), e.opac += (r - e.opac) * Math.min(1, t * 6);
+			ht(e.x, e.z, 1.3, -1, Sf.alturaColuna + .3, n, i) && (r = .22), e.opac += (r - e.opac) * Math.min(1, t * 6);
 			for (let t of e.mats || [e.mat]) t.opacity = e.opac, t.depthWrite = e.opac > .95;
 		}
 		let a = !1, o = !1;
@@ -19094,7 +19130,7 @@ function Xf(e, { maxLuzes: t = 5, detalhe: n = 2 } = {}) {
 			let r = 1;
 			ht(e.x, e.z, e.tipo === "oliveira" ? 1.9 : 1.6, e.alt - 1.6, e.alt + .6, n, i) && (r = .15);
 			let s = e.esc + (r - e.esc) * Math.min(1, t * 6);
-			Math.abs(s - e.esc) > .002 && (e.esc = s, e.base.decompose(ft, pt, mt), Lf.compose(ft, pt, mt.multiplyScalar(e.esc)), e.tipo === "oliveira" ? (ze.setMatrixAt(e.idx, Lf), a = !0) : (Ve.setMatrixAt(e.idx, Lf), o = !0));
+			Math.abs(s - e.esc) > .002 && (e.esc = s, e.base.decompose(ft, pt, mt), Vf.compose(ft, pt, mt.multiplyScalar(e.esc)), e.tipo === "oliveira" ? (ze.setMatrixAt(e.idx, Vf), a = !0) : (Ve.setMatrixAt(e.idx, Vf), o = !0));
 		}
 		for (let e of T) {
 			if (!e.meshes) continue;
@@ -19103,7 +19139,7 @@ function Xf(e, { maxLuzes: t = 5, detalhe: n = 2 } = {}) {
 			let a = e.esc + (r - e.esc) * Math.min(1, t * 6);
 			if (!(Math.abs(a - e.esc) < .002)) {
 				e.esc = a;
-				for (let { im: t, folha: n } of e.meshes) n ? Lf.makeTranslation(e.x, e.alt, e.z).multiply(Rf.makeScale(a, a, a)).multiply(zf.makeTranslation(-e.x, -e.alt, -e.z)).multiply(e.base) : Lf.copy(e.base), t.setMatrixAt(e.i, Lf), t.instanceMatrix.needsUpdate = !0;
+				for (let { im: t, folha: n } of e.meshes) n ? Vf.makeTranslation(e.x, e.alt, e.z).multiply(Hf.makeScale(a, a, a)).multiply(Uf.makeTranslation(-e.x, -e.alt, -e.z)).multiply(e.base) : Vf.copy(e.base), t.setMatrixAt(e.i, Vf), t.instanceMatrix.needsUpdate = !0;
 			}
 		}
 		if (a && (ze.instanceMatrix.needsUpdate = !0), o && (Ve.instanceMatrix.needsUpdate = !0), O?.aberta) {
@@ -19160,48 +19196,94 @@ function Xf(e, { maxLuzes: t = 5, detalhe: n = 2 } = {}) {
 	};
 }
 // public/jogo/js/humanos.js
-var Zf = /^(Denim|Tee_|Shirt_|Suit_|Tie_|Tights|Knit_|Cargo_|HiVis|Reflective|Scrubs_|Coat_|Leggings_|Camo|Olive_Drab|Steel|Strap_|Hat_|Helmet_)/, Qf = /^(Sneaker_|Sole_|Leather_)/, $f = /^Hair_/, ep = [
+var tp = /^(Denim|Tee_|Shirt_|Suit_|Tie_|Tights|Knit_|Cargo_|HiVis|Reflective|Scrubs_|Coat_|Leggings_|Camo|Olive_Drab|Steel|Strap_|Hat_|Helmet_)/, np = /^(Sneaker_|Sole_|Leather_)/, rp = /^Hair_/, ip = [
 	"homem-a",
 	"homem-b",
 	"homem-c",
 	"homem-d"
-], tp = [
+], ap = [
 	"mulher-a",
 	"mulher-b",
 	"mulher-c",
 	"mulher-d"
-], np = new Cl({
+], op = [
+	"homem-jovem",
+	"homem-medio",
+	"homem-forte",
+	"homem-medio",
+	"homem-jovem"
+], sp = [
+	"mulher",
+	"mulher-jovem",
+	"serva",
+	"mulher-jovem"
+], cp = /* @__PURE__ */ new Set([
+	"maria",
+	"madalena",
+	"serva",
+	"mulher",
+	"mulher-jovem",
+	"menina"
+]);
+function lp(e) {
+	let t = ff();
+	if (!t.length) return null;
+	if (e.humano && t.includes(e.humano)) return e.humano;
+	let n = Math.abs(e.variante || 0);
+	if (e.crianca) return e.mulher ? "menina" : "menino";
+	if (!e.mulher && (e.cabelo === "grisalho" || e.barba === "grisalho")) return "anciao";
+	let r = e.mulher ? sp : op;
+	return r[n % r.length];
+}
+function up() {
+	if (typeof document > "u") return null;
+	let e = document.createElement("canvas");
+	e.width = 128, e.height = 128;
+	let t = e.getContext("2d"), n = t.createImageData(128, 128), i = 7, a = () => (i = i * 16807 % 0x7fffffff, i / 0x7fffffff), o = Array.from({ length: 4 }, () => a() * 6.28);
+	for (let e = 0; e < 128; e++) for (let t = 0; t < 128; t++) {
+		let r = t / 128 * Math.PI * 2, i = e / 128, s = .6 * Math.sin(r * 3 + o[0] + Math.sin(i * 6.28 + o[1]) * .8) + .3 * Math.sin(r * 7 + o[2] + i * 3) + .1 * Math.sin(r * 13 + o[3]);
+		s = Math.sign(s) * Math.abs(s) ** 1.4;
+		let c = ((t + e) % 2 ? .012 : -.012) + (a() - .5) * .03, l = Math.max(0, Math.min(1, .86 + s * .11 + c)), u = (e * 128 + t) * 4;
+		n.data[u] = n.data[u + 1] = n.data[u + 2] = l * 255, n.data[u + 3] = 255;
+	}
+	t.putImageData(n, 0, 0);
+	let s = new ec(e);
+	return s.wrapS = s.wrapT = r, s.colorSpace = Be, s.anisotropy = 2, s;
+}
+var dp = new Cl({
 	vertexColors: !0,
 	roughness: .93,
 	metalness: 0,
-	side: 2
-}), rp = new Cl({
+	side: 2,
+	map: up()
+}), fp = new Cl({
 	vertexColors: !0,
 	roughness: .9,
 	metalness: .05,
 	side: 2
-}), ip = (e) => e instanceof L ? e : typeof e == "string" && ju[e] ? ju[e] : ku(e), ap = new F(), op = new F(), sp = new At(), cp = new At(), lp = new At(), up = new I(), dp = (e, t, n) => {
+}), pp = (e) => e instanceof L ? e : typeof e == "string" && ju[e] ? ju[e] : ku(e), mp = new F(), hp = new F(), gp = new At(), _p = new At(), vp = new At(), yp = new I(), bp = (e, t, n) => {
 	let r = Math.min(1, Math.max(0, (n - e) / (t - e)));
 	return r * r * (3 - 2 * r);
 };
-function fp(e, t, n) {
-	let r = [], i = [], a = [], o = [], s = [], c = [], l = new F();
-	return e.forEach((e, u) => {
-		let d = e.eixo.clone().normalize(), f = Math.abs(d.y) > .9 ? new F(1, 0, 0) : new F(0, 1, 0), p = new F().crossVectors(d, f).normalize(), m = new F().crossVectors(p, d).normalize();
-		Math.abs(d.y) > .9 && (p.set(1, 0, 0), m.set(0, 0, 1));
-		for (let c = 0; c <= t; c++) {
-			let u = c / t * Math.PI * 2, d = Math.cos(u), f = Math.sin(u);
-			l.copy(e.c).addScaledVector(p, d * e.r).addScaledVector(m, f * (e.rz ?? e.r)), r.push(l.x, l.y, l.z);
-			let h = new F().addScaledVector(p, d).addScaledVector(m, f).normalize();
-			i.push(h.x, h.y, h.z), a.push(e.cor.r, e.cor.g, e.cor.b);
-			let g = (typeof e.pesos == "function" ? e.pesos(l, d) : e.pesos).filter(([e]) => n(e) >= 0).slice(0, 4), _ = g.reduce((e, [, t]) => e + t, 0) || 1;
+function xp(e, t, n) {
+	let r = [], i = [], a = [], o = [], s = [], c = [], l = [], u = new F(), d = 0;
+	return e.forEach((f, p) => {
+		p > 0 && (d += f.c.distanceTo(e[p - 1].c));
+		let m = f.eixo.clone().normalize(), h = Math.abs(m.y) > .9 ? new F(1, 0, 0) : new F(0, 1, 0), g = new F().crossVectors(m, h).normalize(), _ = new F().crossVectors(g, m).normalize();
+		Math.abs(m.y) > .9 && (g.set(1, 0, 0), _.set(0, 0, 1));
+		for (let e = 0; e <= t; e++) {
+			let c = e / t * Math.PI * 2, p = Math.cos(c), m = Math.sin(c);
+			u.copy(f.c).addScaledVector(g, p * f.r).addScaledVector(_, m * (f.rz ?? f.r)), r.push(u.x, u.y, u.z), l.push(e / t, d * .8);
+			let h = new F().addScaledVector(g, p).addScaledVector(_, m).normalize();
+			i.push(h.x, h.y, h.z), a.push(f.cor.r, f.cor.g, f.cor.b);
+			let v = (typeof f.pesos == "function" ? f.pesos(u, p) : f.pesos).filter(([e]) => n(e) >= 0).slice(0, 4), y = v.reduce((e, [, t]) => e + t, 0) || 1;
 			for (let e = 0; e < 4; e++) {
-				let t = g[e];
-				o.push(t ? n(t[0]) : 0), s.push(t ? t[1] / _ : 0);
+				let t = v[e];
+				o.push(t ? n(t[0]) : 0), s.push(t ? t[1] / y : 0);
 			}
 		}
-		if (u > 0) {
-			let e = (u - 1) * (t + 1), n = u * (t + 1);
+		if (p > 0) {
+			let e = (p - 1) * (t + 1), n = p * (t + 1);
 			for (let r = 0; r < t; r++) c.push(e + r, n + r, e + r + 1, e + r + 1, n + r, n + r + 1);
 		}
 	}), {
@@ -19210,31 +19292,94 @@ function fp(e, t, n) {
 		col: a,
 		si: o,
 		sw: s,
-		idx: c
+		idx: c,
+		uv: l
 	};
 }
-function pp(e) {
-	let t = new hr(), n = [], r = [], i = [], a = [], o = [], s = [];
+function Sp(e) {
+	let t = new hr(), n = [], r = [], i = [], a = [], o = [], s = [], c = [];
 	for (let t of e) {
 		let e = n.length / 3;
-		n.push(...t.pos), r.push(...t.nor), i.push(...t.col), a.push(...t.si), o.push(...t.sw);
+		n.push(...t.pos), r.push(...t.nor), i.push(...t.col), a.push(...t.si), o.push(...t.sw), c.push(...t.uv);
 		for (let n of t.idx) s.push(n + e);
 	}
-	return t.setAttribute("position", new R(n, 3)), t.setAttribute("normal", new R(r, 3)), t.setAttribute("color", new R(i, 3)), t.setAttribute("skinIndex", new or(a, 4)), t.setAttribute("skinWeight", new R(o, 4)), t.setIndex(s), t;
+	return t.setAttribute("position", new R(n, 3)), t.setAttribute("normal", new R(r, 3)), t.setAttribute("color", new R(i, 3)), t.setAttribute("uv", new R(c, 2)), t.setAttribute("skinIndex", new or(a, 4)), t.setAttribute("skinWeight", new R(o, 4)), t.setIndex(s), t;
 }
-function mp(e, t, n) {
-	let { ossos: r, corpo: i } = e, a = (e) => r[e].getWorldPosition(new F()), o = new Map(i.skeleton.bones.map((e, t) => [e.name, t])), s = (e) => o.get(e) ?? -1, c = a("Neck"), l = a("Chest"), u = a("Spine"), d = a("Hips"), f = a("LowerLeg_L"), p = a("Foot_L"), m = l.z, h = ip(t.veste), g = t.manto ? ip(t.manto) : h, _ = ip(t.cinto || "madeira"), v = (e) => e * n, y = new F(0, 1, 0), b = (e, t) => {
+var Cp = /* @__PURE__ */ new Set([
+	"Hips",
+	"Spine",
+	"Chest",
+	"Neck",
+	"UpperLeg_L",
+	"UpperLeg_R",
+	"LowerLeg_L",
+	"LowerLeg_R"
+]);
+function wp(e) {
+	let { corpo: t } = e, n = t.geometry, r = n.attributes.position, i = n.attributes.skinIndex, a = n.attributes.skinWeight, o = t.skeleton.bones.map((e) => e.name), s = [], c = new F();
+	for (let e = 0; e < r.count; e++) {
+		let n = 0;
+		for (let t = 1; t < 4; t++) a.getComponent(e, t) > a.getComponent(e, n) && (n = t);
+		c.fromBufferAttribute(r, e).applyMatrix4(t.matrixWorld), s.push({
+			x: c.x,
+			y: c.y,
+			z: c.z,
+			osso: o[i.getComponent(e, n)]
+		});
+	}
+	return s;
+}
+function Tp(e, t, n, r, i, a, o = .035) {
+	let s = 0, c = 1e400, l = -1e400, u = [];
+	for (let n of e) !Cp.has(n.osso) || Math.abs(n.y - t) > o || (u.push(n), s = Math.max(s, Math.abs(n.x)), c = Math.min(c, n.z), l = Math.max(l, n.z));
+	if (!u.length) return {
+		r: n,
+		rz: r,
+		cz: i
+	};
+	let d = (c + l) / 2, f = Math.max(n, s), p = Math.max(r, (l - c) / 2), m = 1;
+	for (let e of u) m = Math.max(m, Math.hypot(e.x / f, (e.z - d) / p));
+	return {
+		r: f * m * a,
+		rz: p * m * a,
+		cz: d
+	};
+}
+function Ep(e, t, n, r) {
+	let i = r.clone().sub(n), a = i.lengthSq() || 1, o = new F(), s = 0;
+	for (let r of e) {
+		if (r.osso !== t) continue;
+		o.set(r.x, r.y, r.z);
+		let e = o.clone().sub(n).dot(i) / a;
+		e < .15 || e > 1 || (s = Math.max(s, o.distanceTo(n.clone().addScaledVector(i, e))));
+	}
+	return s;
+}
+var Dp = /* @__PURE__ */ new Map();
+function Op(e, t) {
+	let { corpo: n } = e, r = n.geometry, i = `${r.uuid}|${t}`;
+	if (!Dp.has(i)) {
+		let n = e.pontos, a = e.ossos.Neck.getWorldPosition(new F()).y, o = n.map((n) => n.osso === "Hips" || n.osso === "Spine" || n.osso === "UpperArm_L" || n.osso === "UpperArm_R" ? !0 : n.osso === "Chest" ? n.y < a - .05 : n.osso === "UpperLeg_L" || n.osso === "UpperLeg_R" ? t || n.y > e.ossos.LowerLeg_L.getWorldPosition(mp).y + .12 : !1), s = r.index.array, c = [];
+		for (let e = 0; e < s.length; e += 3) o[s[e]] && o[s[e + 1]] && o[s[e + 2]] || c.push(s[e], s[e + 1], s[e + 2]);
+		let l = new hr();
+		for (let [e, t] of Object.entries(r.attributes)) l.setAttribute(e, t);
+		l.setIndex(new ar(s.length > 196605 || r.attributes.position.count > 65535 ? new Uint32Array(c) : new Uint16Array(c), 1)), l.boundingSphere = r.boundingSphere, rf.add(l), Dp.set(i, l);
+	}
+	n.geometry = Dp.get(i);
+}
+function kp(e, t, n) {
+	let { ossos: r, corpo: i } = e, a = (e) => r[e].getWorldPosition(new F()), o = new Map(i.skeleton.bones.map((e, t) => [e.name, t])), s = (e) => o.get(e) ?? -1, c = a("Neck"), l = a("Chest"), u = a("Spine"), d = a("Hips"), f = a("LowerLeg_L"), p = a("Foot_L"), m = l.z, h = pp(t.veste), g = t.manto ? pp(t.manto) : h, _ = pp(t.cinto || "madeira"), v = (e) => e * n, y = new F(0, 1, 0), b = (e, t) => {
 		let n = e.y;
-		if (n >= l.y) return [["Chest", 1 - .3 * dp(l.y, c.y, n)], ["Neck", .3 * dp(l.y, c.y, n)]];
+		if (n >= l.y) return [["Chest", 1 - .3 * bp(l.y, c.y, n)], ["Neck", .3 * bp(l.y, c.y, n)]];
 		if (n >= u.y) {
-			let e = dp(u.y, l.y, n);
+			let e = bp(u.y, l.y, n);
 			return [["Spine", 1 - e], ["Chest", e]];
 		}
 		if (n >= d.y) {
-			let e = dp(d.y, u.y, n);
+			let e = bp(d.y, u.y, n);
 			return [["Hips", 1 - e], ["Spine", e]];
 		}
-		let r = e.x >= 0 ? "L" : "R", i = Math.min(1, Math.abs(e.x) / v(.2)) * .5 * dp(d.y, d.y - v(.25), n);
+		let r = e.x >= 0 ? "L" : "R", i = Math.min(1, Math.abs(e.x) / v(.2)) * .5 * bp(d.y, d.y - v(.25), n);
 		return n > f.y ? [["Hips", 1 - i], [`UpperLeg_${r}`, i]] : [
 			["Hips", 1 - i],
 			[`UpperLeg_${r}`, i * .45],
@@ -19286,16 +19431,33 @@ function mp(e, t, n) {
 			x ? .28 : .245,
 			x ? .21 : .185
 		]
-	], w = [];
-	if (w.push(fp(C.map(([e, t, n]) => ({
-		c: new F(0, e, m),
-		r: v(t),
-		rz: v(n),
-		eixo: y,
-		cor: h,
-		pesos: b
-	})), 16, s)), t.manto) {
-		let e = [
+	], w = [], T = e.pontos, E = (e, t, n, r) => {
+		let i = null;
+		return e.map(([e, a, o]) => {
+			if (!T) return {
+				c: new F(0, e, t),
+				r: v(a),
+				rz: v(o),
+				eixo: y,
+				cor: r,
+				pesos: b
+			};
+			let s = Tp(T, e, v(a), v(o), t, n);
+			return e < d.y && i && (s.r = Math.max(s.r, i.r), s.rz = Math.max(s.rz, i.rz)), e <= d.y && (i = {
+				r: Math.max(s.r, i?.r || 0),
+				rz: Math.max(s.rz, i?.rz || 0)
+			}), {
+				c: new F(0, e, s.cz),
+				r: s.r,
+				rz: s.rz,
+				eixo: y,
+				cor: r,
+				pesos: b
+			};
+		});
+	};
+	if (w.push(xp(E(C, m, 1.07, h), 20, s)), t.manto) {
+		let e = E([
 			[
 				c.y - v(.01),
 				.1,
@@ -19326,89 +19488,84 @@ function mp(e, t, n) {
 				.25,
 				.19
 			]
-		];
-		w.push(fp(e.map(([e, t, n]) => ({
-			c: new F(0, e, m - v(.004)),
-			r: v(t),
-			rz: v(n),
-			eixo: y,
-			cor: g,
-			pesos: b
-		})), 16, s));
+		], m - v(.004), 1.15, g);
+		w.push(xp(e, 20, s));
 	} else {
 		let e = (u.y + d.y) / 2;
-		w.push(fp([.035, -.035].map((t) => ({
-			c: new F(0, e + v(t), m),
-			r: v(.19),
-			rz: v(.145),
-			eixo: y,
-			cor: _,
-			pesos: b
-		})), 16, s));
+		w.push(xp(E([.035, -.035].map((t) => [
+			e + v(t),
+			.19,
+			.145
+		]), m, 1.08, _), 16, s));
 	}
 	for (let e of ["L", "R"]) {
-		let n = a(`UpperArm_${e}`), r = a(`LowerArm_${e}`), i = a(`Hand_${e}`), o = r.clone().lerp(i, .8), c = t.manto ? g : h, l = [
+		let n = a(`UpperArm_${e}`), r = a(`LowerArm_${e}`), i = a(`Hand_${e}`), o = r.clone().lerp(i, .8), c = t.manto ? g : h, l = T ? Ep(T, `UpperArm_${e}`, n, r) * 1.15 + .012 : 0, u = T ? Ep(T, `LowerArm_${e}`, r, i) * 1.15 + .012 : 0, d = [
 			[
-				n.clone().lerp(r, .02),
-				.068,
+				n.clone().lerp(r, T ? .1 : .02),
+				Math.max(v(.068), l),
 				[[`UpperArm_${e}`, .7], ["Chest", .3]]
 			],
 			[
 				n.clone().lerp(r, .5),
-				.075,
+				Math.max(v(.075), l),
 				[[`UpperArm_${e}`, 1]]
 			],
 			[
 				r.clone(),
-				.072,
+				Math.max(v(.072), (l + u) / 2),
 				[[`UpperArm_${e}`, .5], [`LowerArm_${e}`, .5]]
 			],
 			[
 				r.clone().lerp(o, .55),
-				.085,
+				Math.max(v(.085), u * 1.1),
 				[[`LowerArm_${e}`, 1]]
 			],
 			[
 				o,
-				.105,
+				Math.max(v(.105), u * 1.3),
 				[[`LowerArm_${e}`, 1]]
 			]
 		];
-		w.push(fp(l.map(([e, t, n], r) => {
-			let i = l[Math.min(r + 1, l.length - 1)][0], a = l[Math.max(r - 1, 0)][0];
+		w.push(xp(d.map(([e, t, n], r) => {
+			let i = d[Math.min(r + 1, d.length - 1)][0], a = d[Math.max(r - 1, 0)][0];
 			return {
 				c: e,
-				r: v(t),
+				r: t,
 				eixo: i.clone().sub(a),
 				cor: c,
 				pesos: n
 			};
 		}), 10, s));
 	}
-	let T = pp(w);
-	T.applyMatrix4(up.copy(i.matrixWorld).invert()), T.computeBoundingSphere();
-	let E = new _s(T, np);
-	return E.name = "Vestes", E.position.copy(i.position), E.quaternion.copy(i.quaternion), E.scale.copy(i.scale), i.parent.add(E), E.bind(i.skeleton, i.bindMatrix), E.castShadow = !0, E.receiveShadow = !0, E.frustumCulled = !1, E;
+	let D = Sp(w);
+	D.applyMatrix4(yp.copy(i.matrixWorld).invert()), D.computeBoundingSphere();
+	let O = new _s(D, dp);
+	return O.name = "Vestes", O.position.copy(i.position), O.quaternion.copy(i.quaternion), O.scale.copy(i.scale), i.parent.add(O), O.bind(i.skeleton, i.bindMatrix), O.castShadow = !0, O.receiveShadow = !0, O.frustumCulled = !1, O;
 }
-function hp(e, t) {
+function Ap(e, t) {
 	if (!t.length) return null;
 	let n = qu(t);
-	e.updateMatrixWorld(!0), n.applyMatrix4(up.copy(e.matrixWorld).invert());
-	let r = new z(n, rp);
+	e.updateMatrixWorld(!0), n.applyMatrix4(yp.copy(e.matrixWorld).invert());
+	let r = new z(n, fp);
 	return r.castShadow = !0, e.add(r), r;
 }
-function gp(e, t) {
-	let n = new Nt();
-	for (let t of e.corposTodos) /^(Face_|Hair_)/.test(t.material.name || "") && (t.computeBoundingBox(), n.union(t.boundingBox.clone().applyMatrix4(t.matrixWorld)));
-	if (n.isEmpty()) {
+function jp(e, t) {
+	let n = new Nt(), r = 1e400;
+	for (let t of e.corposTodos) {
+		let i = t.material.name || "";
+		if (!/^(Face_|Hair_|Rosto|Cabelo)/.test(i)) continue;
+		let a;
+		e.realista ? a = new Nt().setFromBufferAttribute(t.geometry.attributes.position).applyMatrix4(t.matrixWorld) : (t.computeBoundingBox(), a = t.boundingBox.clone().applyMatrix4(t.matrixWorld)), /^(Face_|Rosto)/.test(i) && (r = Math.min(r, a.min.y)), n.union(a);
+	}
+	if (r < 1e400 && (n.min.y = Math.max(n.min.y, r)), n.isEmpty()) {
 		let r = e.ossos.Head.getWorldPosition(new F());
 		n.set(new F(-.085, t - .24, r.z - .095), new F(.085, t, r.z + .115));
 	}
-	let r = n.getCenter(new F());
+	let i = n.getCenter(new F());
 	return {
-		cx: r.x,
-		cy: r.y,
-		cz: r.z - .01,
+		cx: i.x,
+		cy: i.y,
+		cz: i.z - .01,
 		rx: (n.max.x - n.min.x) / 2,
 		ry: (n.max.y - n.min.y) / 2,
 		rz: (n.max.z - n.min.z) / 2,
@@ -19418,9 +19575,9 @@ function gp(e, t) {
 		nuca: n.min.z
 	};
 }
-function _p(e, t, n, r) {
-	let i = gp(e, r), { cx: a, cz: o, rx: s, rz: c, queixo: l } = i, u = i.topo, d = t.corCabeca || "veste6", f = [], p = Math.max(s, c);
-	t.barba && (f.push(W(Ju(1, 14, 10), t.barba, [
+function Mp(e, t, n, r) {
+	let i = jp(e, r), { cx: a, cz: o, rx: s, rz: c, queixo: l } = i, u = i.topo, d = t.corCabeca || "veste6", f = [], p = Math.max(s, c);
+	t.barba && !e.realista && (f.push(W(Ju(1, 14, 10), t.barba, [
 		a,
 		l + .045,
 		o + .035
@@ -19444,7 +19601,7 @@ function _p(e, t, n, r) {
 		.034,
 		.011,
 		.02
-	]))), t.cabeloLongo && f.push(W(Ju(1, 14, 10), t.cabelo || "cabelo", [
+	]))), t.cabeloLongo && !e.realista && f.push(W(Ju(1, 14, 10), t.cabelo || "cabelo", [
 		a,
 		u - .13,
 		o - c * .45
@@ -19523,9 +19680,9 @@ function _p(e, t, n, r) {
 		a,
 		u + .34,
 		o
-	]))), hp(e.ossos.Head, f);
+	]))), Ap(e.ossos.Head, f);
 }
-function vp(e, t, n) {
+function Np(e, t, n) {
 	let r = (e) => e * n, i = e.ossos.Hand_R.getWorldPosition(new F()), a = [];
 	if (t.item === "cajado" ? a.push(W(G(r(.022), r(.026), r(1.75), 6), "madeira", [
 		i.x,
@@ -19557,7 +19714,7 @@ function vp(e, t, n) {
 		.25
 	]))), t.bolsa) {
 		let t = e.ossos.Hips.getWorldPosition(new F());
-		hp(e.ossos.Hips, [W(Ju(r(.065), 8, 6), "madeira", [
+		Ap(e.ossos.Hips, [W(Ju(r(.065), 8, 6), "madeira", [
 			t.x + r(.2),
 			t.y - r(.05),
 			t.z + r(.1)
@@ -19571,7 +19728,7 @@ function vp(e, t, n) {
 			1
 		])]);
 	}
-	if (hp(e.ossos.Hand_R, a), t.item === "lanterna") {
+	if (Ap(e.ossos.Hand_R, a), t.item === "lanterna") {
 		let t = e.ossos.Hand_L, n = new jo();
 		t.updateMatrixWorld(!0);
 		let i = t.getWorldPosition(new F()).add(new F(0, -r(.06), r(.02)));
@@ -19611,7 +19768,7 @@ function vp(e, t, n) {
 			fog: !1
 		}));
 		s.position.y = -.17, a.add(s);
-		let c = xf("brasa", 1.1, .6);
+		let c = Tf("brasa", 1.1, .6);
 		c.position.y = -.17, a.add(c), e.lanterna = {
 			pivo: n,
 			lt: a,
@@ -19624,35 +19781,40 @@ function vp(e, t, n) {
 		}, n.scale.setScalar(1 / t.getWorldScale(new F()).x);
 	}
 }
-function yp(e) {
-	let t = {
+function Pp(e) {
+	let t = lp(e);
+	if (t) {
+		let n = Fp(t, e);
+		if (n) return n;
+	}
+	let n = {
 		altura: 1.75,
 		veste: "veste1",
 		cabeca: "nada",
 		...e
-	}, n = t.mulher ? tp : ep, r = t.base || n[Math.abs(t.variante || 0) % n.length], i = df(r);
-	if (!i) return null;
-	let a = i.raiz, o = new jo(), s = new jo();
-	o.add(s), s.add(a), a.updateMatrixWorld(!0);
-	let c = new Nt().setFromObject(a), l = t.altura / Math.max(.5, c.max.y);
-	a.scale.setScalar(l), o.updateMatrixWorld(!0);
-	let u = c.max.y * l, d = {}, f = [];
-	a.traverse((e) => {
-		if (e.isBone && (d[e.name] = e), !e.isSkinnedMesh) return;
-		f.push(e);
-		let n = e.material.name || "";
-		Zf.test(n) ? e.visible = !1 : (Qf.test(n) && (e.material = e.material.clone(), e.material.color.copy(ju.madeira).multiplyScalar(n.startsWith("Sole") ? .6 : 1)), $f.test(n) && t.cabelo === "grisalho" && (e.material = e.material.clone(), e.material.color.lerp(new L(.75, .73, .7), .75)));
+	}, r = n.mulher ? ap : ip, i = n.base || r[Math.abs(n.variante || 0) % r.length], a = df(i);
+	if (!a) return null;
+	let o = a.raiz, s = new jo(), c = new jo();
+	s.add(c), c.add(o), o.updateMatrixWorld(!0);
+	let l = new Nt().setFromObject(o), u = n.altura / Math.max(.5, l.max.y);
+	o.scale.setScalar(u), s.updateMatrixWorld(!0);
+	let d = l.max.y * u, f = {}, p = [];
+	o.traverse((e) => {
+		if (e.isBone && (f[e.name] = e), !e.isSkinnedMesh) return;
+		p.push(e);
+		let t = e.material.name || "";
+		tp.test(t) ? e.visible = !1 : (np.test(t) && (e.material = e.material.clone(), e.material.color.copy(ju.madeira).multiplyScalar(t.startsWith("Sole") ? .6 : 1)), rp.test(t) && n.cabelo === "grisalho" && (e.material = e.material.clone(), e.material.color.lerp(new L(.75, .73, .7), .75)));
 	});
-	let p = {
-		spec: t,
-		chave: r,
-		raiz: o,
-		postura: s,
-		modelo: a,
-		ossos: d,
-		corpo: f.find((e) => e.visible) || f[0],
-		k: l,
-		corposTodos: f,
+	let m = {
+		spec: n,
+		chave: i,
+		raiz: s,
+		postura: c,
+		modelo: o,
+		ossos: f,
+		corpo: p.find((e) => e.visible) || p[0],
+		k: u,
+		corposTodos: p,
 		ang: 0,
 		angAlvo: null,
 		fase: Math.random() * 6,
@@ -19664,16 +19826,73 @@ function yp(e) {
 		caido: 0,
 		lanterna: null
 	};
-	if (p.quadril = d.Hips ? d.Hips.getWorldPosition(new F()).y : .95, t.pele === "peleEscura") for (let e of f) /^(Skin|Face)_/.test(e.material.name || "") && (e.material = e.material.clone(), e.material.color.multiply(new L(.62, .5, .42)));
-	mp(p, t, l), _p(p, t, l, u), vp(p, t, l), p.repouso = {};
-	for (let [e, t] of Object.entries(d)) p.repouso[e] = t.quaternion.clone();
+	if (m.quadril = f.Hips ? f.Hips.getWorldPosition(new F()).y : .95, n.pele === "peleEscura") for (let e of p) /^(Skin|Face)_/.test(e.material.name || "") && (e.material = e.material.clone(), e.material.color.multiply(new L(.62, .5, .42)));
+	kp(m, n, u), Mp(m, n, u, d), Np(m, n, u), m.repouso = {};
+	for (let [e, t] of Object.entries(f)) m.repouso[e] = t.quaternion.clone();
+	m.mixer = new Du(o);
+	let h = xf(a.clipes, "Idle"), g = xf(a.clipes, "Walk"), _ = xf(a.clipes, "Run");
+	m.acoes = {};
+	for (let [e, t] of [
+		["idle", h],
+		["walk", g],
+		["run", _]
+	]) {
+		if (!t) continue;
+		let n = m.mixer.clipAction(t);
+		n.play(), n.setEffectiveWeight(+(e === "idle")), n.time = Math.random() * t.duration, m.acoes[e] = n;
+	}
+	return m;
+}
+function Fp(e, t) {
+	let n = pf(e);
+	if (!n) return null;
+	let r = n.extras.altura || 1.75, i = {
+		veste: "veste1",
+		cabeca: "nada",
+		...t,
+		altura: t.altura || r
+	}, a = n.raiz, o = new jo(), s = new jo();
+	o.add(s), s.add(a);
+	let c = i.altura / r;
+	a.scale.setScalar(c), o.updateMatrixWorld(!0);
+	let l = i.altura, u = {}, d = [];
+	a.traverse((e) => {
+		e.isBone && (u[e.name] = e), e.isSkinnedMesh && d.push(e);
+	});
+	let f = d.find((e) => e.name === "Corpo") || d[0], p = {
+		spec: i,
+		chave: `elenco:${e}`,
+		realista: e,
+		raiz: o,
+		postura: s,
+		modelo: a,
+		ossos: u,
+		corpo: f,
+		k: c,
+		corposTodos: d,
+		ang: 0,
+		angAlvo: null,
+		fase: Math.random() * 6,
+		pose: "pe",
+		wPose: 0,
+		poseAtual: "pe",
+		y: 0,
+		deitado: 0,
+		caido: 0,
+		lanterna: null
+	};
+	p.quadril = u.Hips.getWorldPosition(new F()).y, p.detalhes = d.filter((e) => e.name === "Olhos" || e.name === "Sobrancelhas" || e.name === "Cilios");
+	for (let e of d) e.name !== "Rosto" && e.name !== "Cabelo" && (e.castShadow = !1);
+	if (i.pele === "peleEscura" && e !== "simao") for (let e of d) (e.name === "Corpo" || e.name === "Rosto") && (e.material = e.material.clone(), e.material.color.multiply(new L(.7, .58, .5)));
+	p.pontos = wp(p), kp(p, i, c), Op(p, i.tipo !== "curta"), Mp(p, i, c, l), Np(p, i, c), p.pontos = null, p.repouso = {};
+	for (let [e, t] of Object.entries(u)) p.repouso[e] = t.quaternion.clone();
 	p.mixer = new Du(a);
-	let m = _f(i.clipes, "Idle"), h = _f(i.clipes, "Walk"), g = _f(i.clipes, "Run");
+	let m = hf(cp.has(e) ? "mulher-a" : "homem-a", u.Hips.position.y);
 	p.acoes = {};
 	for (let [e, t] of [
-		["idle", m],
-		["walk", h],
-		["run", g]
+		["idle", xf(m, "Idle")],
+		["walk", xf(m, "Walk")],
+		["run", xf(m, "Run")]
 	]) {
 		if (!t) continue;
 		let n = p.mixer.clipAction(t);
@@ -19681,7 +19900,7 @@ function yp(e) {
 	}
 	return p;
 }
-var q = (e, t, n) => new F(e, t, n).normalize(), bp = {
+var q = (e, t, n) => new F(e, t, n).normalize(), Ip = {
 	pe: { mira: {} },
 	falar: {
 		mira: {
@@ -19829,7 +20048,7 @@ var q = (e, t, n) => new F(e, t, n).normalize(), bp = {
 			LowerLeg_R: q(0, -.9, -.45)
 		}
 	}
-}, xp = {
+}, Lp = {
 	Spine: "Chest",
 	Chest: "Neck",
 	UpperArm_L: "LowerArm_L",
@@ -19840,7 +20059,7 @@ var q = (e, t, n) => new F(e, t, n).normalize(), bp = {
 	LowerLeg_L: "Foot_L",
 	UpperLeg_R: "LowerLeg_R",
 	LowerLeg_R: "Foot_R"
-}, Sp = [
+}, Rp = [
 	"Spine",
 	"Chest",
 	"UpperArm_L",
@@ -19852,56 +20071,65 @@ var q = (e, t, n) => new F(e, t, n).normalize(), bp = {
 	"UpperLeg_R",
 	"LowerLeg_R"
 ];
-function Cp(e, t, n, r) {
-	let i = e.ossos[t], a = e.ossos[xp[t]];
+function zp(e, t, n, r) {
+	let i = e.ossos[t], a = e.ossos[Lp[t]];
 	if (!i || !a || r <= .001) return;
 	i.updateMatrixWorld(!0);
-	let o = i.getWorldPosition(ap), s = a.getWorldPosition(op).sub(o).normalize();
-	e.raiz.getWorldQuaternion(sp);
-	let c = n.clone().applyQuaternion(sp).normalize();
-	cp.setFromUnitVectors(s, c), lp.identity().slerp(cp, r), i.getWorldQuaternion(cp);
-	let l = lp.multiply(cp);
-	i.parent.getWorldQuaternion(cp).invert(), i.quaternion.copy(cp.multiply(l)), i.updateMatrixWorld(!0);
+	let o = i.getWorldPosition(mp), s = a.getWorldPosition(hp).sub(o).normalize();
+	e.raiz.getWorldQuaternion(gp);
+	let c = n.clone().applyQuaternion(gp).normalize();
+	_p.setFromUnitVectors(s, c), vp.identity().slerp(_p, r), i.getWorldQuaternion(_p);
+	let l = vp.multiply(_p);
+	i.parent.getWorldQuaternion(_p).invert(), i.quaternion.copy(_p.multiply(l)), i.updateMatrixWorld(!0);
 }
-function wp(e, t) {
-	e.pose = bp[t] ? t : "pe";
+function Bp(e, t) {
+	e.pose = Ip[t] ? t : "pe";
 }
-var Tp = (e, t, n, r) => e + (t - e) * (1 - Math.exp(-n * r));
-function Ep(e, { vel: t, acel: n, dt: r, t: i, reduzMov: a }) {
-	let o = t ? Math.hypot(t.x, t.z) : 0, s = e.ang;
-	e.angAlvo == null ? o > .2 && (s = Math.atan2(t.x, t.z)) : s = e.angAlvo;
-	let c = s - e.ang;
-	c = Math.atan2(Math.sin(c), Math.cos(c)), e.ang += c * (1 - Math.exp(-9 * r)), e.raiz.rotation.y = e.ang, e.pose === e.poseAtual ? e.wPose = Tp(e.wPose, e.pose === "pe" ? 0 : 1, e.pose === "golpe" ? 22 : 7, r) : (e.wPose = Tp(e.wPose, 0, 10, r), (e.wPose < .05 || e.poseAtual === "pe") && (e.poseAtual = e.pose));
-	let l = bp[e.poseAtual] || bp.pe, u = l.pernas === !0 ? 1 : l.pernas || 0, d = e.acoes, f = u >= 1 || l.deitado || l.caido, p = f ? 0 : Math.min(1, Math.max(0, (o - .15) / .9)), m = f ? 0 : Math.min(1, Math.max(0, (o - 2.6) / .8));
-	if (d.idle && d.idle.setEffectiveWeight(1 - p), d.walk && (d.walk.setEffectiveWeight(p * (1 - m)), d.walk.timeScale = Math.min(1.7, Math.max(.55, o / 1.35))), d.run && (d.run.setEffectiveWeight(p * m), d.run.timeScale = Math.min(1.4, Math.max(.8, o / 3.6))), e.mixer.update(r), e.modelo.updateMatrixWorld(!0), e.wPose > .01) for (let t of Sp) {
-		let n = l.mira[t];
+var Vp = (e, t, n, r) => e + (t - e) * (1 - Math.exp(-n * r)), Hp = new F();
+function Up(e, { vel: t, acel: n, dt: r, t: i, reduzMov: a, camera: o }) {
+	let s = t ? Math.hypot(t.x, t.z) : 0;
+	if (e.detalhes && o) {
+		o.getWorldPosition(Hp);
+		let t = e.raiz.getWorldPosition(mp).distanceToSquared(Hp) < 81;
+		if (t !== e.detalhesVisiveis) {
+			e.detalhesVisiveis = t;
+			for (let n of e.detalhes) n.visible = t;
+		}
+	}
+	let c = e.ang;
+	e.angAlvo == null ? s > .2 && (c = Math.atan2(t.x, t.z)) : c = e.angAlvo;
+	let l = c - e.ang;
+	l = Math.atan2(Math.sin(l), Math.cos(l)), e.ang += l * (1 - Math.exp(-9 * r)), e.raiz.rotation.y = e.ang, e.pose === e.poseAtual ? e.wPose = Vp(e.wPose, e.pose === "pe" ? 0 : 1, e.pose === "golpe" ? 22 : 7, r) : (e.wPose = Vp(e.wPose, 0, 10, r), (e.wPose < .05 || e.poseAtual === "pe") && (e.poseAtual = e.pose));
+	let u = Ip[e.poseAtual] || Ip.pe, d = u.pernas === !0 ? 1 : u.pernas || 0, f = e.acoes, p = d >= 1 || u.deitado || u.caido, m = p ? 0 : Math.min(1, Math.max(0, (s - .15) / .9)), h = p ? 0 : Math.min(1, Math.max(0, (s - 2.6) / .8));
+	if (f.idle && f.idle.setEffectiveWeight(1 - m), f.walk && (f.walk.setEffectiveWeight(m * (1 - h)), f.walk.timeScale = Math.min(1.7, Math.max(.55, s / 1.35))), f.run && (f.run.setEffectiveWeight(m * h), f.run.timeScale = Math.min(1.4, Math.max(.8, s / 3.6))), e.mixer.update(r), e.modelo.updateMatrixWorld(!0), e.wPose > .01) for (let t of Rp) {
+		let n = u.mira[t];
 		if (!n) continue;
-		let r = t.includes("Leg"), s = e.wPose * (r ? u || +(o < .2) : 1);
-		if (!s) continue;
+		let r = t.includes("Leg"), o = e.wPose * (r ? d || +(s < .2) : 1);
+		if (!o) continue;
 		let c = n;
-		if (!a && (l.aceno || l.esfregar || l.gesto) && t.startsWith("LowerArm")) {
-			let t = l.aceno ? Math.sin(i * 5 + e.fase) * .35 : l.esfregar ? Math.sin(i * 7) * .12 : Math.sin(i * 2.3 + e.fase) * .2;
+		if (!a && (u.aceno || u.esfregar || u.gesto) && t.startsWith("LowerArm")) {
+			let t = u.aceno ? Math.sin(i * 5 + e.fase) * .35 : u.esfregar ? Math.sin(i * 7) * .12 : Math.sin(i * 2.3 + e.fase) * .2;
 			c = n.clone().add(new F(t, 0, 0)).normalize();
 		}
-		Cp(e, t, c, s);
+		zp(e, t, c, o);
 	}
-	e.y = Tp(e.y, (l.y || 0) * e.wPose * (e.spec.altura / 1.75), 6, r), e.deitado = Tp(e.deitado, (l.deitado || 0) * e.wPose, 6, r), e.caido = Tp(e.caido, (l.caido || 0) * e.wPose, l.caido ? 7 : 5, r), e.postura.position.y = e.y + e.deitado * .22 + e.caido * .16, e.postura.rotation.z = e.deitado * (Math.PI / 2), e.postura.rotation.x = -e.caido * (Math.PI / 2);
-	let h = e.lanterna;
-	if (h) {
+	e.y = Vp(e.y, (u.y || 0) * e.wPose * (e.spec.altura / 1.75), 6, r), e.deitado = Vp(e.deitado, (u.deitado || 0) * e.wPose, 6, r), e.caido = Vp(e.caido, (u.caido || 0) * e.wPose, u.caido ? 7 : 5, r), e.postura.position.y = e.y + e.deitado * .22 + e.caido * .16, e.postura.rotation.z = e.deitado * (Math.PI / 2), e.postura.rotation.x = -e.caido * (Math.PI / 2);
+	let g = e.lanterna;
+	if (g) {
 		let t = n ? n.x : 0, i = n ? n.z : 0, a = Math.cos(-e.ang), o = Math.sin(-e.ang), s = t * a + i * o, c = -t * o + i * a;
-		h.vX += (-38 * h.pX - 5.5 * h.vX - c * .045 * 38) * r, h.vZ += (-38 * h.pZ - 5.5 * h.vZ + s * .045 * 38) * r, h.pX += h.vX * r, h.pZ += h.vZ * r, e.raiz.getWorldQuaternion(sp), cp.setFromEuler(new gn(rt.clamp(h.pX, -.7, .7), 0, rt.clamp(h.pZ, -.7, .7)));
-		let l = sp.multiply(cp);
-		h.pivo.parent.getWorldQuaternion(lp).invert(), h.pivo.quaternion.copy(lp.multiply(l));
+		g.vX += (-38 * g.pX - 5.5 * g.vX - c * .045 * 38) * r, g.vZ += (-38 * g.pZ - 5.5 * g.vZ + s * .045 * 38) * r, g.pX += g.vX * r, g.pZ += g.vZ * r, e.raiz.getWorldQuaternion(gp), _p.setFromEuler(new gn(rt.clamp(g.pX, -.7, .7), 0, rt.clamp(g.pZ, -.7, .7)));
+		let l = gp.multiply(_p);
+		g.pivo.parent.getWorldQuaternion(vp).invert(), g.pivo.quaternion.copy(vp.multiply(l));
 	}
 }
-var Dp = (e) => [
+var Wp = (e) => [
 	`Leg_${e}`,
 	`Greave_${e}`,
 	`GreaveTrim_${e}`,
 	`Sandal_${e}`,
 	`SandalStrap_${e}0`,
 	`SandalStrap_${e}1`
-], Op = {
+], Gp = {
 	pe: {
 		bE: 0,
 		bD: 0,
@@ -19977,11 +20205,11 @@ var Dp = (e) => [
 		pernas: 1.4
 	}
 };
-function kp(e) {
+function Kp(e) {
 	let t = {
 		altura: 1.78,
 		...e
-	}, n = ff("legionario");
+	}, n = gf("legionario");
 	if (!n) return null;
 	let r = new jo(), i = new jo();
 	r.add(i);
@@ -19996,7 +20224,7 @@ function kp(e) {
 			e && t.attach(e);
 		}
 	};
-	m(Dp("L"), u), m(Dp("R"), d), m([
+	m(Wp("L"), u), m(Wp("R"), d), m([
 		"UpperArm_L",
 		"Forearm_L",
 		"Shield"
@@ -20059,12 +20287,12 @@ function kp(e) {
 		}
 	};
 }
-function Ap(e, { vel: t, dt: n, t: r, reduzMov: i }) {
+function qp(e, { vel: t, dt: n, t: r, reduzMov: i }) {
 	let a = t ? Math.hypot(t.x, t.z) : 0, o = e.ang;
 	e.angAlvo == null ? a > .2 && (o = Math.atan2(t.x, t.z)) : o = e.angAlvo;
 	let s = o - e.ang;
 	s = Math.atan2(Math.sin(s), Math.cos(s)), e.ang += s * (1 - Math.exp(-9 * n)), e.raiz.rotation.y = e.ang;
-	let c = Op[e.pose] || Op.pe, l = e.pose === "golpe" ? 22 : 7, u = e.v;
+	let c = Gp[e.pose] || Gp.pe, l = e.pose === "golpe" ? 22 : 7, u = e.v;
 	for (let e of [
 		"bE",
 		"bD",
@@ -20073,7 +20301,7 @@ function Ap(e, { vel: t, dt: n, t: r, reduzMov: i }) {
 		"caido",
 		"deitado",
 		"pernas"
-	]) u[e] = Tp(u[e], c[e] || 0, l, n);
+	]) u[e] = Vp(u[e], c[e] || 0, l, n);
 	let d = Math.min(1, a / 3.4);
 	e.fase += n * (1.6 + 8.5 * d);
 	let f = i ? 0 : Math.sin(e.fase), p = u.pernas < .2 && !c.caido && !c.deitado ? d : 0, m = .55 * p;
@@ -20082,7 +20310,7 @@ function Ap(e, { vel: t, dt: n, t: r, reduzMov: i }) {
 	e.postura.position.y = u.y * (e.spec.altura / 1.78) + h + u.deitado * .22 + u.caido * .16, e.postura.rotation.z = u.deitado * (Math.PI / 2), e.postura.rotation.x = -u.caido * (Math.PI / 2);
 }
 // public/jogo/js/animais.js
-var jp = {
+var Jp = {
 	jumento: {
 		modelo: "cavalo",
 		comp: 1.75,
@@ -20145,9 +20373,9 @@ var jp = {
 		pelagem: null,
 		passo: .3
 	}
-}, Mp = new L();
-function Np(e, t = {}) {
-	let n = jp[e];
+}, Yp = new L();
+function Xp(e, t = {}) {
+	let n = Jp[e];
 	if (!n) return null;
 	let r = df(n.modelo);
 	if (!r) return null;
@@ -20165,7 +20393,7 @@ function Np(e, t = {}) {
 			let i = (t) => {
 				if (!r.has(t)) {
 					let i = t.clone();
-					n.corpo && i.color.getHSL({}).l > .03 ? i.color.setRGB(...n.corpo) : i.color.getHSL({}).l > .08 ? /pink/i.test(i.name) || i.color.multiply(Mp.setRGB(e[0], e[1], e[2])) : n.escuro && i.color.setRGB(...n.escuro), r.set(t, i);
+					n.corpo && i.color.getHSL({}).l > .03 ? i.color.setRGB(...n.corpo) : i.color.getHSL({}).l > .08 ? /pink/i.test(i.name) || i.color.multiply(Yp.setRGB(e[0], e[1], e[2])) : n.escuro && i.color.setRGB(...n.escuro), r.set(t, i);
 				}
 				return r.get(t);
 			};
@@ -20178,7 +20406,7 @@ function Np(e, t = {}) {
 		["walk", ["WalkSlow", "Walk"]],
 		["run", ["Run"]]
 	]) {
-		let n = _f(r.clipes, ...t);
+		let n = xf(r.clipes, ...t);
 		if (!n) continue;
 		let i = f.clipAction(n);
 		i.play(), i.time = Math.random() * n.duration, i.setEffectiveWeight(+(e === "idle")), p[e] = i;
@@ -20198,7 +20426,7 @@ function Np(e, t = {}) {
 	};
 	return m.alturaSela = m.alt * .6, m;
 }
-function Pp(e, { vel: t, dt: n, t: r, reduzMov: i }) {
+function Zp(e, { vel: t, dt: n, t: r, reduzMov: i }) {
 	let a = t ? Math.hypot(t.x, t.z) : 0;
 	if (e.angAlvo != null) {
 		let t = e.angAlvo - e.ang;
@@ -20212,14 +20440,14 @@ function Pp(e, { vel: t, dt: n, t: r, reduzMov: i }) {
 	o.walk ? (o.idle?.setEffectiveWeight(1 - c), o.walk.setEffectiveWeight(c * (1 - l)), o.walk.timeScale = Math.min(2, Math.max(.5, a / s)), o.run && (o.run.setEffectiveWeight(c * l), o.run.timeScale = Math.min(1.6, Math.max(.7, a / (s * 3)))), e.ajuste.position.y = e.ajuste.userData.y0 ?? e.ajuste.position.y) : (o.idle?.setEffectiveWeight(1), e.ajuste.userData.y0 ?? (e.ajuste.userData.y0 = e.ajuste.position.y), e.fase += n * (4 + a * 10), e.ajuste.position.y = e.ajuste.userData.y0 + (i ? 0 : Math.abs(Math.sin(e.fase)) * .045 * c), e.ajuste.rotation.z = i ? 0 : Math.sin(e.fase) * .05 * c), e.mixer.update(n);
 }
 // public/jogo/js/pessoas.js
-function Fp(e = {}) {
+function Qp(e = {}) {
 	if (of.pronto && !e.procedural) {
-		let t = e.tipo === "romano" ? kp(e) : yp(e);
+		let t = e.tipo === "romano" ? Kp(e) : Pp(e);
 		if (t) return t;
 	}
-	return Ip(e);
+	return $p(e);
 }
-function Ip(e = {}) {
+function $p(e = {}) {
 	let t = {
 		tipo: "tunica",
 		veste: "veste1",
@@ -20497,7 +20725,7 @@ function Ip(e = {}) {
 	i.add(a);
 	let o = new jo();
 	a.add(o);
-	let s = new z(zp(qu(n)), zu);
+	let s = new z(nm(qu(n)), zu);
 	s.castShadow = !0, s.receiveShadow = !0, o.add(s);
 	let c = r ? t.pele : t.manto || t.veste, l = [-1, 1].map((e) => {
 		let n = new jo();
@@ -20637,7 +20865,7 @@ function Ip(e = {}) {
 			fog: !1
 		}));
 		r.position.y = -.17, t.add(r);
-		let i = xf("brasa", 1.1, .6);
+		let i = Tf("brasa", 1.1, .6);
 		i.position.y = -.17, t.add(i), u.lanterna = {
 			pivo: e,
 			lt: t,
@@ -20651,7 +20879,7 @@ function Ip(e = {}) {
 	}
 	return u;
 }
-var Lp = {
+var em = {
 	pe: {
 		y: 0,
 		incl: 0,
@@ -20833,11 +21061,11 @@ var Lp = {
 		bDz: .15
 	}
 };
-function Rp(e, t) {
-	if (e.mixer) return wp(e, t);
-	e.pose = e.romano || Lp[t] ? t : "pe";
+function tm(e, t) {
+	if (e.mixer) return Bp(e, t);
+	e.pose = e.romano || em[t] ? t : "pe";
 }
-function zp(e) {
+function nm(e) {
 	let t = e.attributes.position, n = e.attributes.color;
 	for (let e = 0; e < t.count; e++) {
 		let r = t.getY(e), i = .62 + .38 * Math.min(1, Math.max(0, r / .75));
@@ -20845,17 +21073,17 @@ function zp(e) {
 	}
 	return n.needsUpdate = !0, e;
 }
-var Bp = (e, t, n, r) => e + (t - e) * (1 - Math.exp(-n * r));
-function Vp(e, t) {
-	return e.mixer ? Ep(e, t) : e.romano ? Ap(e, t) : Hp(e, t);
+var rm = (e, t, n, r) => e + (t - e) * (1 - Math.exp(-n * r));
+function im(e, t) {
+	return e.mixer ? Up(e, t) : e.romano ? qp(e, t) : am(e, t);
 }
-function Hp(e, { vel: t, acel: n, dt: r, t: i, reduzMov: a }) {
+function am(e, { vel: t, acel: n, dt: r, t: i, reduzMov: a }) {
 	let o = t ? Math.hypot(t.x, t.z) : 0, s = Math.min(1, o / 3.4), c = e.ang;
 	e.angAlvo == null ? o > .2 && (c = Math.atan2(t.x, t.z)) : c = e.angAlvo;
 	let l = c - e.ang;
 	l = Math.atan2(Math.sin(l), Math.cos(l)), e.ang += l * (1 - Math.exp(-9 * r)), e.raiz.rotation.y = e.ang;
-	let u = Lp[e.pose] || Lp.pe, d = e.v, f = e.pose === "golpe" ? 22 : e.pose === "caido" ? 7 : 6;
-	for (let e in u) d[e] = Bp(d[e], u[e], f, r);
+	let u = em[e.pose] || em.pe, d = e.v, f = e.pose === "golpe" ? 22 : e.pose === "caido" ? 7 : 6;
+	for (let e in u) d[e] = rm(d[e], u[e], f, r);
 	let p = e.pose === "pe" || e.pose === "falar" || e.pose === "guarda" || e.pose === "celebrar" || e.pose === "agachado";
 	e.fase += r * (1.6 + 8.5 * s);
 	let m = Math.sin(e.fase), h = p && !a ? m * .5 * s : 0, g = p && !a ? Math.abs(m) * .035 * s : 0, _ = a ? 0 : Math.sin(i * 1.5 + e.fase * .01) * .006, v = e.pose === "celebrar" && !a ? Math.sin(i * 5 + e.fase) * .35 : 0, y = e.pose === "lavarMaos" && !a ? Math.sin(i * 7) * .12 : 0;
@@ -20864,8 +21092,8 @@ function Hp(e, { vel: t, acel: n, dt: r, t: i, reduzMov: a }) {
 		t.vX += (-38 * t.pX - u * t.vX - l * .045 * 38) * r, t.vZ += (-38 * t.pZ - u * t.vZ + c * .045 * 38) * r, t.pX += t.vX * r, t.pZ += t.vZ * r, t.pivo.rotation.x = rt.clamp(t.pX, -.7, .7) - e.bracoE.rotation.x - e.corpo.rotation.x, t.pivo.rotation.z = rt.clamp(t.pZ, -.7, .7) - e.bracoE.rotation.z;
 	}
 }
-function Up() {
-	let e = of.pronto ? Np("jumento") : null;
+function om() {
+	let e = of.pronto ? Xp("jumento") : null;
 	if (e) {
 		let t = new z(qu([
 			W(K(.4, .035, .6), "veste3"),
@@ -20890,9 +21118,9 @@ function Up() {
 		]), zu);
 		return t.position.set(0, e.alturaSela + .05, -.05), t.castShadow = !0, e.raiz.add(t), e.manto = t, e;
 	}
-	return Wp();
+	return sm();
 }
-function Wp() {
+function sm() {
 	let e = [], t = "veste4";
 	e.push(W(K(.36, .42, .95), t, [
 		0,
@@ -20940,18 +21168,18 @@ function Wp() {
 		1.05,
 		-.02
 	]));
-	let n = new jo(), r = new z(zp(qu(e)), zu);
+	let n = new jo(), r = new z(nm(qu(e)), zu);
 	return r.castShadow = !0, n.add(r), {
 		raiz: n,
 		malha: r,
 		ang: 0
 	};
 }
-function Gp(e, t) {
-	if (e.mixer) Pp(e, t), e.manto && (e.manto.position.y = e.alturaSela + .05 + (e.ajuste.position.y - (e.ajuste.userData.y0 ?? e.ajuste.position.y)));
-	else return Kp(e, t);
+function cm(e, t) {
+	if (e.mixer) Zp(e, t), e.manto && (e.manto.position.y = e.alturaSela + .05 + (e.ajuste.position.y - (e.ajuste.userData.y0 ?? e.ajuste.position.y)));
+	else return lm(e, t);
 }
-function Kp(e, { vel: t, dt: n, t: r }) {
+function lm(e, { vel: t, dt: n, t: r }) {
 	let i = Math.hypot(t.x, t.z);
 	if (i > .15) {
 		let r = Math.atan2(t.x, t.z) - e.ang;
@@ -20960,10 +21188,11 @@ function Kp(e, { vel: t, dt: n, t: r }) {
 	e.raiz.rotation.y = e.ang, e.malha.position.y = Math.abs(Math.sin(r * 7)) * .03 * Math.min(1, i);
 }
 // public/jogo/js/atores.js
-var qp = {
+var um = {
 	viajante: {
 		nome: "Você",
 		spec: {
+			humano: "viajante",
 			base: "homem-b",
 			veste: "veste4",
 			manto: "manto",
@@ -20976,6 +21205,7 @@ var qp = {
 	jesus: {
 		nome: "Jesus",
 		spec: {
+			humano: "jesus",
 			base: "homem-a",
 			veste: "linho",
 			manto: "veste2",
@@ -20988,6 +21218,7 @@ var qp = {
 	pedro: {
 		nome: "Pedro",
 		spec: {
+			humano: "pedro",
 			base: "homem-c",
 			veste: "veste1",
 			manto: "veste4",
@@ -20999,6 +21230,7 @@ var qp = {
 	joao: {
 		nome: "João",
 		spec: {
+			humano: "joao",
 			base: "homem-d",
 			veste: "veste6",
 			manto: "veste2",
@@ -21009,6 +21241,7 @@ var qp = {
 	tiago: {
 		nome: "Tiago",
 		spec: {
+			humano: "tiago",
 			base: "homem-b",
 			veste: "veste3",
 			manto: "veste4",
@@ -21019,6 +21252,7 @@ var qp = {
 	judas: {
 		nome: "Judas",
 		spec: {
+			humano: "judas",
 			base: "homem-a",
 			veste: "veste4",
 			manto: "veste5",
@@ -21032,6 +21266,7 @@ var qp = {
 	madalena: {
 		nome: "Maria Madalena",
 		spec: {
+			humano: "madalena",
 			base: "mulher-d",
 			mulher: !0,
 			veste: "veste6",
@@ -21043,6 +21278,7 @@ var qp = {
 	maria: {
 		nome: "Maria, mãe de Jesus",
 		spec: {
+			humano: "maria",
 			base: "mulher-b",
 			mulher: !0,
 			veste: "veste2",
@@ -21054,6 +21290,7 @@ var qp = {
 	pilatos: {
 		nome: "Pôncio Pilatos",
 		spec: {
+			humano: "pilatos",
 			base: "homem-b",
 			tipo: "toga",
 			veste: "linho",
@@ -21065,6 +21302,7 @@ var qp = {
 	caifas: {
 		nome: "Caifás",
 		spec: {
+			humano: "caifas",
 			base: "homem-c",
 			tipo: "sacerdote",
 			veste: "linho",
@@ -21077,6 +21315,7 @@ var qp = {
 	sacerdote: {
 		nome: "Sacerdote",
 		spec: {
+			humano: "homem-medio",
 			base: "homem-d",
 			tipo: "sacerdote",
 			veste: "linho",
@@ -21088,6 +21327,7 @@ var qp = {
 	anciao: {
 		nome: "Ancião",
 		spec: {
+			humano: "anciao",
 			base: "homem-c",
 			cabelo: "grisalho",
 			veste: "veste6",
@@ -21100,6 +21340,7 @@ var qp = {
 	malco: {
 		nome: "Malco",
 		spec: {
+			humano: "homem-jovem",
 			base: "homem-d",
 			veste: "veste1",
 			cabeca: "lenco",
@@ -21110,6 +21351,7 @@ var qp = {
 	guardaTemplo: {
 		nome: "Guarda do Templo",
 		spec: {
+			humano: "homem-forte",
 			base: "homem-c",
 			veste: "veste4",
 			cinto: "bronze",
@@ -21143,6 +21385,7 @@ var qp = {
 	serva: {
 		nome: "Serva",
 		spec: {
+			humano: "serva",
 			base: "mulher-a",
 			mulher: !0,
 			veste: "veste1",
@@ -21154,6 +21397,7 @@ var qp = {
 	aguadeiro: {
 		nome: "Homem do cântaro",
 		spec: {
+			humano: "homem-jovem",
 			base: "homem-a",
 			veste: "veste1",
 			cabeca: "lenco",
@@ -21165,6 +21409,7 @@ var qp = {
 	simao: {
 		nome: "Simão de Cirene",
 		spec: {
+			humano: "simao",
 			base: "homem-c",
 			veste: "veste3",
 			manto: "veste1",
@@ -21175,7 +21420,7 @@ var qp = {
 			pele: "peleEscura"
 		}
 	}
-}, Jp = [
+}, dm = [
 	{
 		veste: "veste1",
 		manto: "veste4",
@@ -21227,8 +21472,8 @@ var qp = {
 		corCabeca: "veste4",
 		pele: "peleEscura"
 	}
-], Yp = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }", Xp = "\n  uniform vec3 uCor; uniform float uForca; varying vec2 vUv;\n  void main() {\n    float d = length(vUv - 0.5) * 2.0;\n    float a = pow(1.0 - smoothstep(0.0, 1.0, d), 1.3) * uForca;\n    gl_FragColor = vec4(uCor * a, 1.0);\n  }", Zp = "\n  uniform vec3 uCor; uniform float uProg; uniform float uForca; varying vec2 vUv;\n  void main() {\n    vec2 p = vUv - 0.5; float r = length(p) * 2.0;\n    float ang = atan(p.x, p.y) / 6.28318 + 0.5;\n    float faixa = smoothstep(0.62, 0.7, r) * (1.0 - smoothstep(0.86, 0.94, r));\n    float a = faixa * (0.25 + 0.75 * step(ang, uProg)) * uForca;\n    gl_FragColor = vec4(uCor, a);\n  }";
-function Qp(e, t) {
+], fm = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }", pm = "\n  uniform vec3 uCor; uniform float uForca; varying vec2 vUv;\n  void main() {\n    float d = length(vUv - 0.5) * 2.0;\n    float a = pow(1.0 - smoothstep(0.0, 1.0, d), 1.3) * uForca;\n    gl_FragColor = vec4(uCor * a, 1.0);\n  }", mm = "\n  uniform vec3 uCor; uniform float uProg; uniform float uForca; varying vec2 vUv;\n  void main() {\n    vec2 p = vUv - 0.5; float r = length(p) * 2.0;\n    float ang = atan(p.x, p.y) / 6.28318 + 0.5;\n    float faixa = smoothstep(0.62, 0.7, r) * (1.0 - smoothstep(0.86, 0.94, r));\n    float a = faixa * (0.25 + 0.75 * step(ang, uProg)) * uForca;\n    gl_FragColor = vec4(uCor, a);\n  }";
+function hm(e, t) {
 	let n = new Tc(e, 20, -Math.PI / 2 - t / 2, t);
 	n.rotateX(-Math.PI / 2);
 	let r = new z(n, new Nr({
@@ -21236,38 +21481,38 @@ function Qp(e, t) {
 			uCor: { value: ku("osso") },
 			uForca: { value: .1 }
 		},
-		vertexShader: Yp,
-		fragmentShader: Xp,
+		vertexShader: fm,
+		fragmentShader: pm,
 		transparent: !0,
 		depthWrite: !1,
 		blending: 2
 	}));
 	return r.position.y = .04, r.renderOrder = 2, r;
 }
-function $p() {
+function gm() {
 	let e = new z(new Qr(.55, .55), new Nr({
 		uniforms: {
 			uCor: { value: ku("osso") },
 			uProg: { value: 0 },
 			uForca: { value: 0 }
 		},
-		vertexShader: Yp,
-		fragmentShader: Zp,
+		vertexShader: fm,
+		fragmentShader: mm,
 		transparent: !0,
 		depthWrite: !1,
 		depthTest: !1
 	}));
 	return e.renderOrder = 20, e;
 }
-var em = new F();
-function tm(e, t, n, r) {
-	let i = qp[t.elenco || e] || null, a = {
-		...i?.spec || Jp[(t.povo ?? nm(e)) % Jp.length],
+var _m = new F();
+function vm(e, t, n, r) {
+	let i = um[t.elenco || e] || null, a = {
+		...i?.spec || dm[(t.povo ?? ym(e)) % dm.length],
 		...t.spec || {}
 	};
 	i || (a = {
 		mulher: a.cabeca === "veu",
-		variante: nm(`${e}#`) >>> 3,
+		variante: ym(`${e}#`) >>> 3,
 		...a
 	});
 	let o = {
@@ -21287,7 +21532,7 @@ function tm(e, t, n, r) {
 		contada: !1
 	};
 	if (t.tipo === "jumento" || t.tipo === "animal") {
-		let e = t.tipo === "jumento" ? Up() : Np(t.especie, t) || {
+		let e = t.tipo === "jumento" ? om() : Xp(t.especie, t) || {
 			raiz: new jo(),
 			ang: 0,
 			vazio: !0
@@ -21299,7 +21544,7 @@ function tm(e, t, n, r) {
 			ovelha: .32,
 			cabra: .3,
 			galo: .14
-		}[o.animal] || .4, o.velMax = t.vel || (jp[o.animal]?.passo ?? 1) * .8, t.nome ?? (o.nome = {
+		}[o.animal] || .4, o.velMax = t.vel || (Jp[o.animal]?.passo ?? 1) * .8, t.nome ?? (o.nome = {
 			boi: "Boi",
 			cavalo: "Cavalo",
 			jumento: "Jumento",
@@ -21307,7 +21552,7 @@ function tm(e, t, n, r) {
 			cabra: "Cabra",
 			galo: "Galo"
 		}[o.animal] || "Animal");
-	} else o.p = Fp(a), o.raiz = o.p.raiz, t.pose && Rp(o.p, t.pose);
+	} else o.p = Qp(a), o.raiz = o.p.raiz, t.pose && tm(o.p, t.pose);
 	o.pos = o.raiz.position;
 	let [s, c] = t.cel;
 	if (o.pos.copy(n.pos(s, c)), t.dx && (o.pos.x += t.dx), t.dz && (o.pos.z += t.dz), t.ang != null && (o.p ? o.p.ang = t.ang : o.jumento.ang = t.ang), o.raiz.visible = o.visivel, r.add(o.raiz), t.vagar && (o.casa = o.pos.clone(), o.tVagar = Math.random() * 4), t.guarda) {
@@ -21333,45 +21578,45 @@ function tm(e, t, n, r) {
 			tSemVer: 0,
 			tAtordoado: 0,
 			olharBase: t.ang ?? 0
-		}, o.vida = o.g.vida, o.cone = Qp(o.g.alcance, o.g.fov), o.raiz.parent.add(o.cone), o.medidor = $p(), o.raiz.parent.add(o.medidor);
+		}, o.vida = o.g.vida, o.cone = hm(o.g.alcance, o.g.fov), o.raiz.parent.add(o.cone), o.medidor = gm(), o.raiz.parent.add(o.medidor);
 	}
 	return o;
 }
-function nm(e) {
+function ym(e) {
 	let t = 0;
 	for (let n = 0; n < e.length; n++) t = t * 31 + e.charCodeAt(n) >>> 0;
 	return t;
 }
-function rm(e) {
+function bm(e) {
 	e.raiz.parent?.remove(e.raiz), e.cone && (e.cone.parent?.remove(e.cone), e.cone.geometry.dispose(), e.cone.material.dispose()), e.medidor && (e.medidor.parent?.remove(e.medidor), e.medidor.geometry.dispose(), e.medidor.material.dispose()), e.raiz.traverse((e) => {
 		e.geometry && !rf.has(e.geometry) && e.geometry.dispose();
 	});
 	let t = e.p?.mixer || e.jumento?.mixer;
 	t && (t.stopAllAction(), t.uncacheRoot(t.getRoot()));
 }
-function im(e, t, n) {
+function xm(e, t, n) {
 	e.rota = t.map((e) => e.clone()), n && (e.velMax = n);
 }
-function am(e) {
+function Sm(e) {
 	return e.rota.length === 0;
 }
-function om(e) {
+function Cm(e) {
 	return e.g && e.g.estado === "caido";
 }
-function sm(e) {
-	e.g && (e.g.estado = "caido", e.vida = 0, e.rota = [], e.vel.set(0, 0, 0), Rp(e.p, "caido"));
+function wm(e) {
+	e.g && (e.g.estado = "caido", e.vida = 0, e.rota = [], e.vel.set(0, 0, 0), tm(e.p, "caido"));
 }
-function cm(e, t) {
-	return !e.g || e.g.estado === "caido" ? !1 : (--e.vida, e.g.armando = 0, e.g.tAtordoado = .45, e.g.suspeita = 1, e.g.estado !== "alerta" && (e.g.estado = "alerta"), em.set(e.pos.x - t.x, 0, e.pos.z - t.z).normalize(), e.vel.copy(em).multiplyScalar(3.2), e.vida <= 0 && (sm(e), !0));
+function Tm(e, t) {
+	return !e.g || e.g.estado === "caido" ? !1 : (--e.vida, e.g.armando = 0, e.g.tAtordoado = .45, e.g.suspeita = 1, e.g.estado !== "alerta" && (e.g.estado = "alerta"), _m.set(e.pos.x - t.x, 0, e.pos.z - t.z).normalize(), e.vel.copy(_m).multiplyScalar(3.2), e.vida <= 0 && (wm(e), !0));
 }
-function lm(e, t) {
+function Em(e, t) {
 	if (!e.g || !e.g.ativo || e.g.estado === "caido" || e.g.estado === "alerta" || e.g.suspeita > .85) return !1;
 	let n = t.x - e.pos.x, r = t.z - e.pos.z;
 	if (Math.hypot(n, r) > 1.5) return !1;
 	let i = Math.atan2(n, r) - e.p.ang;
 	return i = Math.abs(Math.atan2(Math.sin(i), Math.cos(i))), i > rt.degToRad(105);
 }
-function um(e, t, n, r = !1) {
+function Dm(e, t, n, r = !1) {
 	let i = 0, a = 0;
 	if (e.rota.length) {
 		let t = e.rota[0], n = t.x - e.pos.x, r = t.z - e.pos.z, o = Math.hypot(n, r);
@@ -21399,7 +21644,7 @@ function um(e, t, n, r = !1) {
 		}
 	}
 }
-function dm(e, t) {
+function Om(e, t) {
 	let { fase: n, jogador: r, dt: i, t: a, reduzMov: o } = t;
 	for (let s of e) {
 		if (!s.visivel) {
@@ -21413,7 +21658,7 @@ function dm(e, t) {
 			}));
 			for (let e of s.malhas) e.castShadow = l;
 		}
-		if (s.g && s.g.ativo && s.g.estado !== "caido" && pm(s, t), s.g && s.g.estado === "caido" && (s.rota = []), s.seguindo && !(s.g && s.g.ativo)) {
+		if (s.g && s.g.ativo && s.g.estado !== "caido" && Am(s, t), s.g && s.g.estado === "caido" && (s.rota = []), s.seguindo && !(s.g && s.g.ativo)) {
 			let e = s.seguindo.alvo === "jogador" ? r.pos : t.porId?.(s.seguindo.alvo)?.pos;
 			if (e) {
 				let t = Math.hypot(e.x - s.pos.x, e.z - s.pos.z);
@@ -21432,13 +21677,14 @@ function dm(e, t) {
 			]) n.caminhavel(o + e, c + t) && l++;
 			l >= 3 && Math.hypot(a.x - i.x, a.z - i.z) < .05 && (s.rota = [i]), s.tVagar = (s.animal ? 3 : 5) + Math.random() * (s.animal ? 6 : 9);
 		}
-		if (s.montaria || um(s, n, i), s.raiz.visible = !c, !c) {
-			if (s.p ? (s.olhar ? s.p.angAlvo = Math.atan2(s.olhar.x - s.pos.x, s.olhar.z - s.pos.z) : s.g && s.g.estado !== "caido" || (s.p.angAlvo = null), Vp(s.p, {
+		if (s.montaria || Dm(s, n, i), s.raiz.visible = !c, !c) {
+			if (s.p ? (s.olhar ? s.p.angAlvo = Math.atan2(s.olhar.x - s.pos.x, s.olhar.z - s.pos.z) : s.g && s.g.estado !== "caido" || (s.p.angAlvo = null), im(s.p, {
 				vel: s.montaria ? s.montaria.vel : s.vel,
 				dt: i,
 				t: a,
-				reduzMov: o
-			})) : s.jumento && !s.jumento.vazio && (s.olhar ? s.jumento.angAlvo = Math.atan2(s.olhar.x - s.pos.x, s.olhar.z - s.pos.z) : s.jumento.angAlvo = null, Gp(s.jumento, {
+				reduzMov: o,
+				camera: t.camera
+			})) : s.jumento && !s.jumento.vazio && (s.olhar ? s.jumento.angAlvo = Math.atan2(s.olhar.x - s.pos.x, s.olhar.z - s.pos.z) : s.jumento.angAlvo = null, cm(s.jumento, {
 				vel: s.vel,
 				dt: i,
 				t: a,
@@ -21475,7 +21721,7 @@ function dm(e, t) {
 		}
 	}
 }
-function fm(e, t) {
+function km(e, t) {
 	let { jogador: n, fase: r } = t;
 	if (!n || n.oculto) return {
 		visto: !1,
@@ -21498,14 +21744,14 @@ function fm(e, t) {
 		alcance: l
 	};
 }
-function pm(e, t) {
+function Am(e, t) {
 	let { dt: n, jogador: r } = t, i = e.g;
 	if (i.tAtk = Math.max(0, i.tAtk - n), i.tAtordoado > 0) {
-		i.tAtordoado -= n, e.vel.multiplyScalar(Math.exp(-6 * n)), e.rota = [], Rp(e.p, "pe");
+		i.tAtordoado -= n, e.vel.multiplyScalar(Math.exp(-6 * n)), e.rota = [], tm(e.p, "pe");
 		return;
 	}
-	let a = fm(e, t);
-	if (i.vigia) a.visto ? (i.suspeita = Math.min(1, i.suspeita + (2 * (1 - a.d / a.alcance) + .6) * n), i.ultimo.copy(r.pos)) : i.suspeita = Math.max(0, i.suspeita - .4 * n), i.suspeita >= 1 && i.estado !== "alerta" && mm(e, t);
+	let a = km(e, t);
+	if (i.vigia) a.visto ? (i.suspeita = Math.min(1, i.suspeita + (2 * (1 - a.d / a.alcance) + .6) * n), i.ultimo.copy(r.pos)) : i.suspeita = Math.max(0, i.suspeita - .4 * n), i.suspeita >= 1 && i.estado !== "alerta" && jm(e, t);
 	else {
 		if (a.visto) {
 			i.ultimo.copy(r.pos);
@@ -21515,27 +21761,27 @@ function pm(e, t) {
 			let e = r ? Math.hypot(r.vel.x, r.vel.z) : 0;
 			r && !r.oculto && !r.furtivo && e > 2.2 && a.d < 3.2 ? (i.suspeita = Math.min(1, i.suspeita + .55 * n), i.ultimo.copy(r.pos)) : i.estado !== "alerta" && (i.suspeita = Math.max(0, i.suspeita - .32 * n)), i.tSemVer += n;
 		}
-		if (i.estado !== "alerta" && i.suspeita >= 1 && mm(e, t), i.estado === "alerta") {
+		if (i.estado !== "alerta" && i.suspeita >= 1 && jm(e, t), i.estado === "alerta") {
 			let o = a.visto ? r.pos : i.ultimo, s = a.d;
 			if (i.tSemVer > 6) {
-				i.estado = "suspeita", i.suspeita = .6, Rp(e.p, "pe");
+				i.estado = "suspeita", i.suspeita = .6, tm(e.p, "pe");
 				return;
 			}
 			if (e.velMax = i.velCaca, i.armando > 0) {
-				i.armando -= n, e.rota = [], e.olhar = null, e.p.angAlvo = Math.atan2(r.pos.x - e.pos.x, r.pos.z - e.pos.z), Rp(e.p, "armar"), i.armando <= 0 && (Rp(e.p, "golpe"), i.tGolpe = .28, s < 1.8 && t.aoAcertar && t.aoAcertar(i.dano, e), i.tAtk = 1.15);
+				i.armando -= n, e.rota = [], e.olhar = null, e.p.angAlvo = Math.atan2(r.pos.x - e.pos.x, r.pos.z - e.pos.z), tm(e.p, "armar"), i.armando <= 0 && (tm(e.p, "golpe"), i.tGolpe = .28, s < 1.8 && t.aoAcertar && t.aoAcertar(i.dano, e), i.tAtk = 1.15);
 				return;
 			}
 			if (i.tGolpe > 0) {
 				i.tGolpe -= n, e.rota = [];
 				return;
 			}
-			if (Rp(e.p, "guarda"), s < 1.35 && i.tAtk <= 0 && a.visto) {
+			if (tm(e.p, "guarda"), s < 1.35 && i.tAtk <= 0 && a.visto) {
 				i.armando = .55, e.rota = [];
 				return;
 			}
 			e.p.angAlvo = null, e.rota = s > 1.1 ? [o.clone()] : [];
-		} else if (i.suspeita > .3) i.estado !== "suspeita" && (i.estado = "suspeita", i.pausa = .9), e.velMax = .9, e.p.angAlvo = Math.atan2(i.ultimo.x - e.pos.x, i.ultimo.z - e.pos.z), i.pausa > 0 ? (i.pausa -= n, e.rota = []) : e.rota = [i.ultimo.clone()], Rp(e.p, "pe");
-		else if (i.estado !== "patrulha" && (i.estado = "patrulha", e.rota = []), e.velMax = 1.15, Rp(e.p, "pe"), i.patrulha.length <= 1) {
+		} else if (i.suspeita > .3) i.estado !== "suspeita" && (i.estado = "suspeita", i.pausa = .9), e.velMax = .9, e.p.angAlvo = Math.atan2(i.ultimo.x - e.pos.x, i.ultimo.z - e.pos.z), i.pausa > 0 ? (i.pausa -= n, e.rota = []) : e.rota = [i.ultimo.clone()], tm(e.p, "pe");
+		else if (i.estado !== "patrulha" && (i.estado = "patrulha", e.rota = []), e.velMax = 1.15, tm(e.p, "pe"), i.patrulha.length <= 1) {
 			let n = i.patrulha[0];
 			Math.hypot(n.x - e.pos.x, n.z - e.pos.z) > .4 && (e.rota = [n.clone()]), e.p.angAlvo = i.olharBase + Math.sin(t.t * .5 + e.pos.x) * .9;
 		} else if (!e.rota.length) {
@@ -21547,7 +21793,7 @@ function pm(e, t) {
 		}
 	}
 }
-function mm(e, t) {
+function jm(e, t) {
 	let n = e.g;
 	if (n.estado !== "alerta" && n.estado !== "caido") {
 		n.estado = "alerta", n.suspeita = 1, n.tSemVer = 0, t.jogador && n.ultimo.copy(t.jogador.pos), t.aoAlerta && t.aoAlerta(e);
@@ -21555,7 +21801,7 @@ function mm(e, t) {
 	}
 }
 // public/jogo/js/entrada.js
-var hm = class {
+var Mm = class {
 	constructor(e, t) {
 		this.teclas = /* @__PURE__ */ new Set(), this.ponteiro = null, this.el = t, this.raioJoy = 56, this.ativo = !0, this.botaoAcao = !1, this.controlesNaTela = !1, this.emRepouso = !1, addEventListener("resize", () => this.repouso(this.emRepouso)), addEventListener("keydown", (e) => {
 			e.repeat || this.teclas.add(e.code);
@@ -21671,7 +21917,304 @@ var hm = class {
 		let e = !!(navigator.getGamepads?.() || []).find(Boolean)?.buttons?.[9]?.pressed, t = e && !this._startAntes;
 		return this._startAntes = e, t;
 	}
-}, gm = class {
+}, Nm = {
+	a: [
+		[730, 1],
+		[1090, .5],
+		[2440, .22]
+	],
+	e: [
+		[480, 1],
+		[1720, .35],
+		[2520, .2]
+	],
+	i: [
+		[300, 1],
+		[2200, .25],
+		[2960, .18]
+	],
+	o: [
+		[520, 1],
+		[860, .55],
+		[2410, .12]
+	],
+	u: [
+		[330, 1],
+		[800, .35],
+		[2240, .08]
+	],
+	m: [
+		[260, .7],
+		[1200, .08],
+		[2300, .04]
+	]
+}, Pm = [
+	90,
+	110,
+	150
+], Fm = [
+	1.6,
+	-2.6,
+	3
+], Im = {
+	kyrie: {
+		modo: 1,
+		final: 146.83,
+		frases: [
+			"Ky:0,2 -ri:3,5,3 -e:2,3,2,0 e:0 -le:2,3 -i:2 -son:0",
+			"Chri:7 -ste:5,7,8,7 e:5 -le:3,5 -i:3,2 -son:0",
+			"Ky:0,3 -ri:5,7 -e:7,8,7,5 e:3 -le:5,3 -i:2 -son:2,0"
+		]
+	},
+	agnus: {
+		modo: 1,
+		final: 146.83,
+		frases: [
+			"Ag:0 -nus:2,3 De:5,7 -i:7,5",
+			"qui:7 tol:7 -lis:7 pec:7,8,7 -ca:5 -ta:3,5,3 mun:2 -di:0",
+			"mi:3 -se:5 -re:7,5 -re:3,2 no:3,2,0 -bis:0"
+		]
+	},
+	paterNoster: {
+		modo: 2,
+		final: 146.83,
+		frases: [
+			"Pa:0 -ter:-2,0 no:2,3 -ster:2,0",
+			"qui:0 es:2 in:0 cae:-2,0,2 -lis:0",
+			"san:0 -cti:2 -fi:3 -ce:2 -tur:0 no:-2 -men:0,2,0 tu:-3 -um:-2,0"
+		]
+	},
+	adoramus: {
+		modo: 2,
+		final: 146.83,
+		frases: ["Ad:-3 -o:0 -ra:2,0 -mus:-2 te:0 Chri:3,2 -ste:0,0", "et:0 be:2 -ne:3 -di:5,3 -ci:2 -mus:0 ti:-2 -bi:0"]
+	},
+	christusFactus: {
+		modo: 4,
+		final: 164.81,
+		frases: [
+			"Chri:0 -stus:1,3,1 fac:3 -tus:5,3 est:3",
+			"pro:5 no:5,7,5 -bis:3,1",
+			"o:1 -be:3 -di:5,3,1 -ens:0",
+			"us:-2,0 -que:1 ad:0 mor:1,0,-2 -tem:0"
+		]
+	},
+	ubiCaritas: {
+		modo: 6,
+		final: 174.61,
+		frases: [
+			"U:0 -bi:2,4 ca:4 -ri:5,4 -tas:2,0",
+			"et:0 a:2 -mor:4,2",
+			"De:4,5,7 -us:5,4 i:2 -bi:4,2 est:0,0"
+		]
+	},
+	hosanna: {
+		modo: 8,
+		final: 174.61,
+		frases: [
+			"Ho:0 -san:2,4 -na:5,4 fi:4 -li:5,7 -o:5,4 Da:2 -vid:0,0",
+			"be:4 -ne:5 -di:7 -ctus:7,9,7 qui:5 ve:7 -nit:5,4",
+			"in:2 no:4 -mi:5,4 -ne:2 Do:0,2 -mi:4,2 -ni:0 "
+		]
+	},
+	alleluia: {
+		modo: 8,
+		final: 174.61,
+		frases: [
+			"Al:0,2,4 -le:5 -lu:4,2 -ia:4,5,7,5,4,2,0",
+			"Sur:0 -re:2,4 -xit:5 Do:7 -mi:7,9,7 -nus:5 ve:4,5,4 -re:2,0",
+			"Al:4 -le:5,7 -lu:5,4 -ia:2,4,2,0,0"
+		]
+	}
+}, Lm = {
+	titulo: ["kyrie", "adoramus"],
+	0: ["hosanna", "kyrie"],
+	1: ["paterNoster", "adoramus"],
+	2: ["kyrie", "agnus"],
+	3: ["ubiCaritas", "paterNoster"],
+	4: ["christusFactus", "adoramus"],
+	5: ["kyrie", "christusFactus"],
+	6: ["agnus", "christusFactus"],
+	7: [
+		"alleluia",
+		"christusFactus",
+		"alleluia"
+	]
+};
+function Rm(e) {
+	let t = e.toLowerCase().replace(/^-/, "").replace(/y/g, "i").match(/[aeiou]/g);
+	return t ? t[t.length - 1] : "a";
+}
+function zm(e) {
+	let t = e.toLowerCase().replace(/^-/, "");
+	return /^(s|x|z|sc|c[ei])/.test(t) ? "sopro" : /^(p|t|c|k|q|d|b|g|ch)/.test(t) ? "estalo" : /^(m|n|l|r)/.test(t) ? "liquida" : "vogal";
+}
+function Bm(e) {
+	let t = e.toLowerCase();
+	return /[sx]$/.test(t) ? "sopro" : /[mn]$/.test(t) ? "nasal" : /[tdc]$/.test(t) ? "estalo" : null;
+}
+function Vm(e) {
+	return e.trim().split(/\s+/).map((e) => {
+		let [t, n] = e.split(":");
+		return {
+			sil: t,
+			notas: n.split(",").map(Number),
+			novaPalavra: !t.startsWith("-"),
+			vogal: Rm(t),
+			ini: zm(t),
+			fim: Bm(t)
+		};
+	});
+}
+for (let e of Object.values(Im)) e.frasesLidas = e.frases.map(Vm);
+function Hm(e, t = 4.2) {
+	let n = e.sampleRate, r = Math.floor(n * t), i = e.createBuffer(2, r, n), a = Math.floor(n * .022);
+	for (let e = 0; e < 2; e++) {
+		let o = i.getChannelData(e), s = 0;
+		for (let e = a; e < r; e++) {
+			let r = (e - a) / n, i = .25 + .7 * Math.min(1, r / (t * .7));
+			s = (1 - i) * (Math.random() * 2 - 1) + i * s, o[e] = s * Math.exp(-6.9 * r / t) * (1 + i);
+		}
+		for (let [t, i] of [
+			[11, .5],
+			[19, .36],
+			[31, .3],
+			[43, .22],
+			[61, .18],
+			[83, .12]
+		]) {
+			let s = a + Math.floor(n * (t + e * 3.7) / 1e3);
+			s < r && (o[s] += i * (e ? -1 : 1));
+		}
+	}
+	return i;
+}
+var Um = class {
+	constructor(e, t) {
+		this.ctx = e, this.ativo = !1, this.lista = Lm.titulo, this.indice = 0, this.fimAgendado = 0, this.timer = null, this.nivel = .42, this.duck = 1, this.saida = e.createGain(), this.saida.gain.value = this.nivel, this.saida.connect(t);
+		let n = e.createConvolver();
+		n.buffer = Hm(e);
+		let r = this._molhado = e.createGain();
+		r.gain.value = .85;
+		let i = this._seco = e.createGain();
+		i.gain.value = .35, this.barramento = e.createGain();
+		let a = e.createBiquadFilter();
+		a.type = "highpass", a.frequency.value = 85, this.barramento.connect(a), a.connect(i).connect(this.saida), a.connect(n).connect(r).connect(this.saida), this.fonte = e.createGain(), this.fonte.gain.value = 0, this.formantes = Pm.map((t, n) => {
+			let r = e.createBiquadFilter();
+			r.type = "bandpass", r.frequency.value = Nm.a[n][0], r.Q.value = Nm.a[n][0] / t;
+			let i = e.createGain();
+			return i.gain.value = Nm.a[n][1] * Fm[n], this.fonte.connect(r).connect(i).connect(this.barramento), {
+				f: r,
+				g: i,
+				bw: t
+			};
+		});
+		let o = e.createBiquadFilter();
+		o.type = "lowpass", o.frequency.value = 900;
+		let s = this._gCorpo = e.createGain();
+		s.gain.value = .22, this.fonte.connect(o).connect(s).connect(this.barramento);
+		let c = e.createBuffer(1, e.sampleRate, e.sampleRate), l = c.getChannelData(0);
+		for (let e = 0; e < l.length; e++) l[e] = Math.random() * 2 - 1;
+		this.ruido = e.createBufferSource(), this.ruido.buffer = c, this.ruido.loop = !0;
+		let u = e.createBiquadFilter();
+		u.type = "highpass", u.frequency.value = 3800, this.gRuido = e.createGain(), this.gRuido.gain.value = 0, this.ruido.connect(u).connect(this.gRuido).connect(this.barramento), this.ruido.start();
+		let d = /* @__PURE__ */ new Float32Array(37), f = /* @__PURE__ */ new Float32Array(37);
+		for (let e = 1; e <= 36; e++) f[e] = 1 / e ** 1.1;
+		this.onda = e.createPeriodicWave(d, f);
+	}
+	repertorio(e) {
+		let t = Lm[e] || Lm.titulo;
+		t !== this.lista && (this.lista = t, this.indice = 0, this.ativo && this._reagendar(2.5));
+	}
+	abafar(e) {
+		this.duck = 1 - .75 * Math.min(1, Math.max(0, e)), this.saida.gain.setTargetAtTime(this.nivel * this.duck, this.ctx.currentTime, .4);
+	}
+	ligar(e) {
+		e ? this.ativo || (this.ativo = !0, this._reagendar(1.2)) : this.ativo && this.parar();
+	}
+	get finalAtual() {
+		return Im[this.lista[Math.max(0, this.indice - 1) % this.lista.length]].final;
+	}
+	_reagendar(e) {
+		clearTimeout(this.timer), this.timer = setTimeout(() => this._tocarPeca(), e * 1e3);
+	}
+	_tocarPeca() {
+		if (!this.ativo) return;
+		if (this.ctx.state !== "running") {
+			this._reagendar(1);
+			return;
+		}
+		let e = Im[this.lista[this.indice % this.lista.length]];
+		this.indice++;
+		let t = Math.max(this.ctx.currentTime + .15, this.fimAgendado);
+		for (let n of e.frasesLidas) t = this._cantarFrase(n, e.final, t) + 1.1 + Math.random() * .6;
+		this.fimAgendado = t;
+		let n = t - this.ctx.currentTime + 9 + Math.random() * 10;
+		this._reagendar(n);
+	}
+	_cantarFrase(e, t, n) {
+		let r = this.ctx, i = [], a = n;
+		e.forEach((n, r) => {
+			n.novaPalavra && r > 0 && (a += .07);
+			let o = r === e.length - 1;
+			n.notas.forEach((e, r) => {
+				let s = r === n.notas.length - 1, c = n.notas.length > 1 ? .34 : .46;
+				s && n.notas.length > 1 && (c = .42), o && s ? c = 1.5 : o && (c *= 1.25), i.push({
+					t: a,
+					d: c,
+					f: t * 2 ** (e / 12),
+					s: n,
+					primeira: r === 0,
+					ultimaDaSilaba: s
+				}), a += c;
+			});
+		});
+		let o = a, s = [];
+		for (let e = 0; e <= 5; e++) {
+			let t = e === 5, a = r.createOscillator();
+			a.setPeriodicWave(this.onda), a.detune.value = (Math.random() * 2 - 1) * 9 + (t ? -1200 : 0);
+			let c = r.createOscillator();
+			c.frequency.value = 4.6 + Math.random() * .9;
+			let l = r.createGain();
+			l.gain.value = 6 + Math.random() * 5, c.connect(l).connect(a.detune);
+			let u = r.createGain();
+			u.gain.value = t ? .16 : .2, a.connect(u).connect(this.fonte);
+			let d = Math.random() * .035;
+			a.frequency.setValueAtTime(i[0].f, n - .05);
+			for (let e of i) a.frequency.setTargetAtTime(e.f, e.t + d, .03);
+			a.start(n - .05), c.start(n - .05), a.stop(o + .6), c.stop(o + .6), s.push(a, c);
+		}
+		this.vozes = (this.vozes || []).filter((e) => e._fim > r.currentTime);
+		for (let e of s) e._fim = o + .6, this.vozes.push(e);
+		let c = this.fonte.gain;
+		c.cancelScheduledValues(n - .06), c.setValueAtTime(0, n - .05);
+		for (let e of i) {
+			let t = e.s;
+			if (e.primeira ? (t.ini === "liquida" ? (c.setTargetAtTime(.55, e.t, .02), this._vogal("m", e.t, .015)) : t.ini === "estalo" ? (c.setTargetAtTime(.25, e.t - .03, .01), this._ruido(e.t - .02, .025, .05)) : t.ini === "sopro" && (c.setTargetAtTime(.2, e.t - .05, .012), this._ruido(e.t - .07, .09, .07)), this._vogal(t.vogal, e.t + .04, .035), c.setTargetAtTime(1, e.t + .03, e.t === n ? .09 : .04)) : (c.setTargetAtTime(.82, e.t - .04, .02), c.setTargetAtTime(1, e.t + .01, .04)), e.ultimaDaSilaba) {
+				let n = e.t + e.d;
+				t.fim === "nasal" && this._vogal("m", n - Math.min(.16, e.d * .3), .03), t.fim === "sopro" && this._ruido(n - .08, .08, .06), t.fim === "estalo" && this._ruido(n - .03, .02, .04);
+			}
+		}
+		return c.setTargetAtTime(0, o - .45, .22), o;
+	}
+	_vogal(e, t, n) {
+		let r = Nm[e] || Nm.a;
+		this.formantes.forEach((e, i) => {
+			e.f.frequency.setTargetAtTime(r[i][0], t, n), e.f.Q.setTargetAtTime(r[i][0] / e.bw, t, n), e.g.gain.setTargetAtTime(r[i][1] * Fm[i], t, n);
+		});
+	}
+	_ruido(e, t, n) {
+		let r = this.gRuido.gain;
+		r.setTargetAtTime(n, e, .008), r.setTargetAtTime(0, e + t, .015);
+	}
+	parar() {
+		this.ativo = !1, clearTimeout(this.timer), this.fonte.gain.cancelScheduledValues(this.ctx.currentTime), this.fonte.gain.setTargetAtTime(0, this.ctx.currentTime, .3);
+		for (let e of this.vozes || []) try {
+			e.stop(this.ctx.currentTime + 1);
+		} catch {}
+		this.vozes = [], this.fimAgendado = 0;
+	}
+}, Wm = class {
 	constructor() {
 		this.ctx = null, this.ligado = !0;
 	}
@@ -21687,15 +22230,14 @@ var hm = class {
 		let n = t.createBiquadFilter();
 		n.type = "lowpass", n.frequency.value = 380;
 		let r = t.createGain();
-		r.gain.value = .05, n.connect(r).connect(this.mestre);
-		for (let [e, r] of [
-			[55, -4],
-			[82.4, 3],
-			[110, 6]
-		]) {
+		r.gain.value = .05, n.connect(r).connect(this.mestre), this.bordao = [
+			[.5, -4],
+			[.75, 3],
+			[1, 6]
+		].map(([e, r]) => {
 			let i = t.createOscillator();
-			i.type = "sine", i.frequency.value = e, i.detune.value = r, i.connect(n), i.start();
-		}
+			return i.type = "sine", i.frequency.value = 146.83 * e, i.detune.value = r, i.connect(n), i.start(), i._mult = e, i;
+		});
 		let i = t.createOscillator();
 		i.frequency.value = .07;
 		let a = t.createGain();
@@ -21703,10 +22245,16 @@ var hm = class {
 		let o = t.createOscillator();
 		o.type = "sawtooth", o.frequency.value = 41;
 		let s = t.createBiquadFilter();
-		s.type = "lowpass", s.frequency.value = 140, this.ganhoAmeaca = t.createGain(), this.ganhoAmeaca.gain.value = 0, o.connect(s).connect(this.ganhoAmeaca).connect(this.mestre), o.start();
+		s.type = "lowpass", s.frequency.value = 140, this.ganhoAmeaca = t.createGain(), this.ganhoAmeaca.gain.value = 0, o.connect(s).connect(this.ganhoAmeaca).connect(this.mestre), o.start(), this.canto = new Um(t, this.mestre), this._repertorio != null && this.canto.repertorio(this._repertorio), this.canto.ligar(this.ligado);
+	}
+	musica(e) {
+		if (this._repertorio = e, !this.canto) return;
+		this.canto.repertorio(e);
+		let t = this.canto.finalAtual;
+		for (let e of this.bordao) e.frequency.setTargetAtTime(t * e._mult, this.ctx.currentTime, 2);
 	}
 	alternar(e) {
-		this.ligado = e, this.mestre && this.mestre.gain.setTargetAtTime(e ? .7 : 0, this.ctx.currentTime, .1);
+		this.ligado = e, this.mestre && this.mestre.gain.setTargetAtTime(e ? .7 : 0, this.ctx.currentTime, .1), this.canto?.ligar(e);
 	}
 	_tom(e, t, n, r, i = "sine") {
 		if (!this.ctx) return;
@@ -21806,7 +22354,7 @@ var hm = class {
 		for (let [n, r, i] of e) setTimeout(() => this._tom(n, r, i, .07, "sawtooth"), t * 1e3), t += i * .85;
 	}
 	ameaca(e) {
-		this.ganhoAmeaca && this.ganhoAmeaca.gain.setTargetAtTime(Math.min(1, e) * .09, this.ctx.currentTime, .25);
+		this.ganhoAmeaca && (this.ganhoAmeaca.gain.setTargetAtTime(Math.min(1, e) * .09, this.ctx.currentTime, .25), this.canto?.abafar(e));
 	}
 	suspender() {
 		this.ctx?.suspend?.();
@@ -21814,8 +22362,8 @@ var hm = class {
 	retomar() {
 		this.ctx?.resume?.();
 	}
-}, _m = class extends Error {}, vm = class extends Error {}, ym = (e) => document.querySelector(e);
-function bm() {
+}, Gm = class extends Error {}, Km = class extends Error {}, qm = (e) => document.querySelector(e);
+function Jm() {
 	return {
 		flags: {},
 		confianca: {
@@ -21833,13 +22381,13 @@ function bm() {
 		}
 	};
 }
-function xm(e) {
+function Ym(e) {
 	let t = {}, n = 0, r = [], i = null, a = /* @__PURE__ */ new Set();
-	t.estado = bm(), t.regra = {}, t.pulando = !1, t.emCena = !1, t.emDialogo = !1, t.candidato = null, t.objetivoTexto = "", t.motor = e;
+	t.estado = Jm(), t.regra = {}, t.pulando = !1, t.emCena = !1, t.emDialogo = !1, t.candidato = null, t.objetivoTexto = "", t.motor = e;
 	function o(e) {
 		let t = n;
 		return new Promise((n, a) => {
-			if (i) a(new vm(i));
+			if (i) a(new Km(i));
 			else {
 				try {
 					if (e()) {
@@ -21869,11 +22417,11 @@ function xm(e) {
 		r = [];
 		for (let e of a) {
 			if (e.token !== n) {
-				e.reject(new _m());
+				e.reject(new Gm());
 				continue;
 			}
 			if (i) {
-				e.reject(new vm(i));
+				e.reject(new Km(i));
 				continue;
 			}
 			let t = !1;
@@ -21888,7 +22436,7 @@ function xm(e) {
 		t._rodarParalelo?.(), d(e), l(), g();
 	}, t.cancelar = () => {
 		n++;
-		for (let e of r) e.reject(new _m());
+		for (let e of r) e.reject(new Gm());
 		r = [], a.clear(), t.candidato = null, t.pararParalelo?.();
 		for (let e of [...p]) h(e);
 		C(), T(), t.objetivo.limpar();
@@ -21915,7 +22463,7 @@ function xm(e) {
 			texto: r
 		}), e.toast(`Pista: ${r}`, "azinhavre"), e.som.pista?.());
 	}, t.temPista = (e) => t.estado.pistas.some((t) => t.id === e);
-	let s = Pf("azinhavre", .6, .22, { poeira: !1 });
+	let s = Rf("azinhavre", .6, .22, { poeira: !1 });
 	s.visible = !1, e.cena.add(s);
 	let c = null;
 	function l() {
@@ -21938,7 +22486,7 @@ function xm(e) {
 	}, t.objetivo.limpar = () => {
 		c = null, t.objetivoTexto = "", e.mostrarObjetivo("", "");
 	};
-	let u = Af(.75);
+	let u = Pf(.75);
 	u.visible = !1, e.cena.add(u);
 	function d(n) {
 		let r = null, i = 1e400;
@@ -22006,7 +22554,7 @@ function xm(e) {
 	};
 	let p = /* @__PURE__ */ new Set();
 	function m(t) {
-		let n = Of("osso", 1.5, .2), r = xf("brasa", .55, .5);
+		let n = Mf("osso", 1.5, .2), r = Tf("brasa", .55, .5);
 		e.cena.add(n, r);
 		let i = {
 			alvo: t,
@@ -22066,11 +22614,11 @@ function xm(e) {
 		e.som.objetivo?.();
 	};
 	let _ = {
-		painel: ym("#dialogo"),
-		nome: ym("#dialogo .dlg-nome"),
-		texto: ym("#dialogo .dlg-texto"),
-		opcoes: ym("#dialogo .dlg-opcoes"),
-		seguir: ym("#dialogo .dlg-seguir")
+		painel: qm("#dialogo"),
+		nome: qm("#dialogo .dlg-nome"),
+		texto: qm("#dialogo .dlg-texto"),
+		opcoes: qm("#dialogo .dlg-opcoes"),
+		seguir: qm("#dialogo .dlg-seguir")
 	}, v = null, y = null;
 	_.painel.addEventListener("click", (e) => {
 		e.target.closest("button") || t.avancarDialogo();
@@ -22115,7 +22663,7 @@ function xm(e) {
 		S();
 		try {
 			for (let [o, s] of i) {
-				if (n !== a) throw new _m();
+				if (n !== a) throw new Gm();
 				if (t.pulando && t.emCena) break;
 				_.nome.textContent = b(o), _.nome.dataset.papel = o === "voce" ? "voce" : o === "narrador" ? "narrador" : "outro", _.painel.classList.toggle("narrador", o === "narrador"), o !== "voce" && o !== "narrador" && e.atores.has(o) && e.focarFala(o), _.opcoes.innerHTML = "", _.seguir.hidden = !0, await x(s), _.seguir.hidden = !1, await new Promise((e, n) => {
 					v = e, r.push({
@@ -22183,11 +22731,11 @@ function xm(e) {
 			}));
 		}
 		let c = t.ator(n);
-		if (im(c, s, i), t.pulando && t.emCena) {
+		if (xm(c, s, i), t.pulando && t.emCena) {
 			let e = s[s.length - 1];
 			return c.pos.x = e.x, c.pos.z = e.z, c.rota = [], Promise.resolve();
 		}
-		return a ? o(() => am(c) || t.pulando && t.emCena).then(() => {
+		return a ? o(() => Sm(c) || t.pulando && t.emCena).then(() => {
 			if (t.pulando) {
 				let e = s[s.length - 1];
 				c.pos.x = e.x, c.pos.z = e.z, c.rota = [];
@@ -22205,16 +22753,16 @@ function xm(e) {
 		let r = t.ator(e);
 		r.visivel = n, r.raiz.visible = n;
 	}, t.pose = (n, r) => {
-		Rp(n === "jogador" ? e.jogador.p : t.ator(n).p, r);
+		tm(n === "jogador" ? e.jogador.p : t.ator(n).p, r);
 	}, t.olhar = (n, r) => {
 		let i = n === "jogador" ? null : t.ator(n), a = r ? t.posDe(r).clone() : null;
 		i ? i.olhar = a : e.jogador.olhar = a;
 	}, t.montar = (e, n) => {
 		let r = t.ator(e);
-		r.montaria = t.ator(n), Rp(r.p, "montado");
+		r.montaria = t.ator(n), tm(r.p, "montado");
 	}, t.desmontar = (e) => {
 		let n = t.ator(e);
-		n.montaria = null, n.pos.y = 0, Rp(n.p, "pe");
+		n.montaria = null, n.pos.y = 0, tm(n.p, "pe");
 	}, t.seguir = (e, n, r = 2.2) => {
 		t.ator(e).seguindo = n ? {
 			alvo: n,
@@ -22222,9 +22770,9 @@ function xm(e) {
 		} : null;
 	}, t.guardas = (t, n = !0) => {
 		for (let r of e.atores.values()) r.g && r.g.grupo === t && (r.g.ativo = n, n && (r.visivel = r.raiz.visible = !0));
-	}, t.listaGrupo = (t) => [...e.atores.values()].filter((e) => e.g && e.g.grupo === t), t.caidos = (e) => t.listaGrupo(e).filter((e) => om(e)).length, t.alertaAtivo = () => [...e.atores.values()].some((e) => e.g && e.g.ativo && e.g.estado === "alerta"), t.alertarGrupo = (n) => {
+	}, t.listaGrupo = (t) => [...e.atores.values()].filter((e) => e.g && e.g.grupo === t), t.caidos = (e) => t.listaGrupo(e).filter((e) => Cm(e)).length, t.alertaAtivo = () => [...e.atores.values()].some((e) => e.g && e.g.ativo && e.g.estado === "alerta"), t.alertarGrupo = (n) => {
 		let r = e.ctxAtores();
-		for (let e of t.listaGrupo(n)) e.g.ativo = !0, e.visivel = e.raiz.visible = !0, mm(e, {
+		for (let e of t.listaGrupo(n)) e.g.ativo = !0, e.visivel = e.raiz.visible = !0, jm(e, {
 			...r,
 			aoAlerta: null
 		});
@@ -22232,7 +22780,7 @@ function xm(e) {
 		t.regra = { ...n }, e.aplicarRegras?.(t.regra);
 	}, t.meta = (n, r = null) => {
 		t.objetivoTexto = n, c = r, e.mostrarObjetivo(n, "");
-	}, t.chegou = (e) => am(t.ator(e)), t.vigiar = (e, n) => {
+	}, t.chegou = (e) => Sm(t.ator(e)), t.vigiar = (e, n) => {
 		let r = t.ator(e);
 		r.g && (r.g.vigia = !0, r.g.ativo = n, n || (r.g.suspeita = 0, r.g.estado = "patrulha"));
 	}, t.anunciar = (t, n, r = 0) => e.anunciar(t === "narrador" ? "" : b(t), n, r), t.lampiaoPos = (t) => e.fase.lampioes[t].pos, t.acenderLampiao = (t) => {
@@ -22270,8 +22818,8 @@ function xm(e) {
 				if (c.preparar && c.preparar(t), await c.rodar(t), n !== o) return "cancelado";
 				l++;
 			} catch (s) {
-				if (s instanceof _m || n !== o) return "cancelado";
-				if (s instanceof vm) {
+				if (s instanceof Gm || n !== o) return "cancelado";
+				if (s instanceof Km) {
 					t.estado = JSON.parse(JSON.stringify(d)), t.estado.stats.quedas++, n++, r = [], a.clear(), t.pararParalelo(), C(), T(), await e.mostrarFalha(s.message), i = null, f = !0;
 					continue;
 				}
@@ -22282,13 +22830,14 @@ function xm(e) {
 	}, t;
 }
 // public/jogo/js/vida.js
-var Sm = (e, t = 1) => Array.from({ length: t }, () => ({
+var Xm = (e, t = 1) => Array.from({ length: t }, () => ({
 	tipo: "animal",
 	especie: e,
 	vagar: e === "galo" ? 1.6 : 2.4
-})), Cm = {
+})), Zm = {
 	nome: "Pastor",
 	spec: {
+		humano: "homem-forte",
 		base: "homem-c",
 		veste: "veste3",
 		manto: "veste4",
@@ -22300,9 +22849,10 @@ var Sm = (e, t = 1) => Array.from({ length: t }, () => ({
 	vagar: 2.2,
 	vel: .9,
 	fala: "O Senhor é o meu pastor; nada me faltará."
-}, wm = (e) => ({
+}, Qm = (e) => ({
 	nome: "Criança",
 	spec: {
+		crianca: !0,
 		base: e % 2 ? "mulher-c" : "homem-d",
 		mulher: !!(e % 2),
 		veste: [
@@ -22319,47 +22869,47 @@ var Sm = (e, t = 1) => Array.from({ length: t }, () => ({
 	},
 	vagar: 3.2,
 	vel: 1.7
-}), Tm = [
+}), $m = [
 	[
-		...Sm("ovelha", 3),
-		...Sm("cabra", 2),
-		...Sm("galo"),
-		Cm,
-		wm(0),
-		wm(1),
-		wm(2)
+		...Xm("ovelha", 3),
+		...Xm("cabra", 2),
+		...Xm("galo"),
+		Zm,
+		Qm(0),
+		Qm(1),
+		Qm(2)
 	],
-	[...Sm("cavalo"), ...Sm("cabra")],
+	[...Xm("cavalo"), ...Xm("cabra")],
 	[
-		...Sm("boi"),
+		...Xm("boi"),
 		{
 			tipo: "jumento",
 			vagar: 1.5,
 			nome: "Jumento de carga"
 		},
-		...Sm("ovelha", 3),
-		...Sm("cabra", 2),
-		...Sm("galo", 2),
-		wm(3),
-		wm(4)
+		...Xm("ovelha", 3),
+		...Xm("cabra", 2),
+		...Xm("galo", 2),
+		Qm(3),
+		Qm(4)
 	],
 	[
-		...Sm("galo"),
-		...Sm("ovelha", 2),
-		wm(5)
+		...Xm("galo"),
+		...Xm("ovelha", 2),
+		Qm(5)
 	],
 	[],
-	[...Sm("galo")],
-	[...Sm("cavalo", 2), wm(6)],
+	[...Xm("galo")],
+	[...Xm("cavalo", 2), Qm(6)],
 	[
-		...Sm("ovelha", 4),
-		...Sm("cabra", 2),
-		Cm,
-		...Sm("boi")
+		...Xm("ovelha", 4),
+		...Xm("cabra", 2),
+		Zm,
+		...Xm("boi")
 	]
 ];
-function Em(e, t, n) {
-	let r = Tm[e] || [];
+function eh(e, t, n) {
+	let r = $m[e] || [];
 	if (!r.length) return {};
 	let i = Object.values(t.atores || {}).map((e) => e.cel).filter(Boolean), a = n.celDe(n.inicio), o = (e) => e === "C" || e === "#" || e === "=" || e === "M" || e === "J", s = [];
 	for (let e = 1; e < n.H - 2; e++) for (let t = 1; t < n.W - 1; t++) {
@@ -22401,10 +22951,10 @@ function Em(e, t, n) {
 	}), u;
 }
 // public/jogo/js/main.js
-var J = (e) => document.querySelector(e), Dm = new URLSearchParams(location.search), Om = Dm.has("promo"), km = Dm.has("vitrine"), Am = matchMedia("(prefers-reduced-motion: reduce)").matches, jm = matchMedia("(pointer: coarse)").matches || (navigator.maxTouchPoints || 0) > 0 || "ontouchstart" in window;
-jm && document.body.classList.add("toque");
+var J = (e) => document.querySelector(e), th = new URLSearchParams(location.search), nh = th.has("promo"), rh = th.has("vitrine"), ih = matchMedia("(prefers-reduced-motion: reduce)").matches, ah = matchMedia("(pointer: coarse)").matches || (navigator.maxTouchPoints || 0) > 0 || "ontouchstart" in window;
+ah && document.body.classList.add("toque");
 for (let [e, t] of Object.entries(Ou)) document.documentElement.style.setProperty(`--${e}`, t);
-function Mm(e, t) {
+function oh(e, t) {
 	try {
 		return {
 			...t,
@@ -22414,30 +22964,30 @@ function Mm(e, t) {
 		return { ...t };
 	}
 }
-function Nm(e, t) {
+function sh(e, t) {
 	try {
 		localStorage.setItem(e, JSON.stringify(t));
 	} catch {}
 }
-var Pm = (e) => JSON.parse(JSON.stringify(e)), Fm = Mm("umissao.config", {
+var ch = (e) => JSON.parse(JSON.stringify(e)), lh = oh("umissao.config", {
 	som: !0,
 	brilho: 1,
-	qualidade: jm ? "media" : "alta",
-	controles: jm,
+	qualidade: ah ? "media" : "alta",
+	controles: ah,
 	controlesManual: !1,
 	camera: "3d"
-}), Im = Mm("umissao.progresso", {
+}), uh = oh("umissao.progresso", {
 	cap: null,
 	etapa: 0,
 	estado: null,
 	max: 0,
 	inicios: {}
-}), Lm = [
+}), dh = [
 	.85,
 	1,
 	1.2,
 	1.45
-], Rm = {
+], fh = {
 	baixa: {
 		nome: "baixa",
 		pr: 1,
@@ -22459,7 +23009,7 @@ var Pm = (e) => JSON.parse(JSON.stringify(e)), Fm = Mm("umissao.config", {
 		mapa: 2048,
 		luzes: 5
 	}
-}, zm = Rm[Fm.qualidade] || Rm.alta, Bm = {
+}, ph = fh[lh.qualidade] || fh.alta, mh = {
 	vel: 3.4,
 	velFurtivo: 1.8,
 	acel: 16,
@@ -22472,21 +23022,21 @@ var Pm = (e) => JSON.parse(JSON.stringify(e)), Fm = Mm("umissao.config", {
 	cdGolpe: .45,
 	alcanceGolpe: 1.8,
 	regen: 10
-}, Vm = J("#cena"), Hm;
+}, hh = J("#cena"), gh;
 try {
-	Hm = new Bo({
-		canvas: Vm,
-		antialias: zm.pr > 1,
+	gh = new Bo({
+		canvas: hh,
+		antialias: ph.pr > 1,
 		powerPreference: "high-performance",
-		preserveDrawingBuffer: Om || km
+		preserveDrawingBuffer: nh || rh
 	});
 } catch (e) {
 	throw J("#carregando .carregando-txt").textContent = "Este aparelho não tem suporte a WebGL.", e;
 }
-Hm.outputColorSpace = Be, Hm.toneMapping = 4, Hm.toneMappingExposure = Lm[Fm.brilho] ?? 1, Hm.shadowMap.type = 2;
-var Um = new Ho();
-Um.background = ju.nevoa.clone(), Um.fog = new Vo(ju.nevoa.clone(), .03);
-var Wm = new Rr(40, 1, .3, 420), Gm = () => Fm.camera === "3d" && X.modo !== "promo" && X.modo !== "vitrine", Km = new z(new gl(330, 32, 16), new Nr({
+gh.outputColorSpace = Be, gh.toneMapping = 4, gh.toneMappingExposure = dh[lh.brilho] ?? 1, gh.shadowMap.type = 2;
+var _h = new Ho();
+_h.background = ju.nevoa.clone(), _h.fog = new Vo(ju.nevoa.clone(), .03);
+var vh = new Rr(40, 1, .3, 420), yh = () => lh.camera === "3d" && X.modo !== "promo" && X.modo !== "vitrine", bh = new z(new gl(330, 32, 16), new Nr({
 	uniforms: {
 		uHoriz: { value: new L() },
 		uZen: { value: new L() }
@@ -22497,30 +23047,30 @@ var Wm = new Rr(40, 1, .3, 420), Gm = () => Fm.camera === "3d" && X.modo !== "pr
 	depthWrite: !1,
 	fog: !1
 }));
-Km.renderOrder = -10, Km.frustumCulled = !1;
-var qm = xf("osso", 46, .3);
-qm.renderOrder = -9, qm.material.depthTest = !1;
-var Jm = new $l(ju.ceuHemi, ku("tinta"), 1.1), Ym = new fu(ju.luzLua, 1);
-Ym.castShadow = !0, Object.assign(Ym.shadow.camera, {
+bh.renderOrder = -10, bh.frustumCulled = !1;
+var xh = Tf("osso", 46, .3);
+xh.renderOrder = -9, xh.material.depthTest = !1;
+var Sh = new $l(ju.ceuHemi, ku("tinta"), 1.1), Ch = new fu(ju.luzLua, 1);
+Ch.castShadow = !0, Object.assign(Ch.shadow.camera, {
 	left: -18,
 	right: 18,
 	top: 22,
 	bottom: -22,
 	near: 1,
 	far: 80
-}), Ym.shadow.bias = -6e-4, Ym.shadow.normalBias = .04, Um.add(Jm, Ym, Ym.target, Km, qm);
-var Xm = new au(ku("osso"), 26, 16, .3, .85, 1.4);
-Um.add(Xm, Xm.target);
-var Zm = new uu(ku("brasa"), 8, 10, 1.4);
-Um.add(Zm);
-function Qm() {
-	Hm.setPixelRatio(Math.min(devicePixelRatio || 1, zm.pr)), Hm.shadowMap.enabled = zm.sombras, Ym.shadow.mapSize.set(zm.mapa, zm.mapa), Ym.shadow.map && (Ym.shadow.map.dispose(), Ym.shadow.map = null), Um.traverse((e) => {
+}), Ch.shadow.bias = -6e-4, Ch.shadow.normalBias = .04, _h.add(Sh, Ch, Ch.target, bh, xh);
+var wh = new au(ku("osso"), 26, 16, .3, .85, 1.4);
+_h.add(wh, wh.target);
+var Th = new uu(ku("brasa"), 8, 10, 1.4);
+_h.add(Th);
+function Eh() {
+	gh.setPixelRatio(Math.min(devicePixelRatio || 1, ph.pr)), gh.shadowMap.enabled = ph.sombras, Ch.shadow.mapSize.set(ph.mapa, ph.mapa), Ch.shadow.map && (Ch.shadow.map.dispose(), Ch.shadow.map = null), _h.traverse((e) => {
 		e.material && (Array.isArray(e.material) ? e.material : [e.material]).forEach((e) => {
 			e.needsUpdate = !0;
 		});
-	}), J("#btn-qualidade").textContent = `Gráficos: ${zm.nome}`;
+	}), J("#btn-qualidade").textContent = `Gráficos: ${ph.nome}`;
 }
-var $m = {
+var Dh = {
 	dia: {
 		zen: H("azinhavre", "osso", .5),
 		fundo: ju.ceuDia,
@@ -22599,14 +23149,14 @@ var $m = {
 		spot: 14,
 		noite: 0
 	}
-}, eh = {
+}, Oh = {
 	atual: null,
 	de: null,
 	para: null,
 	t: 0,
 	dur: 0
 };
-function th(e) {
+function kh(e) {
 	return {
 		...e,
 		zen: e.zen.clone(),
@@ -22616,8 +23166,8 @@ function th(e) {
 		sol: e.sol.clone()
 	};
 }
-function nh(e, t, n) {
-	let r = th(e);
+function Ah(e, t, n) {
+	let r = kh(e);
 	for (let e of [
 		"zen",
 		"fundo",
@@ -22635,32 +23185,32 @@ function nh(e, t, n) {
 	]) r[i] = e[i] + (t[i] - e[i]) * n;
 	return r;
 }
-function rh(e, t = 0) {
-	let n = $m[e] || $m.noite;
-	!eh.atual || t <= 0 ? (eh.atual = th(n), eh.para = null, ih()) : (eh.de = th(eh.atual), eh.para = n, eh.t = 0, eh.dur = t);
+function jh(e, t = 0) {
+	let n = Dh[e] || Dh.noite;
+	!Oh.atual || t <= 0 ? (Oh.atual = kh(n), Oh.para = null, Mh()) : (Oh.de = kh(Oh.atual), Oh.para = n, Oh.t = 0, Oh.dur = t);
 }
-function ih() {
-	let e = eh.atual;
-	Um.background.copy(e.fundo), Um.fog.color.copy(e.fundo), Jm.color.copy(e.ceu), Jm.groundColor.copy(e.chao), Jm.intensity = e.hemi, Ym.color.copy(e.sol), Ym.intensity = e.solI, Km.material.uniforms.uHoriz.value.copy(e.fundo), Km.material.uniforms.uZen.value.copy(e.zen), qm.material.opacity = e.noite > .5 ? .32 : .22;
+function Mh() {
+	let e = Oh.atual;
+	_h.background.copy(e.fundo), _h.fog.color.copy(e.fundo), Sh.color.copy(e.ceu), Sh.groundColor.copy(e.chao), Sh.intensity = e.hemi, Ch.color.copy(e.sol), Ch.intensity = e.solI, bh.material.uniforms.uHoriz.value.copy(e.fundo), bh.material.uniforms.uZen.value.copy(e.zen), xh.material.opacity = e.noite > .5 ? .32 : .22;
 }
-var ah = new hm(Vm, J("#joy"));
-function oh() {
-	document.body.classList.toggle("controles-tela", !!Fm.controles), ah.controlesNaTela = !!Fm.controles;
+var Nh = new Mm(hh, J("#joy"));
+function Ph() {
+	document.body.classList.toggle("controles-tela", !!lh.controles), Nh.controlesNaTela = !!lh.controles;
 	let e = document.querySelector("#btn-controles");
-	e && (e.textContent = `Controles na tela: ${Fm.controles ? "ligados" : "desligados"}`);
+	e && (e.textContent = `Controles na tela: ${lh.controles ? "ligados" : "desligados"}`);
 }
-oh(), addEventListener("touchstart", () => {
-	!Fm.controles && !Fm.controlesManual && (Fm.controles = !0, oh());
+Ph(), addEventListener("touchstart", () => {
+	!lh.controles && !lh.controlesManual && (lh.controles = !0, Ph());
 }, {
 	once: !0,
 	passive: !0
 });
-var sh = (e) => {
+var Fh = (e) => {
 	try {
 		navigator.vibrate?.(e);
 	} catch {}
-}, ch = new gm();
-ch.ligado = Fm.som;
+}, Ih = new Wm();
+Ih.ligado = lh.som;
 {
 	let e = J("#carregando .barra"), t = J("#carregando .carregando-txt");
 	e?.classList.add("progresso"), window.__ASSETS_BASE && sf(window.__ASSETS_BASE), await cf((n, r, i) => {
@@ -22668,7 +23218,7 @@ ch.ligado = Fm.som;
 	}), of.falhas.length && console.warn("[modelos] não carregados:", of.falhas.join(", ")), t && (t.textContent = of.falhas.length > 20 ? "Modelos 3D indisponíveis — usando figuras simples." : "Erguendo a cidade…");
 }
 var Y = {
-	p: Fp(qp.viajante.spec),
+	p: Qp(um.viajante.spec),
 	vel: new F(),
 	acel: new F(),
 	vida: 100,
@@ -22685,7 +23235,7 @@ var Y = {
 	lanternaForca: 1,
 	olhar: null
 };
-Y.pos = Y.p.raiz.position, Um.add(Y.p.raiz);
+Y.pos = Y.p.raiz.position, _h.add(Y.p.raiz);
 var X = {
 	modo: "carregando",
 	fase: null,
@@ -22739,13 +23289,13 @@ var X = {
 	seta: J("#seta"),
 	setaIco: J("#seta svg"),
 	setaTxt: J("#seta span")
-}, lh = {
-	cena: Um,
-	camera: Wm,
+}, Lh = {
+	cena: _h,
+	camera: vh,
 	jogador: Y,
-	som: ch,
-	entrada: ah,
-	reduzMov: Am,
+	som: Ih,
+	entrada: Nh,
+	reduzMov: ih,
 	atores: /* @__PURE__ */ new Map(),
 	get fase() {
 		return X.fase;
@@ -22758,17 +23308,17 @@ var X = {
 		Q.objTexto.textContent = e || "", Q.objCont.textContent = t || "";
 	},
 	focarFala(e) {
-		let t = lh.atores.get(e);
+		let t = Lh.atores.get(e);
 		Z.fala = t && t.visivel ? t : null;
 	},
 	aoAbrirDialogo() {
-		Q.controles.hidden = !0, ah.soltarTudo();
+		Q.controles.hidden = !0, Nh.soltarTudo();
 	},
 	aoFecharDialogo() {
 		Z.fala = null;
 	},
 	entrarCena() {
-		document.body.classList.add("cinema"), Q.hud.hidden = !0, Q.controles.hidden = !0, Q.pular.hidden = !1, ah.soltarTudo(), Y.vel.set(0, 0, 0), Z.modo = "cena", Z.tween = null, Z.seguir = null, Z.cena = {
+		document.body.classList.add("cinema"), Q.hud.hidden = !0, Q.controles.hidden = !0, Q.pular.hidden = !1, Nh.soltarTudo(), Y.vel.set(0, 0, 0), Z.modo = "cena", Z.tween = null, Z.seguir = null, Z.cena = {
 			alvo: Z.atual.alvo.clone().setY(0),
 			dist: Z.atual.dist,
 			pitch: Z.atual.pitch,
@@ -22776,8 +23326,8 @@ var X = {
 		};
 	},
 	sairCena() {
-		document.body.classList.remove("cinema"), Q.pular.hidden = !0, lh.legenda("", ""), X.modo === "jogo" && (Q.hud.hidden = !1), Z.modo = "jogo", Z.seguir = null, Z.yaw = Z.atual.yaw, Z.tManual = 1.2, lh.focoSpot("jogador");
-		for (let e of lh.atores.values()) e.olhar = null;
+		document.body.classList.remove("cinema"), Q.pular.hidden = !0, Lh.legenda("", ""), X.modo === "jogo" && (Q.hud.hidden = !1), Z.modo = "jogo", Z.seguir = null, Z.yaw = Z.atual.yaw, Z.tManual = 1.2, Lh.focoSpot("jogador");
+		for (let e of Lh.atores.values()) e.olhar = null;
 		Y.olhar = null, Y.rota = null;
 	},
 	cameraCena(e, t) {
@@ -22788,7 +23338,7 @@ var X = {
 			yaw: Z.atual.yaw
 		};
 		let n = {
-			alvo: uh(e.alvo),
+			alvo: Rh(e.alvo),
 			dist: e.dist ?? Z.cena.dist,
 			pitch: e.pitch == null ? Z.cena.pitch : rt.degToRad(e.pitch),
 			yaw: e.yaw == null ? 0 : rt.degToRad(e.yaw)
@@ -22812,28 +23362,28 @@ var X = {
 		let e = X.legendaPulada;
 		return X.legendaPulada = !1, e;
 	},
-	conto: (e) => Bh(e),
+	conto: (e) => mg(e),
 	posicionarJogador(e, t) {
 		Y.pos.set(e.x, 0, e.z), Y.vel.set(0, 0, 0), Y.rota = null, t != null && (Y.p.ang = t);
 	},
 	moverJogador(e) {
 		Y.rota = e.map((e) => e.clone());
 	},
-	ctxAtores: () => Ph(0),
+	ctxAtores: () => cg(0),
 	aplicarRegras() {},
-	ambiente: rh,
+	ambiente: jh,
 	tremor(e, t) {
-		Am || (Z.tremor = e, Z.tTremor = t);
+		ih || (Z.tremor = e, Z.tTremor = t);
 	},
 	focoSpot(e) {
 		X.foco = e;
 	},
-	montarCapitulo: (e) => fh(e),
+	montarCapitulo: (e) => Bh(e),
 	salvar(e, t, n) {
-		X.modo !== "promo" && X.modo !== "vitrine" && (Im.cap = e, Im.etapa = t, Im.estado = n, Im.max = Math.max(Im.max || 0, e), Nm("umissao.progresso", Im));
+		X.modo !== "promo" && X.modo !== "vitrine" && (uh.cap = e, uh.etapa = t, uh.estado = n, uh.max = Math.max(uh.max || 0, e), sh("umissao.progresso", uh));
 	},
 	mostrarFalha(e) {
-		return ch.apagar(), Q.falha.querySelector(".falha-msg").textContent = e, Q.falha.hidden = !1, ah.soltarTudo(), new Promise((e) => setTimeout(() => {
+		return Ih.apagar(), Q.falha.querySelector(".falha-msg").textContent = e, Q.falha.hidden = !1, Nh.soltarTudo(), new Promise((e) => setTimeout(() => {
 			Q.falha.hidden = !0, e();
 		}, 2300));
 	},
@@ -22843,52 +23393,52 @@ var X = {
 		}, n * 1e3);
 	},
 	derrubar(e, t = !0) {
-		sm(e), t && $.estado.stats.derrubados++;
+		wm(e), t && $.estado.stats.derrubados++;
 	}
-}, $ = xm(lh);
-function uh(e) {
-	return e ? e === "jogador" ? Y.pos.clone().setY(0) : typeof e == "string" ? (lh.atores.get(e)?.pos || Y.pos).clone().setY(0) : Array.isArray(e) ? X.fase.pos(e[0], e[1]) : e.clone() : Z.cena?.alvo?.clone() || Y.pos.clone();
+}, $ = Ym(Lh);
+function Rh(e) {
+	return e ? e === "jogador" ? Y.pos.clone().setY(0) : typeof e == "string" ? (Lh.atores.get(e)?.pos || Y.pos).clone().setY(0) : Array.isArray(e) ? X.fase.pos(e[0], e[1]) : e.clone() : Z.cena?.alvo?.clone() || Y.pos.clone();
 }
-function dh() {
-	X.fase &&= (Um.remove(X.fase.grupo), X.fase.descartar(), null);
-	for (let e of lh.atores.values()) rm(e);
-	lh.atores.clear();
+function zh() {
+	X.fase &&= (_h.remove(X.fase.grupo), X.fase.descartar(), null);
+	for (let e of Lh.atores.values()) bm(e);
+	Lh.atores.clear();
 }
-function fh(e, t = Lu[e]) {
-	dh();
-	let n = Xf(t, {
-		maxLuzes: zm.luzes,
+function Bh(e, t = Lu[e]) {
+	zh();
+	let n = ep(t, {
+		maxLuzes: ph.luzes,
 		detalhe: {
 			baixa: 0,
 			media: 1,
 			alta: 2
-		}[Fm.qualidade] ?? 1
+		}[lh.qualidade] ?? 1
 	});
-	Um.add(n.grupo), X.fase = n, X.cap = e;
-	for (let [e, r] of Object.entries(t.atores || {})) lh.atores.set(e, tm(e, r, n, Um));
-	if (t === Lu[e] && of.pronto && zm.nome !== "baixa") for (let [r, i] of Object.entries(Em(e, t, n))) lh.atores.set(r, tm(r, i, n, Um));
-	lh.posicionarJogador(n.inicio, Math.PI), Y.vida = 100, Y.tSemDano = 99, Y.lanternaForca = 1, Y.olhar = null, Y.tGolpe = 0, Th(!1), Rp(Y.p, "pe"), rh(t.ambiente || "noite", 0), Z.modo = "jogo", Z.fala = null, Z.yaw = 0, Z.tManual = 0, X.foco = "jogador", yh(!0);
+	_h.add(n.grupo), X.fase = n, X.cap = e, Ih.musica(t === Lu[e] ? e : "titulo");
+	for (let [e, r] of Object.entries(t.atores || {})) Lh.atores.set(e, vm(e, r, n, _h));
+	if (t === Lu[e] && of.pronto && ph.nome !== "baixa") for (let [r, i] of Object.entries(eh(e, t, n))) Lh.atores.set(r, vm(r, i, n, _h));
+	Lh.posicionarJogador(n.inicio, Math.PI), Y.vida = 100, Y.tSemDano = 99, Y.lanternaForca = 1, Y.olhar = null, Y.tGolpe = 0, $h(!1), tm(Y.p, "pe"), jh(t.ambiente || "noite", 0), Z.modo = "jogo", Z.fala = null, Z.yaw = 0, Z.tManual = 0, X.foco = "jogador", qh(!0);
 }
-var ph = new F();
-function mh(e = !1, t = 0) {
-	let n = innerWidth / Math.max(1, innerHeight), r = Math.tan(rt.degToRad(Wm.fov / 2));
+var Vh = new F();
+function Hh(e = !1, t = 0) {
+	let n = innerWidth / Math.max(1, innerHeight), r = Math.tan(rt.degToRad(vh.fov / 2));
 	n < .9 ? (Z.largVis = 8.6, Z.dist = Z.largVis / (2 * r * n)) : (Z.dist = 13 / (2 * r), Z.largVis = 13 * n);
 	let i = X.fase;
 	if (!i) return;
 	let a = Z.dist, o = Z.pitch, s = $.emDialogo && Z.fala;
-	if (s) ph.copy(Y.pos).add(Z.fala.pos).multiplyScalar(.5), ph.y = 0, a *= .62, o -= .12;
+	if (s) Vh.copy(Y.pos).add(Z.fala.pos).multiplyScalar(.5), Vh.y = 0, a *= .62, o -= .12;
 	else {
-		ph.set(Y.pos.x + Y.vel.x * .35, 0, Y.pos.z + Y.vel.z * .35);
+		Vh.set(Y.pos.x + Y.vel.x * .35, 0, Y.pos.z + Y.vel.z * .35);
 		let e = (i.W - 2) * 2 / 2, t = Math.max(0, e - Z.largVis / 2 + 1.2);
-		ph.x = rt.clamp(ph.x, -t, t);
-		let n = rt.degToRad(Wm.fov / 2), r = Math.sin(o) * a, s = Math.cos(o) * a, c = s - r / Math.tan(o + n), l = s - r / Math.tan(o - n), u = i.cz(i.H - 1) + 1.2 - c, d = Math.min(u, i.cz(0) - 4 - l);
-		ph.z = rt.clamp(ph.z, d, u);
+		Vh.x = rt.clamp(Vh.x, -t, t);
+		let n = rt.degToRad(vh.fov / 2), r = Math.sin(o) * a, s = Math.cos(o) * a, c = s - r / Math.tan(o + n), l = s - r / Math.tan(o - n), u = i.cz(i.H - 1) + 1.2 - c, d = Math.min(u, i.cz(0) - 4 - l);
+		Vh.z = rt.clamp(Vh.z, d, u);
 	}
 	let c = Z.atual;
-	e ? (c.alvo.copy(ph), c.dist = a, c.pitch = o) : (c.alvo.lerp(ph, 1 - Math.exp(-t * (s ? 2.5 : 3.2))), c.dist += (a - c.dist) * (1 - Math.exp(-t * 2.5)), c.pitch += (o - c.pitch) * (1 - Math.exp(-t * 2.5)));
+	e ? (c.alvo.copy(Vh), c.dist = a, c.pitch = o) : (c.alvo.lerp(Vh, 1 - Math.exp(-t * (s ? 2.5 : 3.2))), c.dist += (a - c.dist) * (1 - Math.exp(-t * 2.5)), c.pitch += (o - c.pitch) * (1 - Math.exp(-t * 2.5)));
 }
-var hh = (e, t) => Math.atan2(Math.sin(e - t), Math.cos(e - t)), gh = rt.degToRad(17);
-function _h(e, t, n, r) {
+var Uh = (e, t) => Math.atan2(Math.sin(e - t), Math.cos(e - t)), Wh = rt.degToRad(17);
+function Gh(e, t, n, r) {
 	let i = X.fase, a = Math.sin(t) * Math.cos(n), o = Math.sin(n), s = Math.cos(t) * Math.cos(n), c = i.cx(1) - .6, l = i.cx(i.W - 2) + .6, u = i.cz(1) - .6;
 	for (let t = .6; t <= r; t += .25) {
 		let n = e.x + a * t, r = e.z + s * t;
@@ -22897,25 +23447,25 @@ function _h(e, t, n, r) {
 	}
 	return r;
 }
-function vh(e = !1, t = 0) {
+function Kh(e = !1, t = 0) {
 	if (!X.fase) return;
-	let n = innerWidth / Math.max(1, innerHeight) < .9, r = n ? 8.4 : 6.8, i = gh;
-	ph.set(Y.pos.x, 1.3, Y.pos.z);
-	let a = Eh() || $.emDialogo ? ah.lerGiro(t) : (ah.lerGiro(t), 0);
+	let n = innerWidth / Math.max(1, innerHeight) < .9, r = n ? 8.4 : 6.8, i = Wh;
+	Vh.set(Y.pos.x, 1.3, Y.pos.z);
+	let a = eg() || $.emDialogo ? Nh.lerGiro(t) : (Nh.lerGiro(t), 0);
 	a ? (Z.yaw += a, Z.tManual = 2.2) : Z.tManual = Math.max(0, Z.tManual - t);
 	let o = Math.hypot(Y.vel.x, Y.vel.z);
 	if (Z.tManual <= 0 && o > 1 && !$.emDialogo) {
-		let e = hh(Math.atan2(Y.vel.x, Y.vel.z) + Math.PI, Z.yaw);
+		let e = Uh(Math.atan2(Y.vel.x, Y.vel.z) + Math.PI, Z.yaw);
 		Math.abs(e) < 2.2 && (Z.yaw += e * (1 - Math.exp(-t * .9)) * Math.min(1, o / 3));
 	}
 	let s = Z.yaw;
 	if ($.emDialogo && Z.fala) {
 		let e = Z.fala.pos.x - Y.pos.x, t = Z.fala.pos.z - Y.pos.z;
-		ph.set((Y.pos.x + Z.fala.pos.x) / 2, 1.4, (Y.pos.z + Z.fala.pos.z) / 2);
+		Vh.set((Y.pos.x + Z.fala.pos.x) / 2, 1.4, (Y.pos.z + Z.fala.pos.z) / 2);
 		let a = Math.atan2(-t, e), o = a + Math.PI;
-		s = Math.abs(hh(a, Z.yaw)) < Math.abs(hh(o, Z.yaw)) ? a : o, r = (Math.hypot(e, t) * 1.4 + 2.6) * (n ? 1.45 : 1), i = rt.degToRad(8);
+		s = Math.abs(Uh(a, Z.yaw)) < Math.abs(Uh(o, Z.yaw)) ? a : o, r = (Math.hypot(e, t) * 1.4 + 2.6) * (n ? 1.45 : 1), i = rt.degToRad(8);
 	}
-	if ($.emDialogo) r = _h(ph, s, i, r);
+	if ($.emDialogo) r = Gh(Vh, s, i, r);
 	else {
 		let e = r;
 		for (let t of [
@@ -22924,7 +23474,7 @@ function vh(e = !1, t = 0) {
 			.35,
 			.55
 		]) {
-			let n = i + t, a = _h(ph, s, n, e);
+			let n = i + t, a = Gh(Vh, s, n, e);
 			if (a >= e - .01 || t === .55) {
 				i = n, r = a;
 				break;
@@ -22932,40 +23482,40 @@ function vh(e = !1, t = 0) {
 		}
 	}
 	let c = Z.atual;
-	e ? (c.alvo.copy(ph), c.dist = r, c.pitch = i, c.yaw = s) : (c.alvo.lerp(ph, 1 - Math.exp(-t * 9)), c.dist += (r - c.dist) * (1 - Math.exp(-t * (r < c.dist ? 16 : 2.5))), c.pitch += (i - c.pitch) * (1 - Math.exp(-t * 3)), c.yaw += hh(s, c.yaw) * (1 - Math.exp(-t * ($.emDialogo ? 3 : 12))));
+	e ? (c.alvo.copy(Vh), c.dist = r, c.pitch = i, c.yaw = s) : (c.alvo.lerp(Vh, 1 - Math.exp(-t * 9)), c.dist += (r - c.dist) * (1 - Math.exp(-t * (r < c.dist ? 16 : 2.5))), c.pitch += (i - c.pitch) * (1 - Math.exp(-t * 3)), c.yaw += Uh(s, c.yaw) * (1 - Math.exp(-t * ($.emDialogo ? 3 : 12))));
 }
-function yh(e = !1, t = 0) {
-	Gm() ? vh(e, t) : (Z.atual.yaw = 0, Z.yaw = 0, mh(e, t));
+function qh(e = !1, t = 0) {
+	yh() ? Kh(e, t) : (Z.atual.yaw = 0, Z.yaw = 0, Hh(e, t));
 }
-function bh() {
-	let e = ah.ler();
-	if (!Gm()) return e;
+function Jh() {
+	let e = Nh.ler();
+	if (!yh()) return e;
 	let t = Z.atual.yaw, n = Math.cos(t), r = Math.sin(t);
 	return {
 		x: e.x * n + e.z * r,
 		z: -e.x * r + e.z * n
 	};
 }
-var xh = (e) => e < .5 ? 4 * e * e * e : 1 - (-2 * e + 2) ** 3 / 2;
-function Sh(e) {
+var Yh = (e) => e < .5 ? 4 * e * e * e : 1 - (-2 * e + 2) ** 3 / 2;
+function Xh(e) {
 	if (Z.cena ||= {
 		alvo: Z.atual.alvo.clone().setY(0),
 		dist: Z.atual.dist,
 		pitch: Z.atual.pitch,
 		yaw: Z.atual.yaw
 	}, Z.seguir) {
-		let t = uh(Z.seguir);
+		let t = Rh(Z.seguir);
 		Z.tween ? Z.tween.para.alvo.copy(t) : Z.cena.alvo.lerp(t, 1 - Math.exp(-e * 3));
 	}
 	if (Z.tween) {
 		let t = Z.tween;
 		t.t += e;
-		let n = xh(Math.min(1, t.t / t.dur));
+		let n = Yh(Math.min(1, t.t / t.dur));
 		Z.cena = {
 			alvo: t.de.alvo.clone().lerp(t.para.alvo, n),
 			dist: t.de.dist + (t.para.dist - t.de.dist) * n,
 			pitch: t.de.pitch + (t.para.pitch - t.de.pitch) * n,
-			yaw: t.de.yaw + hh(t.para.yaw, t.de.yaw) * n
+			yaw: t.de.yaw + Uh(t.para.yaw, t.de.yaw) * n
 		}, t.t >= t.dur && (Z.cena = {
 			alvo: t.para.alvo.clone(),
 			dist: t.para.dist,
@@ -22973,11 +23523,11 @@ function Sh(e) {
 			yaw: t.para.yaw
 		}, Z.tween = null);
 	}
-	Z.atual.alvo.copy(Z.cena.alvo), Gm() && (Z.atual.alvo.y = .9), Z.atual.yaw = Z.cena.yaw ?? 0;
-	let t = innerWidth / Math.max(1, innerHeight), n = Math.tan(rt.degToRad(20)) / Math.tan(rt.degToRad(Wm.fov / 2));
+	Z.atual.alvo.copy(Z.cena.alvo), yh() && (Z.atual.alvo.y = .9), Z.atual.yaw = Z.cena.yaw ?? 0;
+	let t = innerWidth / Math.max(1, innerHeight), n = Math.tan(rt.degToRad(20)) / Math.tan(rt.degToRad(vh.fov / 2));
 	Z.atual.dist = Z.cena.dist * n * rt.clamp((1.25 / t) ** .7, 1, 2.2), Z.atual.pitch = Z.cena.pitch;
 }
-function Ch(e) {
+function Zh(e) {
 	let t = Z.atual, n = 0, r = 0;
 	if (Z.tTremor > 0) {
 		Z.tTremor -= e;
@@ -22985,26 +23535,26 @@ function Ch(e) {
 		n = (Math.random() - .5) * t, r = (Math.random() - .5) * t;
 	}
 	let i = Math.cos(t.pitch) * t.dist;
-	Wm.position.set(t.alvo.x + Math.sin(t.yaw) * i + n, t.alvo.y + Math.sin(t.pitch) * t.dist, t.alvo.z + Math.cos(t.yaw) * i + r), Wm.lookAt(t.alvo.x + n, t.alvo.y, t.alvo.z + r), Km.position.copy(Wm.position), qm.position.copy(Wm.position).addScaledVector(vf.dirLua, 300), Ym.target.position.copy(t.alvo), Ym.position.copy(t.alvo).addScaledVector(vf.dirLua, 30), X.modo === "vitrine" && Ym.position.copy(t.alvo).add(new F(-8, 24, 22)), Um.fog.density = Gm() ? (eh.atual?.nevoa ?? .52) * .05 : (eh.atual?.nevoa ?? .52) / t.dist;
+	vh.position.set(t.alvo.x + Math.sin(t.yaw) * i + n, t.alvo.y + Math.sin(t.pitch) * t.dist, t.alvo.z + Math.cos(t.yaw) * i + r), vh.lookAt(t.alvo.x + n, t.alvo.y, t.alvo.z + r), bh.position.copy(vh.position), xh.position.copy(vh.position).addScaledVector(Sf.dirLua, 300), Ch.target.position.copy(t.alvo), Ch.position.copy(t.alvo).addScaledVector(Sf.dirLua, 30), X.modo === "vitrine" && Ch.position.copy(t.alvo).add(new F(-8, 24, 22)), _h.fog.density = yh() ? (Oh.atual?.nevoa ?? .52) * .05 : (Oh.atual?.nevoa ?? .52) / t.dist;
 }
-function wh() {
-	Hm.setSize(innerWidth, innerHeight, !1), Wm.aspect = innerWidth / innerHeight, Wm.fov = Gm() ? Wm.aspect < .9 ? 64 : 52 : 40, Wm.updateProjectionMatrix(), mh(!0), X.modo === "jogo" && yh(!0);
+function Qh() {
+	gh.setSize(innerWidth, innerHeight, !1), vh.aspect = innerWidth / innerHeight, vh.fov = yh() ? vh.aspect < .9 ? 64 : 52 : 40, vh.updateProjectionMatrix(), Hh(!0), X.modo === "jogo" && qh(!0);
 }
-addEventListener("resize", wh);
-function Th(e) {
-	Y.furtivo = e, Q.furtivo.setAttribute("aria-pressed", String(e)), Y.tGolpe <= 0 && Rp(Y.p, e ? "agachado" : "pe");
+addEventListener("resize", Qh);
+function $h(e) {
+	Y.furtivo = e, Q.furtivo.setAttribute("aria-pressed", String(e)), Y.tGolpe <= 0 && tm(Y.p, e ? "agachado" : "pe");
 }
-function Eh() {
+function eg() {
 	return X.modo === "jogo" && !$.emCena && !$.emDialogo && Q.falha.hidden;
 }
-function Dh() {
-	if (!Eh() || Y.cdEsq > 0) return;
-	let e = bh(), t = Math.hypot(e.x, e.z);
-	t > .1 ? Y.dirEsq.set(e.x / t, 0, e.z / t) : Y.dirEsq.set(-Math.sin(Y.p.ang), 0, -Math.cos(Y.p.ang)), Y.tEsq = Bm.tEsquiva, Y.invul = Bm.invul, Y.cdEsq = Bm.cdEsquiva, ch.esquiva();
+function tg() {
+	if (!eg() || Y.cdEsq > 0) return;
+	let e = Jh(), t = Math.hypot(e.x, e.z);
+	t > .1 ? Y.dirEsq.set(e.x / t, 0, e.z / t) : Y.dirEsq.set(-Math.sin(Y.p.ang), 0, -Math.cos(Y.p.ang)), Y.tEsq = mh.tEsquiva, Y.invul = mh.invul, Y.cdEsq = mh.cdEsquiva, Ih.esquiva();
 }
-function Oh(e) {
+function ng(e) {
 	let t = [];
-	for (let n of lh.atores.values()) {
+	for (let n of Lh.atores.values()) {
 		if (!n.g || !n.g.ativo || n.g.estado === "caido" || !n.visivel || n.g.vigia) continue;
 		let r = Math.hypot(n.pos.x - Y.pos.x, n.pos.z - Y.pos.z);
 		r < e && t.push({
@@ -23014,11 +23564,11 @@ function Oh(e) {
 	}
 	return t.sort((e, t) => e.d - t.d);
 }
-function kh() {
-	for (let { a: e } of Oh(1.6)) if (lm(e, Y.pos)) return e;
+function rg() {
+	for (let { a: e } of ng(1.6)) if (Em(e, Y.pos)) return e;
 	return null;
 }
-function Ah() {
+function ig() {
 	if (X.modo !== "jogo" || !Q.falha.hidden) return;
 	if ($.emDialogo) {
 		$.avancarDialogo();
@@ -23029,33 +23579,33 @@ function Ah() {
 		return;
 	}
 	if ($.acionar()) return;
-	let e = kh();
+	let e = rg();
 	if (e) {
-		Y.p.angAlvo = Math.atan2(e.pos.x - Y.pos.x, e.pos.z - Y.pos.z), Rp(Y.p, "golpe"), Y.tGolpe = .3, lh.derrubar(e), ch.derrubar(), lh.toast("Guarda derrubado em silêncio", "brasa");
+		Y.p.angAlvo = Math.atan2(e.pos.x - Y.pos.x, e.pos.z - Y.pos.z), tm(Y.p, "golpe"), Y.tGolpe = .3, Lh.derrubar(e), Ih.derrubar(), Lh.toast("Guarda derrubado em silêncio", "brasa");
 		return;
 	}
 	if (Y.cdGolpe > 0) return;
-	Y.cdGolpe = Bm.cdGolpe, Y.tGolpe = .28, Rp(Y.p, "golpe"), ch.golpeAr();
-	let t = Ph(0), n = Math.sin(Y.p.ang), r = Math.cos(Y.p.ang), i = Oh(Bm.alcanceGolpe), a = i.filter(({ a: e, d: t }) => t < 1.1 || ((e.pos.x - Y.pos.x) * n + (e.pos.z - Y.pos.z) * r) / t > .35);
+	Y.cdGolpe = mh.cdGolpe, Y.tGolpe = .28, tm(Y.p, "golpe"), Ih.golpeAr();
+	let t = cg(0), n = Math.sin(Y.p.ang), r = Math.cos(Y.p.ang), i = ng(mh.alcanceGolpe), a = i.filter(({ a: e, d: t }) => t < 1.1 || ((e.pos.x - Y.pos.x) * n + (e.pos.z - Y.pos.z) * r) / t > .35);
 	!a.length && i.length && i[0].d < 1.5 && (a = [i[0]]);
 	for (let { a: e } of a.slice(0, 2)) {
-		Y.p.angAlvo = Math.atan2(e.pos.x - Y.pos.x, e.pos.z - Y.pos.z), e.g.estado !== "alerta" && mm(e, t);
-		let n = cm(e, Y.pos);
-		ch.golpe(), sh(25), n && ($.estado.stats.derrubados++, ch.derrubar());
+		Y.p.angAlvo = Math.atan2(e.pos.x - Y.pos.x, e.pos.z - Y.pos.z), e.g.estado !== "alerta" && jm(e, t);
+		let n = Tm(e, Y.pos);
+		Ih.golpe(), Fh(25), n && ($.estado.stats.derrubados++, Ih.derrubar());
 	}
 }
-function jh(e) {
-	let t = X.fase, n = Eh();
+function ag(e) {
+	let t = X.fase, n = eg();
 	Y.oculto = $.emCena || $.emDialogo || !Q.falha.hidden;
-	let r = n ? bh() : {
+	let r = n ? Jh() : {
 		x: 0,
 		z: 0
 	};
 	Y.cdEsq = Math.max(0, Y.cdEsq - e), Y.invul = Math.max(0, Y.invul - e), Y.cdGolpe = Math.max(0, Y.cdGolpe - e);
 	let i = Y.vel.x, a = Y.vel.z;
-	if (Y.tEsq > 0) Y.tEsq -= e, Y.vel.copy(Y.dirEsq).multiplyScalar(Bm.esquiva);
+	if (Y.tEsq > 0) Y.tEsq -= e, Y.vel.copy(Y.dirEsq).multiplyScalar(mh.esquiva);
 	else {
-		let t = Y.furtivo ? Bm.velFurtivo : Bm.vel, n = r.x * t - Y.vel.x, i = r.z * t - Y.vel.z, a = Math.hypot(n, i), o = (Math.hypot(r.x, r.z) > .05 ? Bm.acel : Bm.desacel) * e;
+		let t = Y.furtivo ? mh.velFurtivo : mh.vel, n = r.x * t - Y.vel.x, i = r.z * t - Y.vel.z, a = Math.hypot(n, i), o = (Math.hypot(r.x, r.z) > .05 ? mh.acel : mh.desacel) * e;
 		a <= o ? Y.vel.set(r.x * t, 0, r.z * t) : (Y.vel.x += n / a * o, Y.vel.z += i / a * o);
 	}
 	if ($.emCena && Y.vel.set(0, 0, 0), Y.rota?.length) {
@@ -23063,58 +23613,58 @@ function jh(e) {
 		r < .2 ? Y.rota.shift() : Y.vel.set(t / r * 1.4, 0, n / r * 1.4);
 	}
 	let o = Y.pos.x, s = Y.pos.z;
-	Y.pos.x += Y.vel.x * e, Y.pos.z += Y.vel.z * e, t.resolver(Y.pos, Bm.raio) && e > 0 && Y.tEsq <= 0 && (Y.vel.x = (Y.pos.x - o) / e, Y.vel.z = (Y.pos.z - s) / e), e > 0 && (Y.acel.x += ((Y.vel.x - i) / e - Y.acel.x) * Math.min(1, e * 12), Y.acel.z += ((Y.vel.z - a) / e - Y.acel.z) * Math.min(1, e * 12)), Y.iluminacao = t.luzEm(Y.pos), Y.tSemDano += e, Y.tSemDano > 4 && Y.vida < 100 && (Y.vida = Math.min(100, Y.vida + Bm.regen * e)), Y.tGolpe > 0 && (Y.tGolpe -= e, Y.tGolpe <= 0 && (Rp(Y.p, Y.furtivo ? "agachado" : "pe"), Y.p.angAlvo = null));
+	Y.pos.x += Y.vel.x * e, Y.pos.z += Y.vel.z * e, t.resolver(Y.pos, mh.raio) && e > 0 && Y.tEsq <= 0 && (Y.vel.x = (Y.pos.x - o) / e, Y.vel.z = (Y.pos.z - s) / e), e > 0 && (Y.acel.x += ((Y.vel.x - i) / e - Y.acel.x) * Math.min(1, e * 12), Y.acel.z += ((Y.vel.z - a) / e - Y.acel.z) * Math.min(1, e * 12)), Y.iluminacao = t.luzEm(Y.pos), Y.tSemDano += e, Y.tSemDano > 4 && Y.vida < 100 && (Y.vida = Math.min(100, Y.vida + mh.regen * e)), Y.tGolpe > 0 && (Y.tGolpe -= e, Y.tGolpe <= 0 && (tm(Y.p, Y.furtivo ? "agachado" : "pe"), Y.p.angAlvo = null));
 }
-function Mh(e) {
-	Y.invul > 0 || $.emCena || !Q.falha.hidden || (Y.vida -= e, Y.tSemDano = 0, Y.invul = .25, ch.dano(), sh(60), lh.tremor(.25, .25), Q.ameaca.style.opacity = "0.9", setTimeout(() => {
+function og(e) {
+	Y.invul > 0 || $.emCena || !Q.falha.hidden || (Y.vida -= e, Y.tSemDano = 0, Y.invul = .25, Ih.dano(), Fh(60), Lh.tremor(.25, .25), Q.ameaca.style.opacity = "0.9", setTimeout(() => {
 		Q.ameaca.style.opacity = "0";
 	}, 260), Y.vida <= 0 && (Y.vida = 0, $.falhar("Os soldados dominaram você.")));
 }
-function Nh() {
-	$.estado.stats.vistos++, ch.alerta(), $.regra.falhaAoSerVisto && $.falhar($.regra.falhaAoSerVisto);
+function sg() {
+	$.estado.stats.vistos++, Ih.alerta(), $.regra.falhaAoSerVisto && $.falhar($.regra.falhaAoSerVisto);
 }
-function Ph(e) {
+function cg(e) {
 	return {
 		fase: X.fase,
 		jogador: Y,
 		dt: e,
 		t: X.t,
-		reduzMov: Am,
-		noite: (eh.atual?.noite ?? 1) > .5,
-		camera: Wm,
+		reduzMov: ih,
+		noite: (Oh.atual?.noite ?? 1) > .5,
+		camera: vh,
 		mostrarCones: !!$.regra.cones && !$.emCena,
-		aoAlerta: Nh,
-		aoAcertar: Mh,
+		aoAlerta: sg,
+		aoAcertar: og,
 		foco: Z.atual.alvo,
-		atores: [...lh.atores.values()],
-		porId: (e) => lh.atores.get(e),
+		atores: [...Lh.atores.values()],
+		porId: (e) => Lh.atores.get(e),
 		pausarIA: $.emCena || $.emDialogo || X.modo !== "jogo" || !Q.falha.hidden
 	};
 }
-var Fh = -1;
-function Ih() {
+var lg = -1;
+function ug() {
 	Q.barra.style.transform = `scaleX(${(Y.vida / 100).toFixed(3)})`;
 	let e = Y.vida < 30;
 	Q.medidor.classList.toggle("baixa", e), Q.vida.classList.toggle("baixa", e);
 	let t = Math.round(Y.vida / 10) * 10;
-	t !== Fh && (Q.medidor.setAttribute("aria-valuenow", t), Fh = t);
+	t !== lg && (Q.medidor.setAttribute("aria-valuenow", t), lg = t);
 	let n = "";
-	Eh() && (n = $.rotuloAcao() || "", !n && kh() && (n = "Derrubar"), !n && Oh(3).some(({ a: e }) => e.g.estado === "alerta") && (n = "Golpear")), Q.rotAcao.textContent !== n && (Q.rotAcao.textContent = n), ng.classList.toggle("pronto", !!n);
+	eg() && (n = $.rotuloAcao() || "", !n && rg() && (n = "Derrubar"), !n && ng(3).some(({ a: e }) => e.g.estado === "alerta") && (n = "Golpear")), Q.rotAcao.textContent !== n && (Q.rotAcao.textContent = n), Ag.classList.toggle("pronto", !!n);
 	let r = n ? `E · ${n}` : "";
 	Q.rotTecla.textContent !== r && (Q.rotTecla.textContent = r), Q.rotTecla.classList.toggle("visivel", !!n);
 	let i = X.modo === "jogo" && !$.emCena && !$.emDialogo && Q.falha.hidden;
-	Q.controles.hidden === i && (Q.controles.hidden = !i, ah.repouso(i));
+	Q.controles.hidden === i && (Q.controles.hidden = !i, Nh.repouso(i));
 }
-var Lh = new F();
-function Rh() {
-	let e = Eh() ? $._alvoMarcador() : null;
+var dg = new F();
+function fg() {
+	let e = eg() ? $._alvoMarcador() : null;
 	if (!e) {
 		Q.seta.hidden = !0;
 		return;
 	}
 	let t = innerWidth, n = innerHeight;
-	Lh.set(e.x, 1, e.z).project(Wm);
-	let r = (Lh.x + 1) / 2 * t, i = (1 - Lh.y) / 2 * n, a = Lh.z > 1, o = Fm.controles ? 250 : 90;
+	dg.set(e.x, 1, e.z).project(vh);
+	let r = (dg.x + 1) / 2 * t, i = (1 - dg.y) / 2 * n, a = dg.z > 1, o = lh.controles ? 250 : 90;
 	if (!a && r > 44 && r < t - 44 && i > 150 && i < n - o) {
 		Q.seta.hidden = !0;
 		return;
@@ -23126,7 +23676,7 @@ function Rh() {
 	let f = `${Math.round(Math.hypot(e.x - Y.pos.x, e.z - Y.pos.z))} m`;
 	Q.setaTxt.textContent !== f && (Q.setaTxt.textContent = f);
 }
-function zh(e) {
+function pg(e) {
 	for (let t of [
 		"titulo",
 		"pausa",
@@ -23134,7 +23684,7 @@ function zh(e) {
 		"conto",
 		"diario"
 	]) Q[t].hidden = t !== e;
-	Q.hud.hidden = !(e === "jogo" && !$.emCena), e !== "jogo" && (Q.controles.hidden = !0), ah.ativo = e === "jogo", e !== "jogo" && ah.soltarTudo();
+	Q.hud.hidden = !(e === "jogo" && !$.emCena), e !== "jogo" && (Q.controles.hidden = !0), Nh.ativo = e === "jogo", e !== "jogo" && Nh.soltarTudo();
 	let t = {
 		titulo: "#btn-continuar-jogo:not([hidden]), #btn-novo",
 		pausa: "#btn-continuar",
@@ -23142,45 +23692,45 @@ function zh(e) {
 		conto: "#btn-conto",
 		diario: "#btn-fechar-diario"
 	}[e];
-	t && !jm && requestAnimationFrame(() => document.querySelector(t)?.focus({ preventScroll: !0 }));
+	t && !ah && requestAnimationFrame(() => document.querySelector(t)?.focus({ preventScroll: !0 }));
 }
-function Bh(e) {
+function mg(e) {
 	return new Promise((t) => {
-		X.modo = "conto", J(".conto-num").textContent = e.numero, J(".conto-titulo").textContent = e.titulo, J(".conto-ref").textContent = e.ref, J(".conto-texto").textContent = e.texto, zh("conto"), Q.veu.classList.remove("ativo");
+		X.modo = "conto", J(".conto-num").textContent = e.numero, J(".conto-titulo").textContent = e.titulo, J(".conto-ref").textContent = e.ref, J(".conto-texto").textContent = e.texto, pg("conto"), Q.veu.classList.remove("ativo");
 		let n = J("#btn-conto"), r = () => {
-			n.removeEventListener("click", r), X._fecharConto = null, X.modo = "jogo", zh("jogo"), t();
+			n.removeEventListener("click", r), X._fecharConto = null, X.modo = "jogo", pg("jogo"), t();
 		};
 		n.addEventListener("click", r), X._fecharConto = r;
 	});
 }
-async function Vh(e, t = 0, n = null, { pularConto: r = !1 } = {}) {
+async function hg(e, t = 0, n = null, { pularConto: r = !1 } = {}) {
 	let i = ++X.sessao;
-	$.cancelar(), $.estado = n ? Pm(n) : bm(), ch.iniciar(), ch.alternar(Fm.som);
+	$.cancelar(), $.estado = n ? ch(n) : Jm(), Ih.iniciar(), Ih.alternar(lh.som);
 	for (let n = e; n < Lu.length; n++) {
-		if (i !== X.sessao || (Q.veu.classList.add("ativo"), await new Promise((e) => setTimeout(e, 350)), i !== X.sessao) || (fh(n), t === 0 && (Im.inicios[n] = Pm($.estado), Im.max = Math.max(Im.max || 0, n), Nm("umissao.progresso", Im)), t === 0 && !r && await Bh(Lu[n].conto), i !== X.sessao) || (X.modo = "jogo", zh("jogo"), Q.veu.classList.remove("ativo"), await $.rodarCapitulo(Lu, n, t) !== "concluido" || i !== X.sessao)) return;
+		if (i !== X.sessao || (Q.veu.classList.add("ativo"), await new Promise((e) => setTimeout(e, 350)), i !== X.sessao) || (Bh(n), t === 0 && (uh.inicios[n] = ch($.estado), uh.max = Math.max(uh.max || 0, n), sh("umissao.progresso", uh)), t === 0 && !r && await mg(Lu[n].conto), i !== X.sessao) || (X.modo = "jogo", pg("jogo"), Q.veu.classList.remove("ativo"), await $.rodarCapitulo(Lu, n, t) !== "concluido" || i !== X.sessao)) return;
 		t = 0, r = !1;
 	}
-	Hh();
+	gg();
 }
-function Hh() {
-	X.modo = "fim", ch.vitoria();
+function gg() {
+	X.modo = "fim", Ih.vitoria();
 	let e = $.estado;
 	J("#fim-linhas").innerHTML = Ru(e).map(([e, t]) => `<p><b>${e}</b>${t}</p>`).join("");
 	let t = Math.floor(e.stats.tempo / 60);
-	J("#fim-stats").textContent = `Tempo de jogo: ${t} min · Guardas derrubados: ${e.stats.derrubados} · Vezes em que foi visto: ${e.stats.vistos} · Recomeços: ${e.stats.quedas}`, Im.cap = null, Nm("umissao.progresso", Im), Q.veu.classList.remove("ativo"), zh("fim");
+	J("#fim-stats").textContent = `Tempo de jogo: ${t} min · Guardas derrubados: ${e.stats.derrubados} · Vezes em que foi visto: ${e.stats.vistos} · Recomeços: ${e.stats.quedas}`, uh.cap = null, sh("umissao.progresso", uh), Q.veu.classList.remove("ativo"), pg("fim");
 }
-function Uh() {
-	$.cancelar(), X.sessao++, fh(0), rh("tarde", 0), X.modo = "titulo";
-	let e = Im.cap != null && Im.estado, t = J("#btn-continuar-jogo");
-	t.hidden = !e, e && (t.textContent = `Continuar · Capítulo ${Lu[Im.cap].conto.numero}`), J("#btn-novo").classList.toggle("btn-principal", !e), J("#btn-capitulos").hidden = !(Im.max > 0), J("#lista-capitulos").hidden = !0, Q.veu.classList.remove("ativo"), zh("titulo");
+function _g() {
+	$.cancelar(), X.sessao++, Bh(0), Ih.musica("titulo"), jh("tarde", 0), X.modo = "titulo";
+	let e = uh.cap != null && uh.estado, t = J("#btn-continuar-jogo");
+	t.hidden = !e, e && (t.textContent = `Continuar · Capítulo ${Lu[uh.cap].conto.numero}`), J("#btn-novo").classList.toggle("btn-principal", !e), J("#btn-capitulos").hidden = !(uh.max > 0), J("#lista-capitulos").hidden = !0, Q.veu.classList.remove("ativo"), pg("titulo");
 }
-var Wh = 0;
-function Gh(e) {
-	Wh += e;
-	let t = X.fase, n = Am ? 0 : Math.sin(Wh * .1) * 2;
-	Z.atual.alvo.set(n, 0, t.cz(Math.floor(t.H * .45))), Z.atual.dist = Gm() ? 24 : Z.dist * 1.05, Z.atual.pitch = Gm() ? rt.degToRad(24) : Z.pitch - .1, Z.atual.yaw = Gm() && !Am ? Math.sin(Wh * .05) * .9 : 0;
+var vg = 0;
+function yg(e) {
+	vg += e;
+	let t = X.fase, n = ih ? 0 : Math.sin(vg * .1) * 2;
+	Z.atual.alvo.set(n, 0, t.cz(Math.floor(t.H * .45))), Z.atual.dist = yh() ? 24 : Z.dist * 1.05, Z.atual.pitch = yh() ? rt.degToRad(24) : Z.pitch - .1, Z.atual.yaw = yh() && !ih ? Math.sin(vg * .05) * .9 : 0;
 }
-function Kh() {
+function bg() {
 	if (X.modo !== "jogo" && X.modo !== "pausado") return;
 	let e = $.estado, t = (e) => String(e).replace(/[&<>]/g, (e) => ({
 		"&": "&amp;",
@@ -23194,10 +23744,10 @@ function Kh() {
     <div><h3>Capítulo ${r?.numero ?? ""} · ${t(r?.titulo ?? "")}</h3><p>${t($.objetivoTexto || "Explore.")}</p></div>
     <div><h3>Pistas</h3>${e.pistas.length ? `<ul>${e.pistas.map((e) => `<li>${t(e.texto)}</li>`).join("")}</ul>` : "<p>Nenhuma ainda.</p>"}</div>
     <div><h3>Confiança</h3>${n("Pedro", "pedro")}${n("João", "joao")}${n("Maria Madalena", "madalena")}</div>
-    <div><h3>Escolhas</h3>${e.escolhas.length ? `<ul>${e.escolhas.map((e) => `<li>${t(e.texto)}</li>`).join("")}</ul>` : "<p>Nenhuma ainda.</p>"}</div>`, X.modo === "jogo" && (Yh = "jogo", X.modo = "pausado", ch.suspender(), X.retomarPara = "jogo"), zh("diario");
+    <div><h3>Escolhas</h3>${e.escolhas.length ? `<ul>${e.escolhas.map((e) => `<li>${t(e.texto)}</li>`).join("")}</ul>` : "<p>Nenhuma ainda.</p>"}</div>`, X.modo === "jogo" && (Cg = "jogo", X.modo = "pausado", Ih.suspender(), X.retomarPara = "jogo"), pg("diario");
 }
-function qh() {
-	fh(4), $.posicionar("jesus", [
+function xg() {
+	Bh(4), $.posicionar("jesus", [
 		9,
 		3,
 		0,
@@ -23235,9 +23785,9 @@ function qh() {
 			-2.3
 		]
 	]) $.mostrar(e), $.posicionar(e, t, n);
-	$.pose("c1", "guarda"), $.pose("c2", "guarda"), lh.posicionarJogador(X.fase.pos(9, 6), 0), X.foco = "jesus", Hm.toneMappingExposure = 1.3, X.modo = "promo", zh(null), J("#promo").hidden = !1;
+	$.pose("c1", "guarda"), $.pose("c2", "guarda"), Lh.posicionarJogador(X.fase.pos(9, 6), 0), X.foco = "jesus", gh.toneMappingExposure = 1.3, X.modo = "promo", pg(null), J("#promo").hidden = !1;
 }
-function Jh() {
+function Sg() {
 	let e = {
 		ambiente: "dia",
 		piso: "calcario",
@@ -23269,7 +23819,7 @@ function Jh() {
 			ang: 0
 		}]))
 	};
-	Dm.has("animais") && ([
+	th.has("animais") && ([
 		"jumento",
 		"cavalo",
 		"boi",
@@ -23293,89 +23843,91 @@ function Jh() {
 		elenco: "centuriao",
 		cel: [13, 2],
 		ang: 0
-	}), fh(0, e), lh.posicionarJogador(X.fase.pos(1, 2), 0), X.modo = "vitrine", zh(null);
+	}), Bh(0, e), Lh.posicionarJogador(X.fase.pos(1, 2), 0), X.modo = "vitrine", pg(null);
 }
 J("#btn-novo").addEventListener("click", () => {
-	Im.inicios = {}, Im.max = 0, Vh(0, 0, null);
-}), J("#btn-continuar-jogo").addEventListener("click", () => Vh(Im.cap, Im.etapa, Im.estado, { pularConto: Im.etapa > 0 })), J("#btn-capitulos").addEventListener("click", () => {
+	uh.inicios = {}, uh.max = 0, hg(0, 0, null);
+}), J("#btn-continuar-jogo").addEventListener("click", () => hg(uh.cap, uh.etapa, uh.estado, { pularConto: uh.etapa > 0 })), J("#btn-capitulos").addEventListener("click", () => {
 	let e = J("#lista-capitulos");
-	e.innerHTML = Lu.slice(0, (Im.max || 0) + 1).map((e, t) => `<button class="btn" data-cap="${t}">${e.conto.numero} · ${e.conto.titulo}<small>${e.conto.ref}</small></button>`).join(""), e.hidden = !e.hidden;
+	e.innerHTML = Lu.slice(0, (uh.max || 0) + 1).map((e, t) => `<button class="btn" data-cap="${t}">${e.conto.numero} · ${e.conto.titulo}<small>${e.conto.ref}</small></button>`).join(""), e.hidden = !e.hidden;
 }), J("#lista-capitulos").addEventListener("click", (e) => {
 	let t = e.target.closest("[data-cap]");
 	if (!t) return;
 	let n = +t.dataset.cap;
-	Vh(n, 0, Im.inicios?.[n] || null);
+	hg(n, 0, uh.inicios?.[n] || null);
 }), J("#btn-como").addEventListener("click", (e) => {
 	let t = J("#como");
 	t.hidden = !t.hidden, e.currentTarget.setAttribute("aria-expanded", String(!t.hidden));
 });
-var Yh = "jogo";
-function Xh() {
-	X.modo === "jogo" && (Yh = X.modo, X.modo = "pausado", ch.suspender(), zh("pausa"));
+var Cg = "jogo";
+function wg() {
+	X.modo === "jogo" && (Cg = X.modo, X.modo = "pausado", Ih.suspender(), pg("pausa"));
 }
-function Zh() {
-	X.modo === "pausado" && (X.modo = Yh, ch.retomar(), zh("jogo"));
+function Tg() {
+	X.modo === "pausado" && (X.modo = Cg, Ih.retomar(), pg("jogo"));
 }
-J("#btn-pausa").addEventListener("click", Xh), J("#btn-diario").addEventListener("click", Kh), J("#btn-abrir-diario").addEventListener("click", () => {
-	Kh(), X.retomarPara = "pausa";
+J("#btn-pausa").addEventListener("click", wg), J("#btn-diario").addEventListener("click", bg), J("#btn-abrir-diario").addEventListener("click", () => {
+	bg(), X.retomarPara = "pausa";
 }), J("#btn-fechar-diario").addEventListener("click", () => {
-	X.retomarPara === "pausa" ? (X.retomarPara = null, zh("pausa")) : (X.retomarPara = null, Zh());
-}), J("#btn-continuar").addEventListener("click", Zh), J("#btn-reiniciar").addEventListener("click", () => {
-	ch.retomar(), Vh(Im.cap ?? X.cap, Im.etapa || 0, Im.estado, { pularConto: !0 });
+	X.retomarPara === "pausa" ? (X.retomarPara = null, pg("pausa")) : (X.retomarPara = null, Tg());
+}), J("#btn-continuar").addEventListener("click", Tg), J("#btn-reiniciar").addEventListener("click", () => {
+	Ih.retomar(), hg(uh.cap ?? X.cap, uh.etapa || 0, uh.estado, { pularConto: !0 });
 }), J("#btn-sair").addEventListener("click", () => {
-	ch.retomar(), Uh();
+	Ih.retomar(), _g();
 }), J("#btn-denovo").addEventListener("click", () => {
-	Im.inicios = {}, Vh(0, 0, null);
-}), J("#btn-fim-titulo").addEventListener("click", Uh), J("#btn-pular").addEventListener("click", () => $.pular());
-function Qh() {
+	uh.inicios = {}, hg(0, 0, null);
+}), J("#btn-fim-titulo").addEventListener("click", _g), J("#btn-pular").addEventListener("click", () => $.pular());
+function Eg() {
 	let e = J("#btn-som");
-	e.querySelector("use").setAttribute("href", Fm.som ? "#i-som" : "#i-mudo"), e.querySelector("span").textContent = `Som: ${Fm.som ? "ligado" : "desligado"}`;
+	e.querySelector("use").setAttribute("href", lh.som ? "#i-som" : "#i-mudo"), e.querySelector("span").textContent = `Som: ${lh.som ? "ligado" : "desligado"}`;
 }
-J("#btn-som").addEventListener("click", () => {
-	Fm.som = !Fm.som, ch.alternar(Fm.som), Nm("umissao.config", Fm), Qh();
+addEventListener("pointerdown", () => {
+	lh.som && (Ih.iniciar(), Ih.alternar(!0));
+}, { once: !0 }), J("#btn-som").addEventListener("click", () => {
+	lh.som = !lh.som, Ih.alternar(lh.som), sh("umissao.config", lh), Eg();
 });
-function $h() {
-	J("#brilho-valor").textContent = `Brilho ${Fm.brilho + 1} / ${Lm.length}`;
+function Dg() {
+	J("#brilho-valor").textContent = `Brilho ${lh.brilho + 1} / ${dh.length}`;
 }
-function eg(e) {
-	Fm.brilho = rt.clamp(Fm.brilho + e, 0, Lm.length - 1), Hm.toneMappingExposure = Lm[Fm.brilho], Nm("umissao.config", Fm), $h(), Hm.render(Um, Wm);
+function Og(e) {
+	lh.brilho = rt.clamp(lh.brilho + e, 0, dh.length - 1), gh.toneMappingExposure = dh[lh.brilho], sh("umissao.config", lh), Dg(), gh.render(_h, vh);
 }
-J("#btn-brilho-menos").addEventListener("click", () => eg(-1)), J("#btn-brilho-mais").addEventListener("click", () => eg(1)), J("#btn-qualidade").addEventListener("click", () => {
+J("#btn-brilho-menos").addEventListener("click", () => Og(-1)), J("#btn-brilho-mais").addEventListener("click", () => Og(1)), J("#btn-qualidade").addEventListener("click", () => {
 	let e = [
 		"baixa",
 		"media",
 		"alta"
 	];
-	Fm.qualidade = e[(e.indexOf(Fm.qualidade) + 1) % e.length], zm = Rm[Fm.qualidade], Nm("umissao.config", Fm), Qm(), wh(), Hm.render(Um, Wm);
+	lh.qualidade = e[(e.indexOf(lh.qualidade) + 1) % e.length], ph = fh[lh.qualidade], sh("umissao.config", lh), Eh(), Qh(), gh.render(_h, vh);
 });
-function tg() {
-	J("#btn-camera").textContent = `Câmera: ${Fm.camera === "3d" ? "3D (atrás do personagem)" : "mapa (vista de cima)"}`;
+function kg() {
+	J("#btn-camera").textContent = `Câmera: ${lh.camera === "3d" ? "3D (atrás do personagem)" : "mapa (vista de cima)"}`;
 }
 J("#btn-camera").addEventListener("click", () => {
-	Fm.camera = Fm.camera === "3d" ? "mapa" : "3d", Nm("umissao.config", Fm), tg(), wh();
-}), tg(), J("#btn-controles").addEventListener("click", () => {
-	Fm.controles = !Fm.controles, Fm.controlesManual = !0, Nm("umissao.config", Fm), oh();
-}), Qh(), $h(), oh();
-var ng = J("#btn-acao");
-ng.addEventListener("pointerdown", (e) => {
+	lh.camera = lh.camera === "3d" ? "mapa" : "3d", sh("umissao.config", lh), kg(), Qh();
+}), kg(), J("#btn-controles").addEventListener("click", () => {
+	lh.controles = !lh.controles, lh.controlesManual = !0, sh("umissao.config", lh), Ph();
+}), Eg(), Dg(), Ph();
+var Ag = J("#btn-acao");
+Ag.addEventListener("pointerdown", (e) => {
 	e.preventDefault();
 	try {
-		ng.setPointerCapture?.(e.pointerId);
+		Ag.setPointerCapture?.(e.pointerId);
 	} catch {}
-	ah.botaoAcao = !0, Ah();
+	Nh.botaoAcao = !0, ig();
 });
 for (let e of [
 	"pointerup",
 	"pointercancel",
 	"lostpointercapture"
-]) ng.addEventListener(e, () => {
-	ah.botaoAcao = !1;
+]) Ag.addEventListener(e, () => {
+	Nh.botaoAcao = !1;
 });
 J("#btn-esquiva").addEventListener("pointerdown", (e) => {
-	e.preventDefault(), Dh();
+	e.preventDefault(), tg();
 }), J("#controles").addEventListener("contextmenu", (e) => e.preventDefault()), Q.furtivo.addEventListener("pointerdown", (e) => {
-	e.preventDefault(), Eh() && Th(!Y.furtivo);
-}), Vm.addEventListener("pointerdown", () => {
+	e.preventDefault(), eg() && $h(!Y.furtivo);
+}), hh.addEventListener("pointerdown", () => {
 	$.emCena && (X.legendaPulada = !0, $.avancarDialogo());
 }), J("#faixa-baixo").addEventListener("pointerdown", () => {
 	X.legendaPulada = !0;
@@ -23388,69 +23940,76 @@ J("#btn-esquiva").addEventListener("pointerdown", (e) => {
 			J("#btn-fechar-diario").click();
 			return;
 		}
-		X.modo === "pausado" ? Zh() : Xh();
-	} else X.modo === "jogo" && (t.startsWith("Digit") && $._teclaEscolha ? $._teclaEscolha(t.slice(5) - 1) : t === "KeyE" || t === "Space" || t === "Enter" ? (e.preventDefault(), Ah()) : t === "ShiftLeft" || t === "ShiftRight" ? Dh() : t === "KeyC" || t === "ControlLeft" ? Eh() && Th(!Y.furtivo) : t === "KeyJ" || t === "Tab" ? (e.preventDefault(), Kh()) : t === "KeyX" && $.emCena && $.pular());
+		X.modo === "pausado" ? Tg() : wg();
+	} else X.modo === "jogo" && (t.startsWith("Digit") && $._teclaEscolha ? $._teclaEscolha(t.slice(5) - 1) : t === "KeyE" || t === "Space" || t === "Enter" ? (e.preventDefault(), ig()) : t === "ShiftLeft" || t === "ShiftRight" ? tg() : t === "KeyC" || t === "ControlLeft" ? eg() && $h(!Y.furtivo) : t === "KeyJ" || t === "Tab" ? (e.preventDefault(), bg()) : t === "KeyX" && $.emCena && $.pular());
 }), document.addEventListener("visibilitychange", () => {
-	document.hidden && Xh();
+	document.hidden && wg();
 });
-var rg = new hu(), ig = new F();
-function ag() {
-	requestAnimationFrame(ag);
-	let e = Math.min(rg.getDelta(), .05);
+var jg = new hu(), Mg = new F();
+function Ng() {
+	requestAnimationFrame(Ng);
+	let e = Math.min(jg.getDelta(), .05);
 	if (X.modo === "pausado" || X.modo === "carregando" || !X.fase) return;
 	if (X.t += e, X.modo === "jogo") {
-		ah.pausaGamepad() && Xh();
-		let t = ah.botoesGamepad();
-		t.acao && Ah(), t.esquiva && Dh(), t.furtivo && Eh() && Th(!Y.furtivo), jh(e), $.tick(e), $.emCena || ($.estado.stats.tempo += e);
+		Nh.pausaGamepad() && wg();
+		let t = Nh.botoesGamepad();
+		t.acao && ig(), t.esquiva && tg(), t.furtivo && eg() && $h(!Y.furtivo), ag(e), $.tick(e), $.emCena || ($.estado.stats.tempo += e);
 	}
-	dm([...lh.atores.values()], Ph(e)), Y.olhar ? Y.p.angAlvo = Math.atan2(Y.olhar.x - Y.pos.x, Y.olhar.z - Y.pos.z) : Y.tGolpe <= 0 && (Y.p.angAlvo = null), Vp(Y.p, {
+	if (Om([...Lh.atores.values()], cg(e)), (X.tAmeaca = (X.tAmeaca || 0) - e) <= 0) {
+		X.tAmeaca = .25;
+		let e = 0;
+		if (X.modo === "jogo") for (let t of Lh.atores.values()) t.g?.ativo && t.g.estado !== "caido" && (e = Math.max(e, t.g.estado === "alerta" ? 1 : t.g.suspeita || 0));
+		Ih.ameaca(e);
+	}
+	Y.olhar ? Y.p.angAlvo = Math.atan2(Y.olhar.x - Y.pos.x, Y.olhar.z - Y.pos.z) : Y.tGolpe <= 0 && (Y.p.angAlvo = null), im(Y.p, {
 		vel: Y.vel,
 		acel: Y.acel,
 		dt: e,
 		t: X.t,
-		reduzMov: Am
+		reduzMov: ih,
+		camera: vh
 	});
-	let t = Y.p.lanterna, n = eh.atual?.lant ?? 1, r = Y.lanternaForca * (Y.furtivo ? .22 : 1), i = Am ? 1 : .93 + .05 * Math.sin(X.t * 11.3) + .03 * Math.sin(X.t * 23.1);
-	t.lt.getWorldPosition(ig), Y.p.mixer && (ig.x += Math.sin(Y.p.ang) * .38, ig.z += Math.cos(Y.p.ang) * .38, ig.y += .1), Zm.position.copy(ig), Zm.intensity = (.6 + 11 * n) * r * i, Zm.distance = 3 + 8 * Math.min(1, r), t.halo.material.opacity = Math.min(.75, .6 * r) * i, t.halo.scale.setScalar(.5 + .7 * Math.min(1.6, r)), t.nucleo.scale.setScalar(Math.max(.05, Math.min(1.4, r))), X.fase.atualizar(X.t, e, Y.pos, Am, Wm.position), eh.para && (eh.t += e, eh.atual = nh(eh.de, eh.para, Math.min(1, eh.t / eh.dur)), eh.t >= eh.dur && (eh.atual = th(eh.para), eh.para = null), ih()), X.modo === "titulo" || X.modo === "conto" || X.modo === "fim" ? Gh(e) : X.modo === "promo" ? (Z.atual.yaw = 0, Z.atual.alvo.copy(X.fase.pos(9, 6)), Z.atual.dist = 15, Z.atual.pitch = rt.degToRad(33)) : X.modo === "vitrine" ? (Z.atual.yaw = +(Dm.get("vg") || 0), Z.atual.alvo.set(+(Dm.get("vx") ?? -.8), +(Dm.get("vy") || 1.7), .3), Z.atual.dist = +(Dm.get("vd") || 13.2), Z.atual.pitch = rt.degToRad(+(Dm.get("vp") || 9))) : Z.modo === "cena" ? Sh(e) : yh(!1, e), Ch(e);
-	let a = X.foco === "jogador" ? Y.pos : lh.atores.get(X.foco)?.pos || Y.pos, o = Z.atual.yaw || 0;
-	Xm.position.set(a.x + 1.2 * Math.cos(o) + 3.5 * Math.sin(o), 8, a.z - 1.2 * Math.sin(o) + 3.5 * Math.cos(o)), Xm.target.position.set(a.x, .6, a.z), Xm.intensity = eh.atual?.spot ?? 26, X.modo === "jogo" ? (Ih(), Rh()) : Q.seta.hidden = !0, Hm.render(Um, Wm);
+	let t = Y.p.lanterna, n = Oh.atual?.lant ?? 1, r = Y.lanternaForca * (Y.furtivo ? .22 : 1), i = ih ? 1 : .93 + .05 * Math.sin(X.t * 11.3) + .03 * Math.sin(X.t * 23.1);
+	t.lt.getWorldPosition(Mg), Y.p.mixer && (Mg.x += Math.sin(Y.p.ang) * .38, Mg.z += Math.cos(Y.p.ang) * .38, Mg.y += .1), Th.position.copy(Mg), Th.intensity = (.6 + 11 * n) * r * i, Th.distance = 3 + 8 * Math.min(1, r), t.halo.material.opacity = Math.min(.75, .6 * r) * i, t.halo.scale.setScalar(.5 + .7 * Math.min(1.6, r)), t.nucleo.scale.setScalar(Math.max(.05, Math.min(1.4, r))), X.fase.atualizar(X.t, e, Y.pos, ih, vh.position), Oh.para && (Oh.t += e, Oh.atual = Ah(Oh.de, Oh.para, Math.min(1, Oh.t / Oh.dur)), Oh.t >= Oh.dur && (Oh.atual = kh(Oh.para), Oh.para = null), Mh()), X.modo === "titulo" || X.modo === "conto" || X.modo === "fim" ? yg(e) : X.modo === "promo" ? (Z.atual.yaw = 0, Z.atual.alvo.copy(X.fase.pos(9, 6)), Z.atual.dist = 15, Z.atual.pitch = rt.degToRad(33)) : X.modo === "vitrine" ? (Z.atual.yaw = +(th.get("vg") || 0), Z.atual.alvo.set(+(th.get("vx") ?? -.8), +(th.get("vy") || 1.7), .3), Z.atual.dist = +(th.get("vd") || 13.2), Z.atual.pitch = rt.degToRad(+(th.get("vp") || 9))) : Z.modo === "cena" ? Xh(e) : qh(!1, e), Zh(e);
+	let a = X.foco === "jogador" ? Y.pos : Lh.atores.get(X.foco)?.pos || Y.pos, o = Z.atual.yaw || 0;
+	wh.position.set(a.x + 1.2 * Math.cos(o) + 3.5 * Math.sin(o), 8, a.z - 1.2 * Math.sin(o) + 3.5 * Math.cos(o)), wh.target.position.set(a.x, .6, a.z), wh.intensity = Oh.atual?.spot ?? 26, X.modo === "jogo" ? (ug(), fg()) : Q.seta.hidden = !0, gh.render(_h, vh);
 }
-Qm(), wh(), Om ? qh() : km ? Jh() : Uh(), wh(), Hm.compile(Um, Wm), Hm.render(Um, Wm), requestAnimationFrame(() => {
+Eh(), Qh(), nh ? xg() : rh ? Sg() : _g(), Qh(), gh.compile(_h, vh), gh.render(_h, vh), requestAnimationFrame(() => {
 	let e = J("#carregando");
-	e.classList.add("saindo"), setTimeout(() => e.remove(), 900), ag(), (Om || km) && setTimeout(() => {
+	e.classList.add("saindo"), setTimeout(() => e.remove(), 900), Ng(), (nh || rh) && setTimeout(() => {
 		window.__promoPronta = !0;
 	}, 1500);
 }), window.__jogo = {
 	jogo: X,
-	motor: lh,
+	motor: Lh,
 	HISTORIA: Lu,
 	J: () => $,
 	jogador: Y,
 	cam: Z,
 	MODELOS: ef,
 	irPara: (e, t = 0, n = null) => {
-		let r = bm();
-		return n && (Object.assign(r.flags, n.flags || {}), Object.assign(r.confianca, n.confianca || {}), r.pistas = n.pistas || []), Vh(e, t, r, { pularConto: !0 });
+		let r = Jm();
+		return n && (Object.assign(r.flags, n.flags || {}), Object.assign(r.confianca, n.confianca || {}), r.pistas = n.pistas || []), hg(e, t, r, { pularConto: !0 });
 	},
 	medir: () => {
 		let e = (e, t, n) => {
-			let r = new F(e, t, n).project(Wm);
+			let r = new F(e, t, n).project(vh);
 			return {
 				x: (r.x + 1) / 2 * innerWidth,
 				y: (1 - r.y) / 2 * innerHeight
 			};
 		}, t = Y.pos, n = 0;
-		return Um.traverse((e) => {
+		return _h.traverse((e) => {
 			e.isLight && n++;
 		}), {
 			tela: `${innerWidth}x${innerHeight}`,
 			pxPorMetro: +(e(t.x + .5, 0, t.z).x - e(t.x - .5, 0, t.z).x).toFixed(1),
 			pessoaPx: +(e(t.x, 0, t.z).y - e(t.x, 1.75, t.z).y).toFixed(1),
-			triangulos: Hm.info.render.triangles,
-			drawCalls: Hm.info.render.calls,
+			triangulos: gh.info.render.triangles,
+			drawCalls: gh.info.render.calls,
 			luzes: n,
-			atores: lh.atores.size,
-			pixelRatio: Hm.getPixelRatio()
+			atores: Lh.atores.size,
+			pixelRatio: gh.getPixelRatio()
 		};
 	}
 };

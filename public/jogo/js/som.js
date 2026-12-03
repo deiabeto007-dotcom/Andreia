@@ -1,7 +1,10 @@
 /**
- * Som sintetizado (Web Audio), sem arquivos: drone grave, acender, apagar, portão e ameaça.
+ * Som sintetizado (Web Audio), sem arquivos: coro em estilo gregoriano, bordão grave, acender,
+ * apagar, portão e ameaça.
  * Mesmo princípio da imagem: poucos elementos, contidos, cada um com um significado.
  */
+import { Canto } from './canto.js';
+
 export class Som {
   constructor() {
     this.ctx = null;
@@ -24,14 +27,17 @@ export class Som {
     const ganhoDrone = ctx.createGain();
     ganhoDrone.gain.value = 0.05;
     filtro.connect(ganhoDrone).connect(this.mestre);
-    for (const [f, d] of [[55, -4], [82.4, 3], [110, 6]]) {
+    // bordão afinado na final do modo do canto (Ré): oitava abaixo, quinta e final
+    this.bordao = [[0.5, -4], [0.75, 3], [1, 6]].map(([m, d]) => {
       const o = ctx.createOscillator();
       o.type = 'sine';
-      o.frequency.value = f;
+      o.frequency.value = 146.83 * m;
       o.detune.value = d;
       o.connect(filtro);
       o.start();
-    }
+      o._mult = m;
+      return o;
+    });
     const lfo = ctx.createOscillator();
     lfo.frequency.value = 0.07;
     const lfoG = ctx.createGain();
@@ -50,11 +56,26 @@ export class Som {
     this.ganhoAmeaca.gain.value = 0;
     ru.connect(ruF).connect(this.ganhoAmeaca).connect(this.mestre);
     ru.start();
+
+    // coro em estilo gregoriano
+    this.canto = new Canto(ctx, this.mestre);
+    if (this._repertorio != null) this.canto.repertorio(this._repertorio);
+    this.canto.ligar(this.ligado);
+  }
+
+  /** Repertório do coro: 'titulo' ou o índice do capítulo. */
+  musica(chave) {
+    this._repertorio = chave;
+    if (!this.canto) return;
+    this.canto.repertorio(chave);
+    const f = this.canto.finalAtual;
+    for (const o of this.bordao) o.frequency.setTargetAtTime(f * o._mult, this.ctx.currentTime, 2);
   }
 
   alternar(ligado) {
     this.ligado = ligado;
     if (this.mestre) this.mestre.gain.setTargetAtTime(ligado ? 0.7 : 0, this.ctx.currentTime, 0.1);
+    this.canto?.ligar(ligado);
   }
 
   _tom(f0, f1, dur, vol, tipo = 'sine') {
@@ -150,6 +171,7 @@ export class Som {
   ameaca(nivel) {
     if (!this.ganhoAmeaca) return;
     this.ganhoAmeaca.gain.setTargetAtTime(Math.min(1, nivel) * 0.09, this.ctx.currentTime, 0.25);
+    this.canto?.abafar(nivel);
   }
 
   suspender() { this.ctx?.suspend?.(); }

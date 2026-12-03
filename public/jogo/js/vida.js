@@ -4,8 +4,8 @@
  * devagar (nunca bloqueiam o roteiro: a separação entre corpos os afasta do caminho).
  */
 const A = (especie, n = 1) => Array.from({ length: n }, () => ({ tipo: 'animal', especie, vagar: especie === 'galo' ? 1.6 : 2.4 }));
-const PASTOR = { nome: 'Pastor', spec: { base: 'homem-c', veste: 'veste3', manto: 'veste4', cabeca: 'lenco', corCabeca: 'linho', barba: 'cabelo', item: 'cajado' }, vagar: 2.2, vel: 0.9, fala: 'O Senhor é o meu pastor; nada me faltará.' };
-const CRIANCA = (i) => ({ nome: 'Criança', spec: { base: i % 2 ? 'mulher-c' : 'homem-d', mulher: !!(i % 2), veste: ['veste6', 'veste3', 'veste1', 'linho'][i % 4], manto: null, barba: null, cabeca: 'nada', item: null, altura: 1.12 + (i % 3) * 0.08 }, vagar: 3.2, vel: 1.7 });
+const PASTOR = { nome: 'Pastor', spec: { humano: 'homem-forte', base: 'homem-c', veste: 'veste3', manto: 'veste4', cabeca: 'lenco', corCabeca: 'linho', barba: 'cabelo', item: 'cajado' }, vagar: 2.2, vel: 0.9, fala: 'O Senhor é o meu pastor; nada me faltará.' };
+const CRIANCA = (i) => ({ nome: 'Criança', spec: { crianca: true, base: i % 2 ? 'mulher-c' : 'homem-d', mulher: !!(i % 2), veste: ['veste6', 'veste3', 'veste1', 'linho'][i % 4], manto: null, barba: null, cabeca: 'nada', item: null, altura: 1.12 + (i % 3) * 0.08 }, vagar: 3.2, vel: 1.7 });
 
 export const VIDA = [
   /* 0 entrada em Jerusalém */ [...A('ovelha', 3), ...A('cabra', 2), ...A('galo'), PASTOR, CRIANCA(0), CRIANCA(1), CRIANCA(2)],
