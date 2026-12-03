@@ -105,6 +105,7 @@ const ICON = {
   list: '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><rect x="3" y="4.5" width="3" height="3" rx="1"/><rect x="3" y="10.5" width="3" height="3" rx="1"/><rect x="3" y="16.5" width="3" height="3" rx="1"/><rect x="8" y="4.5" width="13" height="3" rx="1.5"/><rect x="8" y="10.5" width="13" height="3" rx="1.5"/><rect x="8" y="16.5" width="13" height="3" rx="1.5"/></g></svg>',
   home: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="currentColor"/></svg>',
   trophy: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v5a5 5 0 0 1-10 0zM7 5H3c0 4 2 6 4.5 6.3M17 5h4c0 4-2 6-4.5 6.3M10 14h4v3h-4zM7 18h10v3H7z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>',
+  camera: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.7l1.3-1.8h5l1.3 1.8h1.7A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z" fill="currentColor"/><circle cx="12" cy="12.5" r="3.6" fill="#1d1b4b"/><circle cx="12" cy="12.5" r="2" fill="currentColor"/></svg>',
   pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4.2" height="14" rx="1.4" fill="currentColor"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.4" fill="currentColor"/></svg>',
   restart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   sound: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
@@ -544,6 +545,9 @@ export class UI {
     const pauseBtn = h(`<button class="hud-pause icon-btn" aria-label="Pausar">${ICON.pause}</button>`);
     pauseBtn.addEventListener('click', () => this.requestPause());
     hud.appendChild(pauseBtn);
+    const camBtn = h(`<button class="hud-cam icon-btn" aria-label="Trocar câmera">${ICON.camera}</button>`);
+    camBtn.addEventListener('click', (e) => { e.stopPropagation(); this.onCameraCycle?.(); camBtn.blur(); });
+    hud.appendChild(camBtn);
     this.L.hud.appendChild(hud);
     this.hud = {
       el: hud, lapN: hud.querySelector('.lap-n'), lapT: hud.querySelector('.lap-t'), badge: hud.querySelector('.lapbadge'), time: hud.querySelector('.hud-time'),
@@ -716,6 +720,14 @@ export class UI {
   }
 
   // ============================================================ FLASH
+  /** small toast under the top HUD (e.g. camera mode name) */
+  toast(text) {
+    let t = this._toastEl;
+    if (!t) { t = this._toastEl = document.createElement('div'); t.className = 'hud-toast'; this.root.appendChild(t); }
+    t.textContent = text; t.classList.add('on');
+    clearTimeout(this._toastT); this._toastT = setTimeout(() => t.classList.remove('on'), 1400);
+  }
+
   flash(text, kind = '') {
     const kinds = { final: 'ot-red', 'VOLTA FINAL!': 'ot-red', lap: 'ot-cyan', miniTurbo: 'ot-orange', boost: 'ot-orange', hit: 'ot-red', good: 'ot-green', item: 'ot-yellow' };
     const cls = kinds[kind] || (/(FINAL|ÚLTIMA)/i.test(text) ? 'ot-red' : /TURBO/i.test(text) ? 'ot-orange' : 'ot-yellow');

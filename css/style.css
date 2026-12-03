@@ -633,3 +633,9 @@ html.is-touch .slot { width: 4.6em; height: 4.6em; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
 .rr.me .rr-run { color: rgba(29,27,75,.6); }
+
+/* camera switch button + toast */
+.hud-cam { position: absolute; right: calc(10.6em + var(--sr)); top: calc(.9em + var(--st)); pointer-events: auto; opacity: .85; }
+html.is-touch .hud-cam { right: calc(9.9em + var(--sr)); }
+.hud-toast { position: absolute; left: 50%; top: calc(5.2em + var(--st, 0px)); transform: translate(-50%, -6px); background: rgba(29,27,75,.92); color: #fff; font: 800 15px/1 'TK Nunito','Nunito',system-ui,sans-serif; padding: .6em 1em; border-radius: 999px; border: 2px solid rgba(255,255,255,.7); opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; z-index: 45; white-space: nowrap; }
+.hud-toast.on { opacity: 1; transform: translate(-50%, 0); }

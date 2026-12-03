@@ -169,6 +169,7 @@ async function startRace() {
   effects.setTheme?.(track.fxTheme || 'sunshine');
   items = new ItemSystem(scene, track, effects, audio);
   chase = new ChaseCamera(camera); // fresh camera every race (the finish orbit must not carry over)
+  chase.setMode?.(camMode);
   const ccClass = CC_CLASSES[cup.ccKey];
   // grid index 0 = pole. Race 1: player starts last (like the reference); later races: fewer points = better slot
   const finalGrid = cup.raceIndex === 0
@@ -206,6 +207,18 @@ async function startRace() {
   introTimer = 0;
 }
 let introTimer = 0;
+// camera modes: 'chase' (atrás), 'cockpit' (dentro do kart), 'far' (alta). Button in the HUD or key V.
+const CAM_LABEL = { chase: 'Câmera: atrás do kart', cockpit: 'Câmera: dentro do kart', far: 'Câmera: alta' };
+let camMode = 'chase';
+try { camMode = localStorage.getItem('kdb.cam') || 'chase'; } catch (e) {}
+function cycleCamera() {
+  if (!chase || !chase.cycleMode) return;
+  camMode = chase.cycleMode();
+  try { localStorage.setItem('kdb.cam', camMode); } catch (e) {}
+  ui.toast?.(CAM_LABEL[camMode] || camMode);
+}
+ui.onCameraCycle = () => { if (mode === 'race' || mode === 'countdown' || mode === 'finished') cycleCamera(); };
+addEventListener('keydown', (e) => { if ((e.key === 'v' || e.key === 'V') && !e.repeat && (mode === 'race' || mode === 'countdown')) cycleCamera(); });
 const startBeeps = new Audio('assets/largada.mp3');
 startBeeps.preload = 'auto'; startBeeps.volume = 0.9;
 function showStartSignal() {
@@ -461,7 +474,7 @@ let oppAudioT = 0; // opponent engine audio update throttle (~10 Hz)
   document.getElementById('boot')?.remove();
   tick();
   const q = new URLSearchParams(location.search);
-  window.__game = { get mode() { return mode; }, get karts() { return karts; }, get player() { return player; }, get cup() { return cup; }, get weather() { return weather; }, camera, get track() { return track; }, get ceremony() { return ceremony; }, renderer, ui, menuSong, victorySong, podiumSong, simulate(sec, h = 1 / 30) { for (let i = 0; i < sec / h; i++) step(h); } };
+  window.__game = { get mode() { return mode; }, get karts() { return karts; }, get player() { return player; }, get cup() { return cup; }, get weather() { return weather; }, camera, get track() { return track; }, get chase() { return chase; }, cycleCamera, get ceremony() { return ceremony; }, renderer, ui, menuSong, victorySong, podiumSong, simulate(sec, h = 1 / 30) { for (let i = 0; i < sec / h; i++) step(h); } };
   if (q.get('podium')) { // debug: ?podium=1 (cup: trophies + champagne) | ?podium=race (race: champagne only)
     const byId = (id) => CHARACTERS.find(c => c.id === id);
     const top = [byId('p3'), byId('p1'), byId('p2')];

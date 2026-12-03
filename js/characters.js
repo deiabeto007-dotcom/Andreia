@@ -1745,6 +1745,10 @@ export function createKartWithDriver(character, opts = {}) {
   const headAnchor = new THREE.Object3D(); headAnchor.name = 'headAnchor';
   headAnchor.position.set(0, D.hOff.y + headHalfH * (D.human ? 1.12 : 1.15) + 0.04, D.hOff.z);
   D.headPivot.add(headAnchor);
+  // eyeAnchor: driver's eye point (for the in-kart / cockpit camera)
+  const eyeAnchor = new THREE.Object3D(); eyeAnchor.name = 'eyeAnchor';
+  eyeAnchor.position.set(0, D.hOff.y + headHalfH * 0.05, D.hOff.z - headHalfH * 0.15);
+  D.headPivot.add(eyeAnchor);
   const headPoint = new THREE.Vector3(0, S.hip.y + D.headPivot.position.y + D.hOff.y + headHalfH + 0.25, S.hip.z + D.headPivot.position.z + D.hOff.z);
 
   // ---- state & animation ----
@@ -1761,6 +1765,8 @@ export function createKartWithDriver(character, opts = {}) {
     group, body, wheels, driver: D.driver, style: _glb && !opts.procedural ? 'realistic' : 'hightech', number, numberLabel: L.number, livery: L, wheelRadius, rearWheelRadius: rearR,
     exhaustPoints, rearWheelGroundPoints, driftSparkPoints: rearWheelGroundPoints, headPoint, headAnchor, portraitCanvas, shadowBlob: blob,
     steeringWheel: swSpin, turbineFan: fan,
+    eyeAnchor,
+    setFirstPerson(on) { if (D.head) D.head.visible = !on; },
     setSteer(angle) {
       const a = clamp(angle || 0, -0.7, 0.7); st.steer = a;
       wheels.fl.userData.pivot.rotation.y = -a; wheels.fr.userData.pivot.rotation.y = -a;

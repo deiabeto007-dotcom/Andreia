@@ -11,6 +11,7 @@ const _look = new THREE.Vector3();
 const _des = new THREE.Vector3();
 const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();
+const _q1 = new THREE.Quaternion();
 
 export const CAMERA_TUNING = {
   dist: 4.6, height: 1.95, lookAhead: 4.5, lookHeight: 0.95,
@@ -40,6 +41,7 @@ export class ChaseCamera {
     this._orbitKart = null; this._orbitAng = 0;
     this._groundY = 0;
     this._snapped = false;
+    this.mode = 'chase';
   }
 
   // ---------------------------------------------------------------- public API
@@ -90,7 +92,9 @@ export class ChaseCamera {
     const lookBack = !!(opts && opts.lookBack);
     if (this._intro && !this._introDone) return this._updateIntro(dt, kart);
     if (!kart) return true;
-    if (this._orbitKart) { this._updateOrbit(dt, this._orbitKart); return true; }
+    if (this._orbitKart) { this._setFP(null); this._updateOrbit(dt, this._orbitKart); return true; }
+    if (this.mode === 'cockpit' && kart.model && kart.model.eyeAnchor && !lookBack) { this._updateCockpit(dt, kart); return true; }
+    this._setFP(null);
     if (!this._snapped || this.focus.distanceToSquared(kart.position) > 900) { this.snapTo(kart); return true; }
 
     // yaw: follows heading with lag; swings with drift (visual nose angle + slide direction)
@@ -114,8 +118,9 @@ export class ChaseCamera {
     const sp = clamp(Math.abs(kart.speed || 0) / top, 0, 1.4);
     const boosting = (kart.boostTimer || 0) > 0;
     const small = (kart.shrinkTimer || 0) > 0;
-    this.dist = damp(this.dist, CAMERA_TUNING.dist * (small ? 0.8 : 1) - 0.4 + sp * 0.5 + (boosting ? 0.45 : 0), 3, dt);
-    this.height = damp(this.height, CAMERA_TUNING.height * (small ? 0.8 : 1), 3, dt);
+    const far = this.mode === 'far' ? 1.75 : 1;
+    this.dist = damp(this.dist, (CAMERA_TUNING.dist * (small ? 0.8 : 1) - 0.4 + sp * 0.5 + (boosting ? 0.45 : 0)) * far, 3, dt);
+    this.height = damp(this.height, CAMERA_TUNING.height * (small ? 0.8 : 1) * (far > 1 ? 1.9 : 1), 3, dt);
     const { fovMin, fovMax } = CAMERA_TUNING;
     const fovT = clamp(fovMin + (fovMax - fovMin) * (0.65 * clamp(sp, 0, 1) + (boosting ? 0.5 : 0) + ((kart.starTimer || 0) > 0 ? 0.2 : 0)), fovMin, fovMax);
     this.fov = damp(this.fov, fovT, boosting ? 5 : 2.5, dt);
@@ -124,6 +129,35 @@ export class ChaseCamera {
     this._chasePose(kart, lookBack, _des, _look);
     this._apply(_des, _look, dt);
     return true;
+  }
+
+  // ---------------------------------------------------------------- camera modes
+  /** 'chase' (default), 'cockpit' (inside the kart, driver's eyes), 'far' (high, wide). */
+  setMode(m) { this.mode = ['chase', 'cockpit', 'far'].includes(m) ? m : 'chase'; this._fpBlend = 0; return this.mode; }
+  cycleMode() { const L = ['chase', 'cockpit', 'far']; return this.setMode(L[(L.indexOf(this.mode || 'chase') + 1) % L.length]); }
+  _setFP(kart) {
+    if (this._fpKart && this._fpKart !== kart) { try { this._fpKart.model.setFirstPerson?.(false); } catch (e) { /* */ } this.camera.near = this._near0 ?? this.camera.near; this.camera.updateProjectionMatrix(); }
+    if (kart && this._fpKart !== kart) { this._near0 = this.camera.near; try { kart.model.setFirstPerson?.(true); } catch (e) { /* */ } this.camera.near = 0.04; this.camera.updateProjectionMatrix(); }
+    this._fpKart = kart || null;
+  }
+  _updateCockpit(dt, kart) {
+    this._setFP(kart);
+    const m = kart.model, cam = this.camera;
+    m.group.updateMatrixWorld(true);
+    m.eyeAnchor.getWorldPosition(_des);
+    m.group.getWorldQuaternion(_q1);
+    // look slightly down the road, follow body pitch/roll but damp the shake a little
+    _look.set(0, -0.3, 1).applyQuaternion(_q1).multiplyScalar(10).add(_des);
+    cam.position.copy(_des);
+    cam.up.set(0, 1, 0);
+    cam.lookAt(_look);
+    const top = Math.max(1, kart.baseMaxSpeed || 30);
+    const sp = clamp(Math.abs(kart.speed || 0) / top, 0, 1.4);
+    const fovT = 80 + 8 * clamp(sp, 0, 1) + ((kart.boostTimer || 0) > 0 ? 6 : 0);
+    this.fov = damp(this.fov, fovT, 3, dt);
+    if (Math.abs(cam.fov - this.fov) > 0.01) { cam.fov = this.fov; cam.updateProjectionMatrix(); }
+    if (this.shakeAmount > 0.002) { const a = this.shakeAmount * 0.04; cam.rotation.x += (Math.random() - 0.5) * a; cam.rotation.y += (Math.random() - 0.5) * a; this.shakeAmount *= Math.exp(-5 * dt); }
+    this.position.copy(cam.position); this.focus.copy(kart.position); this.yaw = kart.yaw;
   }
 
   // ---------------------------------------------------------------- internals
