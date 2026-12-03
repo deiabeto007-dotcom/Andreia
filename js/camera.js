@@ -16,6 +16,7 @@ const _q1 = new THREE.Quaternion();
 export const CAMERA_TUNING = {
   dist: 4.6, height: 1.95, lookAhead: 4.5, lookHeight: 0.95,
   fovMin: 68, fovMax: 80,
+  cockpitBack: 0.36, cockpitUp: 0.17, cockpitDrop: 1.5, // in-kart camera offsets from the steering wheel
   yawLag: 6.0,          // higher = tighter follow on turns
   driftSwing: 0.5,      // fraction of the drift visual angle / slide the camera swings with
   introSegment: 2.6,    // seconds per keyframe segment
@@ -144,10 +145,19 @@ export class ChaseCamera {
     this._setFP(kart);
     const m = kart.model, cam = this.camera;
     m.group.updateMatrixWorld(true);
-    m.eyeAnchor.getWorldPosition(_des);
     m.group.getWorldQuaternion(_q1);
-    // look slightly down the road, follow body pitch/roll but damp the shake a little
-    _look.set(0, -0.3, 1).applyQuaternion(_q1).multiplyScalar(10).add(_des);
+    if (m.steeringWheelGroup) {
+      // onboard-camera framing (like a helmet/chest cam): just behind and above the wheel, wheel in the lower middle
+      m.steeringWheelGroup.getWorldPosition(_a);
+      _b.set(0, 0, 1).applyQuaternion(_q1); // kart forward
+      const sc = m.group.scale.x || 1;
+      _des.copy(_a).addScaledVector(_b, -CAMERA_TUNING.cockpitBack * sc);
+      _des.y += CAMERA_TUNING.cockpitUp * sc;
+      _look.copy(_des).addScaledVector(_b, 10); _look.y -= CAMERA_TUNING.cockpitDrop;
+    } else {
+      m.eyeAnchor.getWorldPosition(_des);
+      _look.set(0, -0.3, 1).applyQuaternion(_q1).multiplyScalar(10).add(_des);
+    }
     cam.position.copy(_des);
     cam.up.set(0, 1, 0);
     cam.lookAt(_look);

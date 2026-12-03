@@ -9,7 +9,7 @@ import { ItemSystem } from './items.js';
 import { Effects } from './effects.js';
 import { UI } from './ui.js';
 import { InputManager } from './input.js';
-import { AudioManager } from './audio.js';
+import { AudioManager, gearFor, gearRpm, KART_ENGINE } from './audio.js';
 import { Weather, rollWeather } from './weather.js';
 import { createPodiumCeremony } from './podium.js';
 
@@ -210,11 +210,12 @@ let introTimer = 0;
 // camera modes: 'chase' (atrás), 'cockpit' (dentro do kart), 'far' (alta). Button in the HUD or key V.
 const CAM_LABEL = { chase: 'Câmera: atrás do kart', cockpit: 'Câmera: dentro do kart', far: 'Câmera: alta' };
 let camMode = 'chase';
-try { camMode = localStorage.getItem('kdb.cam') || 'chase'; } catch (e) {}
+camMode = 'cockpit'; // default: inside the kart
+try { camMode = localStorage.getItem('kdb.cam2') || 'cockpit'; } catch (e) {}
 function cycleCamera() {
   if (!chase || !chase.cycleMode) return;
   camMode = chase.cycleMode();
-  try { localStorage.setItem('kdb.cam', camMode); } catch (e) {}
+  try { localStorage.setItem('kdb.cam2', camMode); } catch (e) {}
   ui.toast?.(CAM_LABEL[camMode] || camMode);
 }
 ui.onCameraCycle = () => { if (mode === 'race' || mode === 'countdown' || mode === 'finished') cycleCamera(); };
@@ -449,6 +450,14 @@ function step(dt) {
       player, karts: sorted, raceTime: player.finished ? player.finishTime : raceTime, totalLaps: DEFAULT_LAPS, track,
       itemRolling: !!player.itemRolling, item: player.item, itemCount: player.itemCount || 0,
     });
+    // F1 steering-wheel display (only rendered in the in-kart camera)
+    if (chase?.mode === 'cockpit' && player.model?.setDash) {
+      const s01 = Math.min(1.2, Math.abs(player.speed) / (player.maxSpeed || 30));
+      const em = audio._engineModel, E = KART_ENGINE;
+      const g = em ? em.gear : gearFor(s01), rpm = em ? em.rpm : gearRpm(s01, g);
+      player.model.setDash({ speed: Math.abs(player.speed) * 3.6, gear: Math.abs(player.speed) < 0.5 && mode !== 'race' ? 'N' : g,
+        rpmN: (rpm - E.idle) / (E.max - E.idle), shift: (rpm - 9000) / (E.max - 9000), pos: player.rank, lap: Math.min(player.lap || 1, DEFAULT_LAPS), laps: DEFAULT_LAPS });
+    }
     audio.setEngine?.(Math.min(1, Math.abs(player.speed) / (player.maxSpeed || 30)), player.boostTimer > 0, !!player.drifting, player.autopilot ? 1 : (inp.throttle || 0));
     if ((oppAudioT += dt) >= 0.1) { oppAudioT = 0; audio.setOpponents?.(AudioManager.opponentsFrom?.(player, karts) || []); }
     // stuck-safety: if everyone else finished long ago, end
