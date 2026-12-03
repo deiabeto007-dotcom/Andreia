@@ -214,7 +214,7 @@ function hairTexture(kind, baseHex) {
 // Face textures
 const _faces = new Map(); // id -> {texture, canvas, skin: Color, img, promise, ready}
 function loadImage(url) {
-  return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('img ' + url)); im.src = url; });
+  return new Promise((res, rej) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = () => rej(new Error('img ' + url)); im.src = url; });
 }
 function getFace(character) {
   if (_faces.has(character.id)) return _faces.get(character.id);
