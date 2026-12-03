@@ -1324,7 +1324,7 @@ function mergeList(list) { return list.length ? mergeGeometries(list, false) : n
 
 // Seated driver layout (kart body space). GLB kart: seat measured from the model (pan y≈0.16, back z≈-0.37).
 const SEAT_GLB = {
-  hip: new THREE.Vector3(0, 0.262, -0.262), recline: 0.27, k: 1.0, headK: 0.35,
+  hip: new THREE.Vector3(0, 0.205, -0.30), recline: 0.42, k: 0.9, headK: 0.33,
   knee: [0.19, 0.48, 0.2], ankle: [0.165, 0.215, 0.61], foot: [0, 0.4, 1],
   sw: { pos: new THREE.Vector3(0, 0.562, 0.209), tilt: 0.6, scale: 1.15 },
 };
@@ -1730,7 +1730,10 @@ function buildGlbKart(G, group, body, L, ch, castShadow, opts = {}) {
     const w = G.wheels[key];
     const pivot = new THREE.Group(); pivot.position.copy(w.pos); group.add(pivot);
     const spin = new THREE.Group(); pivot.add(spin);
-    const wm = new THREE.Mesh(w.geo, bodyMat); wm.castShadow = castShadow; wm.receiveShadow = true; spin.add(wm);
+    // clean procedural kart slick in place of the scanned wheel (the decimated scan looked torn/peeling)
+    const front = key[0] === 'f', R = front ? GLB.wheelR.f : GLB.wheelR.r, Wd = front ? 0.135 : 0.205, side = w.pos.x >= 0 ? 1 : -1;
+    const wg = sharedGeo('glb-slick-' + key, () => makeWheelGeometry(R, Wd, side));
+    const wm = new THREE.Mesh(wg, [tyreMat(), rimBlackMat(), chromeMat(), tyreMat()]); wm.castShadow = castShadow; wm.receiveShadow = true; spin.add(wm);
     spin.userData.radius = key[0] === 'f' ? GLB.wheelR.f : GLB.wheelR.r; spin.userData.pivot = pivot;
     wheels[key] = spin;
   }
