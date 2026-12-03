@@ -168,6 +168,7 @@ async function startRace() {
   effects = new Effects(scene, camera);
   effects.setTheme?.(track.fxTheme || 'sunshine');
   items = new ItemSystem(scene, track, effects, audio);
+  items.boxesEnabled = false; // no surprise boxes: pure racing
   chase = new ChaseCamera(camera); // fresh camera every race (the finish orbit must not carry over)
   chase.setMode?.(camMode);
   const ccClass = CC_CLASSES[cup.ccKey];

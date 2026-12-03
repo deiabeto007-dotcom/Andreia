@@ -639,3 +639,8 @@ html.is-touch .slot { width: 4.6em; height: 4.6em; }
 html.is-touch .hud-cam { right: calc(9.9em + var(--sr)); }
 .hud-toast { position: absolute; left: 50%; top: calc(5.2em + var(--st, 0px)); transform: translate(-50%, -6px); background: rgba(29,27,75,.92); color: #fff; font: 800 15px/1 'TK Nunito','Nunito',system-ui,sans-serif; padding: .6em 1em; border-radius: 999px; border: 2px solid rgba(255,255,255,.7); opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; z-index: 45; white-space: nowrap; }
 .hud-toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+/* no item boxes in the game: hide item slot and item button */
+.hud-item, .tc-item { display: none !important; }
+.hud-pause, html.is-touch .hud-pause { right: calc(.9em + var(--sr)); }
+.hud-cam, html.is-touch .hud-cam { right: calc(4.2em + var(--sr)); }
