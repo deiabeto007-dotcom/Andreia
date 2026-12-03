@@ -215,7 +215,7 @@ export class KartEngineSynth {
     this.inG.gain.setTargetAtTime(inV * 0.5, t, 0.04);
     this.inAM.gain.setTargetAtTime(inV * 0.5, t, 0.04);
     // overall level: louder on load, quieter on overrun
-    let vol = (0.085 + rpmN * 0.04) * (0.62 + 0.38 * load) + load * 0.022;
+    let vol = ((0.085 + rpmN * 0.04) * (0.62 + 0.38 * load) + load * 0.022) * (st.toneMul ?? 1);
     if (this._wasSilent) { this.out.gain.cancelScheduledValues(t); this.out.gain.setValueAtTime(this.out.gain.value, t); this._wasSilent = false; }
     this.out.gain.setTargetAtTime(vol, t, 0.05);
     // lift-off crackle & pops
@@ -252,18 +252,19 @@ export class KartEngineSynth {
 
 /** Pool of quiet opponent engine voices (osc -> shaper-free lowpass -> gain -> panner). */
 export class OpponentEngines {
-  constructor(ctx, dest, n = 3) {
-    this.ctx = ctx; this.voices = [];
+  constructor(ctx, dest, n = 3, buf = null) {
+    this.ctx = ctx; this.voices = []; this.buf = buf;
     const wave = engineWave(ctx, 999, 40, 0.8);
     for (let i = 0; i < n; i++) {
       const v = { id: null };
-      v.osc = ctx.createOscillator(); v.osc.setPeriodicWave(wave); v.osc.frequency.value = 60;
+      if (buf) { v.osc = ctx.createBufferSource(); v.osc.buffer = buf; v.osc.loop = true; v.osc.playbackRate.value = 0.5; v.isSample = true; }
+      else { v.osc = ctx.createOscillator(); v.osc.setPeriodicWave(wave); v.osc.frequency.value = 60; }
       v.lp = ctx.createBiquadFilter(); v.lp.type = 'lowpass'; v.lp.frequency.value = 1200; v.lp.Q.value = 0.9;
       v.g = ctx.createGain(); v.g.gain.value = 0;
       v.pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
       v.osc.connect(v.lp); v.lp.connect(v.g);
       if (v.pan) { v.g.connect(v.pan); v.pan.connect(dest); } else v.g.connect(dest);
-      v.osc.start(ctx.currentTime);
+      if (v.isSample) v.osc.start(ctx.currentTime, Math.random() * buf.duration); else v.osc.start(ctx.currentTime);
       v.jit = rng(31 + i * 7);
       this.voices.push(v);
     }
@@ -282,16 +283,42 @@ export class OpponentEngines {
       const dop = 340 / (340 - clamp(o.closing || 0, -60, 60));
       const f0 = (rpm / 60) * dop;
       const d = Math.max(1, o.distance);
-      const vol = 0.07 * (0.55 + 0.45 * s) / (1 + (d / 7) ** 2);
+      const vol = (v.isSample ? 0.45 : 0.07) * (0.55 + 0.45 * s) / (1 + (d / 7) ** 2);
       const cut = 500 + 3000 * (0.4 + 0.6 * s) / (1 + d / 18);
-      if (v.fresh) { v.osc.frequency.setValueAtTime(f0, t); v.lp.frequency.setValueAtTime(cut, t); v.fresh = false; }
-      v.osc.frequency.setTargetAtTime(f0, t, 0.06);
+      const P = v.isSample ? v.osc.playbackRate : v.osc.frequency, pv = v.isSample ? clamp(f0 / REC_F0, 0.16, 1.3) : f0;
+      if (v.fresh) { P.setValueAtTime(pv, t); v.lp.frequency.setValueAtTime(cut, t); v.fresh = false; }
+      P.setTargetAtTime(pv, t, 0.06);
       v.lp.frequency.setTargetAtTime(cut, t, 0.08);
       v.g.gain.setTargetAtTime(vol, t, 0.1);
       if (v.pan) v.pan.pan.setTargetAtTime(clamp((o.pan || 0) * 0.8, -0.9, 0.9), t, 0.1);
     }
   }
   silence(t) { for (const v of this.voices) { v.id = null; v.g.gain.setTargetAtTime(0, t, 0.1); } }
+}
+
+// Real recorded kart engine (assets/kart-engine.mp3: seamless loop recorded at ~REC_F0 Hz firing frequency).
+// Pitch follows rpm through playbackRate; throttle opens the filter and raises the level.
+const ENGINE_SAMPLE_URL = new URL('../assets/kart-engine.mp3', import.meta.url).href;
+const REC_F0 = 238; // measured firing frequency of the loop (~14,300 rpm)
+class SampleEngine {
+  constructor(ctx, buf, dest) {
+    this.ctx = ctx;
+    this.src = ctx.createBufferSource(); this.src.buffer = buf; this.src.loop = true;
+    this.src.playbackRate.value = 0.3;
+    this.lp = ctx.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 4000; this.lp.Q.value = 0.6;
+    this.g = ctx.createGain(); this.g.gain.value = 0;
+    this.src.connect(this.lp); this.lp.connect(this.g); this.g.connect(dest);
+    this.src.start(ctx.currentTime, Math.random() * buf.duration);
+  }
+  update(m, t) {
+    const rpmN = clamp(m.rpmN ?? 0, 0, 1.2), load = clamp(m.load ?? 1, 0, 1);
+    const rate = clamp((m.rpm / 60) / REC_F0, 0.16, 1.25);
+    this.src.playbackRate.setTargetAtTime(rate, t, 0.03);
+    this.lp.frequency.setTargetAtTime(900 + rpmN * 2500 + load * (2500 + rpmN * 9000), t, 0.05);
+    const vol = (0.55 + 0.45 * rpmN) * (0.45 + 0.55 * load) * 0.95;
+    this.g.gain.setTargetAtTime(vol, t, 0.05);
+  }
+  silence(t) { this.g.gain.setTargetAtTime(0, t, 0.08); }
 }
 
 export class AudioManager {
@@ -588,6 +615,11 @@ export class AudioManager {
     this._engine = new KartEngineSynth(ctx, this.noiseBuf, this._engineBus);
     this._engineModel = new KartEngineModel();
     this._opp = null;
+    if (!this._sampleReq) {
+      this._sampleReq = fetch(ENGINE_SAMPLE_URL).then((r) => r.arrayBuffer()).then((ab) => new Promise((res, rej) => ctx.decodeAudioData(ab, res, rej)))
+        .then((buf) => { this._engineBuf = buf; this._sample = new SampleEngine(ctx, buf, this._engineBus); if (this._opp) this._opp.silence(ctx.currentTime); this._opp = null; })
+        .catch((e) => dbg(e));
+    } else if (this._engineBuf && !this._sample) this._sample = new SampleEngine(ctx, this._engineBuf, this._engineBus);
   }
 
   /** setEngine(speed01, boosting, drifting, throttle?) — also accepts setEngine(speed01, {boosting, drifting, offroad, throttle}).
@@ -609,7 +641,9 @@ export class AudioManager {
       const s = clamp(Math.abs(speed01 || 0), 0, 1.4);
       const th = (typeof state.throttle === 'number' && isFinite(state.throttle)) ? clamp(state.throttle, 0, 1) : undefined;
       const m = this._engineModel.step(s, th, !!state.boosting, dt);
-      this._engine.update({ ...m, speed01: s, drift: state.drifting ? 1 : 0, offroad: state.offroad ? 1 : 0, boost: state.boosting ? 1 : 0 }, this.ctx.currentTime);
+      const E = KART_ENGINE; const rpmN = clamp(m.rpmN ?? (m.rpm - E.idle) / (E.max - E.idle), 0, 1.2);
+      if (this._sample) this._sample.update({ ...m, rpmN }, this.ctx.currentTime);
+      this._engine.update({ ...m, speed01: s, drift: state.drifting ? 1 : 0, offroad: state.offroad ? 1 : 0, boost: state.boosting ? 1 : 0, toneMul: this._sample ? 0 : 1 }, this.ctx.currentTime);
     } catch (e) { dbg(e); }
   }
 
@@ -619,7 +653,7 @@ export class AudioManager {
     try {
       if (!this.ctx || !this.unlocked || !Array.isArray(list)) return;
       if (!this._engine) this._buildEngine();
-      if (!this._opp) this._opp = new OpponentEngines(this.ctx, this._engineBus, 3);
+      if (!this._opp) this._opp = new OpponentEngines(this.ctx, this._engineBus, 3, this._engineBuf);
       this._oppLastCall = performance.now();
       this._opp.update(list, this.ctx.currentTime);
     } catch (e) { dbg(e); }
@@ -645,6 +679,7 @@ export class AudioManager {
     try {
       if (!this._engine) return; const t = this.ctx.currentTime;
       this._engine.silence(t);
+      if (this._sample) this._sample.silence(t);
       if (this._opp) this._opp.silence(t);
     } catch (e) { /* */ }
   }

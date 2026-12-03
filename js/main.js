@@ -168,7 +168,7 @@ async function startRace() {
   effects = new Effects(scene, camera);
   effects.setTheme?.(track.fxTheme || 'sunshine');
   items = new ItemSystem(scene, track, effects, audio);
-  chase = chase || new ChaseCamera(camera);
+  chase = new ChaseCamera(camera); // fresh camera every race (the finish orbit must not carry over)
   const ccClass = CC_CLASSES[cup.ccKey];
   // grid index 0 = pole. Race 1: player starts last (like the reference); later races: fewer points = better slot
   const finalGrid = cup.raceIndex === 0
@@ -206,6 +206,30 @@ async function startRace() {
   introTimer = 0;
 }
 let introTimer = 0;
+const startBeeps = new Audio('assets/largada.mp3');
+startBeeps.preload = 'auto'; startBeeps.volume = 0.9;
+function showStartSignal() {
+  if (!document.getElementById('start-signal-css')) {
+    const st = document.createElement('style'); st.id = 'start-signal-css';
+    st.textContent = `.start-signal{position:absolute;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;gap:clamp(6px,1.6vw,12px);padding:clamp(8px,1.6vw,12px) clamp(10px,2vw,16px);background:linear-gradient(#22222a,#0c0c10);border:3px solid #3a3a46;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.5);z-index:40;pointer-events:none;transition:opacity .4s}
+.start-signal i{width:clamp(22px,5vw,40px);height:clamp(22px,5vw,40px);border-radius:50%;background:radial-gradient(circle at 35% 35%,#3b1212,#160606);box-shadow:inset 0 2px 6px rgba(0,0,0,.8);transition:background .08s,box-shadow .08s}
+.start-signal i.on{background:radial-gradient(circle at 35% 35%,#ff8a8a,#e11d1d 45%,#7a0000);box-shadow:0 0 18px 4px rgba(255,40,40,.75),inset 0 -3px 6px rgba(0,0,0,.35)}
+.start-signal.go i{background:radial-gradient(circle at 35% 35%,#b6ffb8,#22c534 45%,#0b5c14);box-shadow:0 0 18px 5px rgba(60,255,90,.75)}
+.start-signal.out{opacity:0}`;
+    document.head.appendChild(st);
+  }
+  const el = document.createElement('div'); el.className = 'start-signal';
+  el.innerHTML = '<i></i><i></i><i></i>';
+  document.getElementById('ui').appendChild(el);
+  const lights = [...el.children];
+  return {
+    set(n) { // n = 3,2,1 -> light 1,2,3 red; 0 -> all green
+      if (n > 0) lights.forEach((l, i) => l.classList.toggle('on', i < 4 - n));
+      else { lights.forEach((l) => l.classList.remove('on')); el.classList.add('go'); }
+    },
+    remove() { el.classList.add('out'); setTimeout(() => el.remove(), 450); },
+  };
+}
 
 async function beginCountdown() {
   mode = 'countdown';
@@ -213,8 +237,16 @@ async function beginCountdown() {
   chase.snapTo(player);
   ui.showHUD(true);
   input.setTouchVisible?.(true);
-  ui.onCountdownTick = (n) => { try { track?.startLights?.setLights?.(4 - n); } catch (e) {} };
-  await ui.countdown(audio);
+  // start signal: real start-beeps recording + a light panel on screen, synced with the 3-2-1-JÁ countdown
+  const sig = showStartSignal();
+  ui.onCountdownTick = (n) => { try { track?.startLights?.setLights?.(4 - n); } catch (e) {} sig.set(n); };
+  const origPlay = audio.play;
+  if (!audio.muted) {
+    try { startBeeps.currentTime = 0; startBeeps.play().catch(() => {}); } catch (e) {}
+    audio.play = function (name, o) { if (name === 'countdown' || name === 'go') return; return origPlay.call(this, name, o); };
+  }
+  try { await ui.countdown(audio); } finally { audio.play = origPlay; }
+  setTimeout(() => sig.remove(), 1200);
   try { track?.startLights?.setGo?.(); } catch (e) {}
   if (mode !== 'countdown') return;
   mode = 'race';
@@ -429,7 +461,7 @@ let oppAudioT = 0; // opponent engine audio update throttle (~10 Hz)
   document.getElementById('boot')?.remove();
   tick();
   const q = new URLSearchParams(location.search);
-  window.__game = { get mode() { return mode; }, get karts() { return karts; }, get player() { return player; }, get cup() { return cup; }, get weather() { return weather; }, get ceremony() { return ceremony; }, renderer, ui, menuSong, victorySong, podiumSong, simulate(sec, h = 1 / 30) { for (let i = 0; i < sec / h; i++) step(h); } };
+  window.__game = { get mode() { return mode; }, get karts() { return karts; }, get player() { return player; }, get cup() { return cup; }, get weather() { return weather; }, camera, get track() { return track; }, get ceremony() { return ceremony; }, renderer, ui, menuSong, victorySong, podiumSong, simulate(sec, h = 1 / 30) { for (let i = 0; i < sec / h; i++) step(h); } };
   if (q.get('podium')) { // debug: ?podium=1 (cup: trophies + champagne) | ?podium=race (race: champagne only)
     const byId = (id) => CHARACTERS.find(c => c.id === id);
     const top = [byId('p3'), byId('p1'), byId('p2')];
