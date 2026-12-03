@@ -99,6 +99,16 @@ function buildMelody(song) {
 //   + tyre scrub (band-passed noise 1-3 kHz) + squeal (narrow band, wobbling) while drifting; off-road rumble.
 // =====================================================================================================
 export const KART_ENGINE = { idle: 2700, clutch: 5600, max: 14800, boostMax: 16200 };
+// 5-speed gearbox (shifter kart): speed01 at which each gear reaches max rpm, and the rpm the engine drops to after an upshift.
+export const GEARS = { top: [0.19, 0.37, 0.56, 0.77, 1.0], shiftRpm: [5600, 9300, 10200, 10900, 11500] };
+/** rpm for a given speed in a given gear (1..5); exported so opponents use the same curve */
+export function gearRpm(s, g) {
+  const E = KART_ENGINE, i = clamp(g, 1, 5) - 1;
+  const lo = i === 0 ? 0 : GEARS.top[i - 1], hi = GEARS.top[i];
+  const t = clamp((s - lo) / Math.max(1e-3, hi - lo), 0, 1.15);
+  return GEARS.shiftRpm[i] + (E.max - GEARS.shiftRpm[i]) * t;
+}
+export function gearFor(s) { let g = 1; while (g < 5 && s > GEARS.top[g - 1]) g++; return g; }
 
 function shaperCurve(n = 1024) {
   const c = new Float32Array(n), k = 0.18, t0 = Math.tanh(k);
@@ -120,7 +130,7 @@ function engineWave(ctx, seed, nh = 56, tilt = 0.72) {
 
 /** Pure rpm/load model (no audio). step(speed01, throttle|undefined, boosting, dt) -> {rpm, load, rpmN, liftoff} */
 export class KartEngineModel {
-  constructor() { this.rpm = KART_ENGINE.idle; this.load = 0; this.prevS = 0; this.thIn = 0; this.liftoff = 0; this.prevTh = 0; }
+  constructor() { this.rpm = KART_ENGINE.idle; this.load = 0; this.prevS = 0; this.thIn = 0; this.liftoff = 0; this.prevTh = 0; this.gear = 1; this.shiftT = 0; this.shifted = 0; }
   step(s, throttle, boost, dt) {
     const E = KART_ENGINE;
     let th = throttle;
@@ -132,17 +142,25 @@ export class KartEngineModel {
     }
     this.prevS = s;
     const ceil = boost ? E.boostMax : E.max;
-    let target = Math.min(ceil, s * E.max * (boost ? 1.1 : 1)); // direct drive: rpm ~ wheel speed
+    // 5-speed gearbox: upshift at the top of each gear (rpm falls back), downshift when slowing
+    const prevGear = this.gear;
+    if (this.gear < 5 && s > GEARS.top[this.gear - 1] * 0.985) this.gear++;
+    else if (this.gear > 1 && s < (this.gear > 2 ? GEARS.top[this.gear - 3] : 0) + (GEARS.top[this.gear - 2] - (this.gear > 2 ? GEARS.top[this.gear - 3] : 0)) * 0.45) this.gear--;
+    if (this.gear > prevGear) { this.shiftT = 0.14; this.shifted = 1; }
+    this.shiftT = Math.max(0, this.shiftT - dt);
+    let target = Math.min(ceil, gearRpm(s, this.gear) * (boost ? 1.06 : 1));
     const floor = E.idle + (E.clutch - E.idle) * clamp(th * 1.4, 0, 1); // centrifugal clutch slip below engagement
     target = Math.max(target, floor);
     const tau = target > this.rpm ? (th > 0.3 ? 0.07 : 0.18) : (th > 0.3 ? 0.1 : 0.16);
     this.rpm += (target - this.rpm) * (1 - Math.exp(-dt / tau));
-    this.load += (th - this.load) * (1 - Math.exp(-dt / (th > this.load ? 0.04 : 0.07)));
+    const thEff = this.shiftT > 0 ? th * 0.25 : th; // brief throttle cut while shifting
+    this.load += (thEff - this.load) * (1 - Math.exp(-dt / (thEff > this.load ? 0.04 : 0.05)));
     if (this.prevTh > 0.5 && th < 0.25 && this.rpm > 6500) this.liftoff = 0.55 + 0.5 * Math.min(1, (this.rpm - 6500) / 7000);
     this.liftoff = Math.max(0, this.liftoff - dt);
     if (th > 0.5) this.liftoff = 0;
     this.prevTh = th;
-    return { rpm: this.rpm, load: this.load, rpmN: clamp((this.rpm - E.idle) / (E.max - E.idle), 0, 1.2), liftoff: this.liftoff };
+    const shifted = this.shifted; this.shifted = 0;
+    return { rpm: this.rpm, load: this.load, rpmN: clamp((this.rpm - E.idle) / (E.max - E.idle), 0, 1.2), liftoff: this.liftoff, gear: this.gear, shifted };
   }
 }
 
@@ -279,7 +297,7 @@ export class OpponentEngines {
     for (const [o, , v] of assign) {
       if (!v) continue;
       const s = clamp(o.speed01 ?? 0, 0, 1.3);
-      const rpm = Math.max(E.clutch * 0.9, Math.min(o.boosting ? E.boostMax : E.max, s * E.max)) * (1 + (v.jit() - 0.5) * 0.01);
+      const rpm = Math.max(E.clutch * 0.9, Math.min(o.boosting ? E.boostMax : E.max, gearRpm(s, gearFor(s)))) * (1 + (v.jit() - 0.5) * 0.01);
       const dop = 340 / (340 - clamp(o.closing || 0, -60, 60));
       const f0 = (rpm / 60) * dop;
       const d = Math.max(1, o.distance);
@@ -298,7 +316,7 @@ export class OpponentEngines {
 
 // Real recorded kart engine (assets/kart-engine.mp3: seamless loop recorded at ~REC_F0 Hz firing frequency).
 // Pitch follows rpm through playbackRate; throttle opens the filter and raises the level.
-const ENGINE_SAMPLE_URL = new URL('../assets/kart-engine.mp3', import.meta.url).href;
+const ENGINE_SAMPLE_URL = new URL('../assets/kart-engine2.mp3', import.meta.url).href;
 const REC_F0 = 238; // measured firing frequency of the loop (~14,300 rpm)
 class SampleEngine {
   constructor(ctx, buf, dest) {
@@ -312,10 +330,13 @@ class SampleEngine {
   }
   update(m, t) {
     const rpmN = clamp(m.rpmN ?? 0, 0, 1.2), load = clamp(m.load ?? 1, 0, 1);
-    const rate = clamp((m.rpm / 60) / REC_F0, 0.16, 1.25);
-    this.src.playbackRate.setTargetAtTime(rate, t, 0.03);
+    this.w = (this.w || 0) + 0.016; // slow random-ish wobble so the loop never sounds identical
+    const wob = 1 + Math.sin(this.w * 1.7) * 0.006 + Math.sin(this.w * 0.43 + 1.3) * 0.009;
+    const rate = clamp((m.rpm / 60) / REC_F0 * wob, 0.16, 1.25);
+    this.src.playbackRate.setTargetAtTime(rate, t, m.shifted ? 0.012 : 0.03);
     this.lp.frequency.setTargetAtTime(900 + rpmN * 2500 + load * (2500 + rpmN * 9000), t, 0.05);
-    const vol = (0.55 + 0.45 * rpmN) * (0.45 + 0.55 * load) * 0.95;
+    const sp = clamp(m.speed01 ?? 0, 0, 1.2);
+    const vol = (0.35 + 0.35 * rpmN + 0.4 * sp) * (0.45 + 0.55 * load) * 0.9; // louder as the kart goes faster
     this.g.gain.setTargetAtTime(vol, t, 0.05);
   }
   silence(t) { this.g.gain.setTargetAtTime(0, t, 0.08); }
@@ -642,7 +663,8 @@ export class AudioManager {
       const th = (typeof state.throttle === 'number' && isFinite(state.throttle)) ? clamp(state.throttle, 0, 1) : undefined;
       const m = this._engineModel.step(s, th, !!state.boosting, dt);
       const E = KART_ENGINE; const rpmN = clamp(m.rpmN ?? (m.rpm - E.idle) / (E.max - E.idle), 0, 1.2);
-      if (this._sample) this._sample.update({ ...m, rpmN }, this.ctx.currentTime);
+      if (this._sample) this._sample.update({ ...m, rpmN, speed01: s }, this.ctx.currentTime);
+      if (m.shifted && this._engine && this._engine._pop) { try { this._engine._pop(this.ctx.currentTime + 0.01, 0.35); } catch (e) { /* */ } }
       this._engine.update({ ...m, speed01: s, drift: state.drifting ? 1 : 0, offroad: state.offroad ? 1 : 0, boost: state.boosting ? 1 : 0, toneMul: this._sample ? 0 : 1 }, this.ctx.currentTime);
     } catch (e) { dbg(e); }
   }

@@ -507,7 +507,8 @@ export class Effects {
     this.camera = camera || null;   // also accepted per-frame in update(dt, karts, camera)
     this.time = 0;
     this.quality = 1;          // emission multiplier (setQuality)
-    this.autoEvents = true;    // auto-detect landing / miniTurbo / star start / shrink from kart state
+    this.autoEvents = true;
+    this.kartFx = false;       // colourful kart effects (drift sparks, exhaust flames/puffs, star rainbow, mini-turbo) — off: realistic look    // auto-detect landing / miniTurbo / star start / shrink from kart state
     this.handleShrinkScale = true; // scale kart.model.group while shrinkTimer > 0 (auto-yields if physics already scales it)
     this.useLight = true;          // one pooled PointLight for explosion flashes (kept in scene, intensity 0 when idle)
     this.add = new ParticleSystem(1800, true);
@@ -664,7 +665,7 @@ export class Effects {
 
       if (drifting && speed > 3) {
         const col = DRIFT_COLORS[Math.min(3, level)];
-        if (level > 0) {
+        if (level > 0 && this.kartFx) {
           // halo at wheel
           P.x = wp.x; P.y = wp.y + 0.15; P.z = wp.z;
           P.vx = vx; P.vy = vy; P.vz = vz;
@@ -750,7 +751,7 @@ export class Effects {
 
     // ---- exhausts: boost flames / idle puffs
     const boosting = (kart.boostTimer || 0) > 0;
-    for (let e = 0; e < ex.length && e < 3; e++) {
+    for (let e = 0; e < ex.length && e < 3 && this.kartFx; e++) {
       const ep = this._toWorld(kart, ex[e], _a);
       if (boosting) {
         // heat glow
@@ -792,7 +793,7 @@ export class Effects {
     // ---- star: rainbow sparkles + hue cycling
     const star = kart.starTimer || 0;
     const tmp = this._tmp3;
-    if (star > 0) {
+    if (star > 0 && this.kartFx) {
       st.hue = (st.hue + dt * 1.6) % 1;
       const hp = this._headPos(kart, _b);
       const cx = kart.position.x, cz = kart.position.z, cy = kart.position.y;
@@ -831,7 +832,7 @@ export class Effects {
     }
     st.prevStar = star;
     const spin = kart.spinTimer || 0;
-    if (this.autoEvents && spin > 0 && !(st.prevSpin > 0)) this.burst('spin', kart.position, { velocity: vel });
+    if (this.autoEvents && this.kartFx && spin > 0 && !(st.prevSpin > 0)) this.burst('spin', kart.position, { velocity: vel });
     st.prevSpin = spin;
 
     // ---- auto events: landing / mini-turbo
@@ -842,7 +843,7 @@ export class Effects {
     if (grounded) st.air = 0;
     st.wasGrounded = grounded;
     const isDrift = !!kart.drifting;
-    if (this.autoEvents && st.prevDrifting && !isDrift && st.prevLevel > 0) {
+    if (this.autoEvents && this.kartFx && st.prevDrifting && !isDrift && st.prevLevel > 0) {
       const ep = this._toWorld(kart, _d.set(0, 0.5, -1.1), _a);
       this.burst('miniTurbo', ep, { level: st.prevLevel, velocity: vel });
     }

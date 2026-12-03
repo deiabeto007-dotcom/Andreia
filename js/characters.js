@@ -1637,28 +1637,19 @@ function glowTexture() {
 function buildGlbKart(G, group, body, L, ch, castShadow, opts = {}) {
   const own = [];
   const U = { uPaint: { value: new THREE.Color(L.base) }, uPanel: { value: new THREE.Color(L.panel) }, uPlate: { value: new THREE.Color(L.plate) } };
-  const bodyMat = applyRecolor(new THREE.MeshStandardMaterial({ map: G.map, roughnessMap: G.orm, metalnessMap: G.orm, metalness: 1, roughness: 1, envMap: envTexture(), envMapIntensity: 0.9 }), U);
+  // original Meshy paint (no per-racer recolour) — the user asked for the kart exactly as modelled
+  const bodyMat = new THREE.MeshStandardMaterial({ map: G.map, roughnessMap: G.orm, metalnessMap: G.orm, metalness: 1, roughness: 1, envMap: envTexture(), envMapIntensity: 0.9 });
   own.push(bodyMat);
   const bm = new THREE.Mesh(G.body, bodyMat); bm.castShadow = castShadow; bm.receiveShadow = true; bm.name = 'kart-body';
   if (G.bodyLod) { // far LOD (≈6.7k tris, vertex colours) — most rivals are > 11 m away in a race
-    const lodMat = applyRecolor(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.25, envMap: envTexture(), envMapIntensity: 0.7 }), U); own.push(lodMat);
+    const lodMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.25, envMap: envTexture(), envMapIntensity: 0.7 }); own.push(lodMat);
     const lm = new THREE.Mesh(G.bodyLod, lodMat); lm.castShadow = castShadow; lm.receiveShadow = true;
     const lod = new THREE.LOD(); lod.name = 'kart-body-lod'; lod.addLevel(bm, 0); lod.addLevel(lm, opts.lodDistance ?? 11); body.add(lod);
   } else body.add(bm);
-  const decalTex = new THREE.CanvasTexture(paintDecals(L, ch)); decalTex.colorSpace = THREE.SRGBColorSpace; decalTex.anisotropy = 4;
-  const decalMat = new THREE.MeshStandardMaterial({ map: decalTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, roughness: 0.4, metalness: 0, envMap: envTexture(), envMapIntensity: 0.6 });
-  own.push(decalTex, decalMat);
-  const dm = new THREE.Mesh(G.decals, decalMat); dm.renderOrder = 1; body.add(dm);
-  if (document.fonts?.load) document.fonts.load('400 40px "Lilita One"').then(() => { decalTex.image = paintDecals(L, ch); decalTex.needsUpdate = true; }).catch(() => {});
-  // LED side strips (racer colour) + soft underglow on the ground
-  const ledG = sharedGeo('glb-led', () => { const a = []; for (const s of [-1, 1]) { const g = new THREE.CapsuleGeometry(0.011, GLB.led.z1 - GLB.led.z0, 2, 6); g.rotateX(Math.PI / 2); g.translate(s * GLB.led.x, GLB.led.y, (GLB.led.z0 + GLB.led.z1) / 2); a.push(prep(g)); } return mergeGeometries(a); });
-  body.add(new THREE.Mesh(ledG, ledMat(L.led)));
-  const glowMatU = new THREE.MeshBasicMaterial({ map: glowTexture(), color: new THREE.Color(L.led).multiplyScalar(0.55), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, opacity: 0.9 });
-  own.push(glowMatU);
-  const under = new THREE.Mesh(sharedGeo('glb-underglow', () => new THREE.PlaneGeometry(1.9, 2.5).rotateX(-Math.PI / 2)), glowMatU); under.position.y = 0.03; under.renderOrder = -1; group.add(under);
+  // (no decals, LED strips or underglow: plain original kart)
   // exhaust glow (boost)
   const glowMat = new THREE.MeshStandardMaterial({ color: 0x220800, emissive: 0xff7a2a, emissiveIntensity: 0.6, roughness: 1 }); own.push(glowMat);
-  const eg = new THREE.Mesh(sharedGeo('glb-exglow', () => new THREE.CircleGeometry(0.024, 14).rotateY(Math.PI)), glowMat); eg.position.copy(GLB.exhaust[0]).add(new THREE.Vector3(0, 0, 0.01)); body.add(eg);
+  const eg = new THREE.Mesh(sharedGeo('glb-exglow', () => new THREE.CircleGeometry(0.024, 14).rotateY(Math.PI)), glowMat); eg.position.copy(GLB.exhaust[0]).add(new THREE.Vector3(0, 0, 0.01)); eg.visible = false; body.add(eg);
   // wheels: pivot (steers) → spin (rolls) → shared GLB wheel mesh
   const wheels = {};
   for (const key of ['fl', 'fr', 'rl', 'rr']) {
@@ -1788,6 +1779,7 @@ export function createKartWithDriver(character, opts = {}) {
     // ARCH: rainbow emissive shimmer, animated by update(dt)
     setStarMode(on) {
       on = !!on; if (on === st.star) return; st.star = on;
+      if (this.style === 'realistic') return; // realistic kart: no rainbow tint
       if (on) {
         st.starMats = [];
         const seen = new Map();
