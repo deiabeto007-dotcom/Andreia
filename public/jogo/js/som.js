@@ -1,6 +1,6 @@
 /**
- * Som sintetizado (Web Audio), sem arquivos: coro em estilo gregoriano, bordão grave, acender,
- * apagar, portão e ameaça.
+ * Som sintetizado (Web Audio), sem arquivos: coro em estilo gregoriano (que abaixa sob ameaça),
+ * acender, apagar, portão e efeitos. Sem bordão nem ronco contínuo: o fundo é o coro e o silêncio.
  * Mesmo princípio da imagem: poucos elementos, contidos, cada um com um significado.
  */
 import { Canto } from './canto.js';
@@ -20,43 +20,6 @@ export class Som {
     this.mestre.gain.value = this.ligado ? 0.7 : 0;
     this.mestre.connect(ctx.destination);
 
-    // drone: quinta grave, filtrada, com respiração lenta
-    const filtro = ctx.createBiquadFilter();
-    filtro.type = 'lowpass';
-    filtro.frequency.value = 380;
-    const ganhoDrone = ctx.createGain();
-    ganhoDrone.gain.value = 0.05;
-    filtro.connect(ganhoDrone).connect(this.mestre);
-    // bordão afinado na final do modo do canto (Ré): oitava abaixo, quinta e final
-    this.bordao = [[0.5, -4], [0.75, 3], [1, 6]].map(([m, d]) => {
-      const o = ctx.createOscillator();
-      o.type = 'sine';
-      o.frequency.value = 146.83 * m;
-      o.detune.value = d;
-      o.connect(filtro);
-      o.start();
-      o._mult = m;
-      return o;
-    });
-    const lfo = ctx.createOscillator();
-    lfo.frequency.value = 0.07;
-    const lfoG = ctx.createGain();
-    lfoG.gain.value = 0.02;
-    lfo.connect(lfoG).connect(ganhoDrone.gain);
-    lfo.start();
-
-    // ameaça: rumor grave cujo volume segue a proximidade das sombras
-    const ru = ctx.createOscillator();
-    ru.type = 'sawtooth';
-    ru.frequency.value = 41;
-    const ruF = ctx.createBiquadFilter();
-    ruF.type = 'lowpass';
-    ruF.frequency.value = 140;
-    this.ganhoAmeaca = ctx.createGain();
-    this.ganhoAmeaca.gain.value = 0;
-    ru.connect(ruF).connect(this.ganhoAmeaca).connect(this.mestre);
-    ru.start();
-
     // coro em estilo gregoriano
     this.canto = new Canto(ctx, this.mestre);
     if (this._repertorio != null) this.canto.repertorio(this._repertorio);
@@ -68,8 +31,6 @@ export class Som {
     this._repertorio = chave;
     if (!this.canto) return;
     this.canto.repertorio(chave);
-    const f = this.canto.finalAtual;
-    for (const o of this.bordao) o.frequency.setTargetAtTime(f * o._mult, this.ctx.currentTime, 2);
   }
 
   alternar(ligado) {
@@ -169,8 +130,6 @@ export class Som {
   }
 
   ameaca(nivel) {
-    if (!this.ganhoAmeaca) return;
-    this.ganhoAmeaca.gain.setTargetAtTime(Math.min(1, nivel) * 0.09, this.ctx.currentTime, 0.25);
     this.canto?.abafar(nivel);
   }
 

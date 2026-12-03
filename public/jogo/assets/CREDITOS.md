@@ -13,6 +13,11 @@ as **cabras** são o modelo de ovelha com pelagem escura; **crianças** são o m
 ## Música
 
 O canto gregoriano é sintetizado no próprio navegador (Web Audio, `js/canto.js`): vozes masculinas em uníssono com
-formantes de vogais latinas e reverberação de nave de igreja. As melodias são originais, nos modos eclesiásticos;
-os textos latinos (Kyrie, Agnus Dei, Pater noster, Adoramus te, Christus factus est, Ubi caritas, Hosanna, Alleluia)
-são litúrgicos e de domínio público. Nenhum arquivo de áudio é baixado.
+formantes de vogais latinas e reverberação de nave de igreja, sem bordão nem ronco grave contínuo. Nenhum arquivo de
+áudio é baixado.
+
+- **Salve Regina (tom simples)**, melodia tradicional (Liber Usualis, 1961, p. 279), domínio público. A partitura em
+  GABC foi transcrita por Andrew Hinkley (GregoBase) e vem dos exemplos do pacote Python `chant21`
+  (MIT License, Copyright (c) 2020 Bas Cornelissen); o jogo lê o GABC com um leitor próprio.
+- Kyrie, Agnus Dei, Pater noster, Adoramus te, Christus factus est, Ubi caritas, Hosanna e Alleluia: textos
+  litúrgicos latinos de domínio público com melodias originais nos modos eclesiásticos.

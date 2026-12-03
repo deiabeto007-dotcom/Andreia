@@ -22026,48 +22026,114 @@ var Mm = class {
 			"Al:4 -le:5,7 -lu:5,4 -ia:2,4,2,0,0"
 		]
 	}
-}, Lm = {
-	titulo: ["kyrie", "adoramus"],
+}, Lm = "(c4) SAl(c)ve,(e) Re(g')gí(h)na,(g.) *(,) má(h)ter(j') mi(i)se(h)ri(g)cór(h')di(g)æ :(g.) (;) Ví(j)ta,(g') dul(h)cé(ff)do,(d.) (,) et(e) spes(f) nó(g')stra,(e) sál(ed)ve.(c.) (::) Ad(g) te(h) cla(i')má(j)mus,(g.) (,) éx(h)su(i)les,(j) fí(i')li(h)i(g') Hé(h)væ.(g.) (::) Ad(j) te(g') sus(h)pi(f')rá(d)mus,(e'_) (,) ge(e)mén(g')tes(h) et(j') flén(h)tes(g'_) (,) in(h) hac(g') la(f)cri(e')má(d)rum(e') vál(d)le.(c.) (::) E(g)ia(h') er(i)go,(j'_) (,) Ad(g)vo(h')cá(j)ta(i') nó(h)stra,(g.) (;) íl(j)los(g') tú(h)os(f'_) mi(d)se(e')ri(f)cór(g')des(f) ó(h')cu(g)los(g'_) (`) ad(f) nos(e') con(d)vér(ed)te.(c.) (::) Et(g) Jé(hi)sum,(jj) (,) be(i)ne(g')dí(h)ctum(g') frúc(g)tum(h') vén(j)tris(i') tú(h)i,(g.) (;) no(c)bis(g'_) post(h) hoc(j') ex(i)sí(h')li(g)um(e'_) o(f)stén(ed)de.(c.) (::) O(e!fwg) clé(ee)mens :(c.) (::) O(g!hwi/ji) pí(hg)a :(g.) (::) O(jjj//ghf'fd) dúl(ef)cis(g'_) *(,) Vir(c)go(f') Ma(e)rí(dc)a.(c.) (::)", Rm = {
+	"`": .25,
+	",": .45,
+	";": .75,
+	":": 1,
+	"::": 1.6
+};
+function zm(e) {
+	let t = e.includes("%%") ? e.split("%%")[1] : e, n = t.match(/\(([cf])([1-4])\)/), r = 1 + 2 * n[2], i = [
+		0,
+		2,
+		4,
+		5,
+		7,
+		9,
+		11
+	], a = (e, t) => {
+		let a = e.charCodeAt(0) - 97 - r + (n[1] === "f" ? 3 : 0), o = Math.floor(a / 7), s = (a % 7 + 7) % 7;
+		return o * 12 + i[s] - (t && s === 6 ? 1 : 0);
+	}, o = [], s = [], c = /* @__PURE__ */ new Set(), l = /([^()]*)\(([^)]*)\)/g, u, d = !0;
+	for (u = l.exec(t); u; u = l.exec(t)) {
+		let [, e, t] = u;
+		if (/^[cf][1-4]$/.test(t)) {
+			d = !0;
+			continue;
+		}
+		let n = t.match(/(::|[,;:`])\s*$/), r = [], i = t.replace(/\[[^\]]*\]/g, "");
+		for (let e = 0; e < i.length; e++) {
+			let t = i[e], n = t.toLowerCase();
+			n < "a" || n > "m" ? t === "." && r.length ? r[r.length - 1].longa = 1.9 : t === "_" && r.length && (r[r.length - 1].longa = Math.max(r[r.length - 1].longa || 1, 1.35)) : i[e + 1] === "x" ? (c.add(n), e++) : i[e + 1] === "y" ? (c.delete(n), e++) : r.push({ n: a(n, c.has(n)) });
+		}
+		let l = e.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/æ|œ/gi, "e").replace(/[^A-Za-z]/g, "");
+		if (r.length) {
+			if (l) {
+				let t = d || /^\s/.test(e), n = (t ? "" : "-") + l.toLowerCase();
+				s.push({
+					sil: n,
+					notas: r.map((e) => e.n),
+					longas: r.map((e) => e.longa || 1),
+					novaPalavra: t,
+					vogal: Vm(n),
+					ini: Hm(n),
+					fim: Um(n)
+				});
+			} else if (s.length) {
+				let e = s[s.length - 1];
+				e.notas.push(...r.map((e) => e.n)), e.longas.push(...r.map((e) => e.longa || 1));
+			}
+			d = !1;
+		}
+		n && (c.clear(), s.length ? (s.pausa = Rm[n[1]], o.push(s), s = []) : o.length && (o[o.length - 1].pausa = Math.max(o[o.length - 1].pausa, Rm[n[1]])));
+	}
+	s.length && (s.pausa = 1.6, o.push(s));
+	let f = o[o.length - 1], p = f[f.length - 1].notas.at(-1);
+	for (let e of o) for (let t of e) t.notas = t.notas.map((e) => e - p);
+	return o;
+}
+Im.salveRegina = {
+	modo: 5,
+	final: 146.83,
+	gabc: Lm
+};
+var Bm = {
+	titulo: ["salveRegina", "kyrie"],
 	0: ["hosanna", "kyrie"],
-	1: ["paterNoster", "adoramus"],
+	1: ["paterNoster", "salveRegina"],
 	2: ["kyrie", "agnus"],
 	3: ["ubiCaritas", "paterNoster"],
 	4: ["christusFactus", "adoramus"],
 	5: ["kyrie", "christusFactus"],
-	6: ["agnus", "christusFactus"],
+	6: [
+		"salveRegina",
+		"agnus",
+		"christusFactus"
+	],
 	7: [
 		"alleluia",
 		"christusFactus",
-		"alleluia"
+		"salveRegina"
 	]
 };
-function Rm(e) {
+function Vm(e) {
 	let t = e.toLowerCase().replace(/^-/, "").replace(/y/g, "i").match(/[aeiou]/g);
 	return t ? t[t.length - 1] : "a";
 }
-function zm(e) {
+function Hm(e) {
 	let t = e.toLowerCase().replace(/^-/, "");
 	return /^(s|x|z|sc|c[ei])/.test(t) ? "sopro" : /^(p|t|c|k|q|d|b|g|ch)/.test(t) ? "estalo" : /^(m|n|l|r)/.test(t) ? "liquida" : "vogal";
 }
-function Bm(e) {
+function Um(e) {
 	let t = e.toLowerCase();
 	return /[sx]$/.test(t) ? "sopro" : /[mn]$/.test(t) ? "nasal" : /[tdc]$/.test(t) ? "estalo" : null;
 }
-function Vm(e) {
+function Wm(e) {
 	return e.trim().split(/\s+/).map((e) => {
 		let [t, n] = e.split(":");
 		return {
 			sil: t,
 			notas: n.split(",").map(Number),
 			novaPalavra: !t.startsWith("-"),
-			vogal: Rm(t),
-			ini: zm(t),
-			fim: Bm(t)
+			vogal: Vm(t),
+			ini: Hm(t),
+			fim: Um(t)
 		};
 	});
 }
-for (let e of Object.values(Im)) e.frasesLidas = e.frases.map(Vm);
-function Hm(e, t = 4.2) {
+for (let e of Object.values(Im)) e.frasesLidas = e.gabc ? zm(e.gabc) : e.frases.map(Wm);
+function Gm(e, t = 4.2) {
 	let n = e.sampleRate, r = Math.floor(n * t), i = e.createBuffer(2, r, n), a = Math.floor(n * .022);
 	for (let e = 0; e < 2; e++) {
 		let o = i.getChannelData(e), s = 0;
@@ -22089,17 +22155,17 @@ function Hm(e, t = 4.2) {
 	}
 	return i;
 }
-var Um = class {
+var Km = class {
 	constructor(e, t) {
-		this.ctx = e, this.ativo = !1, this.lista = Lm.titulo, this.indice = 0, this.fimAgendado = 0, this.timer = null, this.nivel = .42, this.duck = 1, this.saida = e.createGain(), this.saida.gain.value = this.nivel, this.saida.connect(t);
+		this.ctx = e, this.ativo = !1, this.lista = Bm.titulo, this.indice = 0, this.fimAgendado = 0, this.timer = null, this.nivel = .42, this.duck = 1, this.saida = e.createGain(), this.saida.gain.value = this.nivel, this.saida.connect(t);
 		let n = e.createConvolver();
-		n.buffer = Hm(e);
+		n.buffer = Gm(e);
 		let r = this._molhado = e.createGain();
 		r.gain.value = .85;
 		let i = this._seco = e.createGain();
 		i.gain.value = .35, this.barramento = e.createGain();
 		let a = e.createBiquadFilter();
-		a.type = "highpass", a.frequency.value = 85, this.barramento.connect(a), a.connect(i).connect(this.saida), a.connect(n).connect(r).connect(this.saida), this.fonte = e.createGain(), this.fonte.gain.value = 0, this.formantes = Pm.map((t, n) => {
+		a.type = "highpass", a.frequency.value = 120, a.Q.value = .6, this.barramento.connect(a), a.connect(i).connect(this.saida), a.connect(n).connect(r).connect(this.saida), this.fonte = e.createGain(), this.fonte.gain.value = 0, this.formantes = Pm.map((t, n) => {
 			let r = e.createBiquadFilter();
 			r.type = "bandpass", r.frequency.value = Nm.a[n][0], r.Q.value = Nm.a[n][0] / t;
 			let i = e.createGain();
@@ -22123,7 +22189,7 @@ var Um = class {
 		this.onda = e.createPeriodicWave(d, f);
 	}
 	repertorio(e) {
-		let t = Lm[e] || Lm.titulo;
+		let t = Bm[e] || Bm.titulo;
 		t !== this.lista && (this.lista = t, this.indice = 0, this.ativo && this._reagendar(2.5));
 	}
 	abafar(e) {
@@ -22131,9 +22197,6 @@ var Um = class {
 	}
 	ligar(e) {
 		e ? this.ativo || (this.ativo = !0, this._reagendar(1.2)) : this.ativo && this.parar();
-	}
-	get finalAtual() {
-		return Im[this.lista[Math.max(0, this.indice - 1) % this.lista.length]].final;
 	}
 	_reagendar(e) {
 		clearTimeout(this.timer), this.timer = setTimeout(() => this._tocarPeca(), e * 1e3);
@@ -22145,12 +22208,17 @@ var Um = class {
 			return;
 		}
 		let e = Im[this.lista[this.indice % this.lista.length]];
-		this.indice++;
-		let t = Math.max(this.ctx.currentTime + .15, this.fimAgendado);
-		for (let n of e.frasesLidas) t = this._cantarFrase(n, e.final, t) + 1.1 + Math.random() * .6;
-		this.fimAgendado = t;
-		let n = t - this.ctx.currentTime + 9 + Math.random() * 10;
-		this._reagendar(n);
+		this.indice++, this._frase(e, 0, Math.max(this.ctx.currentTime + .15, this.fimAgendado));
+	}
+	_frase(e, t, n) {
+		if (!this.ativo) return;
+		let r = e.frasesLidas[t], i = Math.max(n, this.ctx.currentTime + .1);
+		if (!r) {
+			this._reagendar(i - this.ctx.currentTime + 9 + Math.random() * 10);
+			return;
+		}
+		let a = this._cantarFrase(r, e.final, i) + (r.pausa ?? 1.1 + Math.random() * .6);
+		this.fimAgendado = a, clearTimeout(this.timer), this.timer = setTimeout(() => this._frase(e, t + 1, a), Math.max(0, a - this.ctx.currentTime - 1.2) * 1e3);
 	}
 	_cantarFrase(e, t, n) {
 		let r = this.ctx, i = [], a = n;
@@ -22159,7 +22227,7 @@ var Um = class {
 			let o = r === e.length - 1;
 			n.notas.forEach((e, r) => {
 				let s = r === n.notas.length - 1, c = n.notas.length > 1 ? .34 : .46;
-				s && n.notas.length > 1 && (c = .42), o && s ? c = 1.5 : o && (c *= 1.25), i.push({
+				s && n.notas.length > 1 && (c = .42), o && s ? c = 1.5 : o ? c *= 1.25 : n.longas && (c *= n.longas[r]), i.push({
 					t: a,
 					d: c,
 					f: t * 2 ** (e / 12),
@@ -22170,19 +22238,19 @@ var Um = class {
 			});
 		});
 		let o = a, s = [];
-		for (let e = 0; e <= 5; e++) {
-			let t = e === 5, a = r.createOscillator();
-			a.setPeriodicWave(this.onda), a.detune.value = (Math.random() * 2 - 1) * 9 + (t ? -1200 : 0);
-			let c = r.createOscillator();
-			c.frequency.value = 4.6 + Math.random() * .9;
-			let l = r.createGain();
-			l.gain.value = 6 + Math.random() * 5, c.connect(l).connect(a.detune);
-			let u = r.createGain();
-			u.gain.value = t ? .16 : .2, a.connect(u).connect(this.fonte);
-			let d = Math.random() * .035;
-			a.frequency.setValueAtTime(i[0].f, n - .05);
-			for (let e of i) a.frequency.setTargetAtTime(e.f, e.t + d, .03);
-			a.start(n - .05), c.start(n - .05), a.stop(o + .6), c.stop(o + .6), s.push(a, c);
+		for (let e = 0; e < 5; e++) {
+			let e = r.createOscillator();
+			e.setPeriodicWave(this.onda), e.detune.value = (Math.random() * 2 - 1) * 9;
+			let t = r.createOscillator();
+			t.frequency.value = 4.6 + Math.random() * .9;
+			let a = r.createGain();
+			a.gain.value = 6 + Math.random() * 5, t.connect(a).connect(e.detune);
+			let c = r.createGain();
+			c.gain.value = .22, e.connect(c).connect(this.fonte);
+			let l = Math.random() * .035;
+			e.frequency.setValueAtTime(i[0].f, n - .05);
+			for (let t of i) e.frequency.setTargetAtTime(t.f, t.t + l, .03);
+			e.start(n - .05), t.start(n - .05), e.stop(o + .6), t.stop(o + .6), s.push(e, t);
 		}
 		this.vozes = (this.vozes || []).filter((e) => e._fim > r.currentTime);
 		for (let e of s) e._fim = o + .6, this.vozes.push(e);
@@ -22214,7 +22282,7 @@ var Um = class {
 		} catch {}
 		this.vozes = [], this.fimAgendado = 0;
 	}
-}, Wm = class {
+}, qm = class {
 	constructor() {
 		this.ctx = null, this.ligado = !0;
 	}
@@ -22226,32 +22294,10 @@ var Um = class {
 		let e = window.AudioContext || window.webkitAudioContext;
 		if (!e) return;
 		let t = this.ctx = new e();
-		this.mestre = t.createGain(), this.mestre.gain.value = this.ligado ? .7 : 0, this.mestre.connect(t.destination);
-		let n = t.createBiquadFilter();
-		n.type = "lowpass", n.frequency.value = 380;
-		let r = t.createGain();
-		r.gain.value = .05, n.connect(r).connect(this.mestre), this.bordao = [
-			[.5, -4],
-			[.75, 3],
-			[1, 6]
-		].map(([e, r]) => {
-			let i = t.createOscillator();
-			return i.type = "sine", i.frequency.value = 146.83 * e, i.detune.value = r, i.connect(n), i.start(), i._mult = e, i;
-		});
-		let i = t.createOscillator();
-		i.frequency.value = .07;
-		let a = t.createGain();
-		a.gain.value = .02, i.connect(a).connect(r.gain), i.start();
-		let o = t.createOscillator();
-		o.type = "sawtooth", o.frequency.value = 41;
-		let s = t.createBiquadFilter();
-		s.type = "lowpass", s.frequency.value = 140, this.ganhoAmeaca = t.createGain(), this.ganhoAmeaca.gain.value = 0, o.connect(s).connect(this.ganhoAmeaca).connect(this.mestre), o.start(), this.canto = new Um(t, this.mestre), this._repertorio != null && this.canto.repertorio(this._repertorio), this.canto.ligar(this.ligado);
+		this.mestre = t.createGain(), this.mestre.gain.value = this.ligado ? .7 : 0, this.mestre.connect(t.destination), this.canto = new Km(t, this.mestre), this._repertorio != null && this.canto.repertorio(this._repertorio), this.canto.ligar(this.ligado);
 	}
 	musica(e) {
-		if (this._repertorio = e, !this.canto) return;
-		this.canto.repertorio(e);
-		let t = this.canto.finalAtual;
-		for (let e of this.bordao) e.frequency.setTargetAtTime(t * e._mult, this.ctx.currentTime, 2);
+		this._repertorio = e, this.canto && this.canto.repertorio(e);
 	}
 	alternar(e) {
 		this.ligado = e, this.mestre && this.mestre.gain.setTargetAtTime(e ? .7 : 0, this.ctx.currentTime, .1), this.canto?.ligar(e);
@@ -22354,7 +22400,7 @@ var Um = class {
 		for (let [n, r, i] of e) setTimeout(() => this._tom(n, r, i, .07, "sawtooth"), t * 1e3), t += i * .85;
 	}
 	ameaca(e) {
-		this.ganhoAmeaca && (this.ganhoAmeaca.gain.setTargetAtTime(Math.min(1, e) * .09, this.ctx.currentTime, .25), this.canto?.abafar(e));
+		this.canto?.abafar(e);
 	}
 	suspender() {
 		this.ctx?.suspend?.();
@@ -22362,8 +22408,8 @@ var Um = class {
 	retomar() {
 		this.ctx?.resume?.();
 	}
-}, Gm = class extends Error {}, Km = class extends Error {}, qm = (e) => document.querySelector(e);
-function Jm() {
+}, Jm = class extends Error {}, Ym = class extends Error {}, Xm = (e) => document.querySelector(e);
+function Zm() {
 	return {
 		flags: {},
 		confianca: {
@@ -22381,13 +22427,13 @@ function Jm() {
 		}
 	};
 }
-function Ym(e) {
+function Qm(e) {
 	let t = {}, n = 0, r = [], i = null, a = /* @__PURE__ */ new Set();
-	t.estado = Jm(), t.regra = {}, t.pulando = !1, t.emCena = !1, t.emDialogo = !1, t.candidato = null, t.objetivoTexto = "", t.motor = e;
+	t.estado = Zm(), t.regra = {}, t.pulando = !1, t.emCena = !1, t.emDialogo = !1, t.candidato = null, t.objetivoTexto = "", t.motor = e;
 	function o(e) {
 		let t = n;
 		return new Promise((n, a) => {
-			if (i) a(new Km(i));
+			if (i) a(new Ym(i));
 			else {
 				try {
 					if (e()) {
@@ -22417,11 +22463,11 @@ function Ym(e) {
 		r = [];
 		for (let e of a) {
 			if (e.token !== n) {
-				e.reject(new Gm());
+				e.reject(new Jm());
 				continue;
 			}
 			if (i) {
-				e.reject(new Km(i));
+				e.reject(new Ym(i));
 				continue;
 			}
 			let t = !1;
@@ -22436,7 +22482,7 @@ function Ym(e) {
 		t._rodarParalelo?.(), d(e), l(), g();
 	}, t.cancelar = () => {
 		n++;
-		for (let e of r) e.reject(new Gm());
+		for (let e of r) e.reject(new Jm());
 		r = [], a.clear(), t.candidato = null, t.pararParalelo?.();
 		for (let e of [...p]) h(e);
 		C(), T(), t.objetivo.limpar();
@@ -22614,11 +22660,11 @@ function Ym(e) {
 		e.som.objetivo?.();
 	};
 	let _ = {
-		painel: qm("#dialogo"),
-		nome: qm("#dialogo .dlg-nome"),
-		texto: qm("#dialogo .dlg-texto"),
-		opcoes: qm("#dialogo .dlg-opcoes"),
-		seguir: qm("#dialogo .dlg-seguir")
+		painel: Xm("#dialogo"),
+		nome: Xm("#dialogo .dlg-nome"),
+		texto: Xm("#dialogo .dlg-texto"),
+		opcoes: Xm("#dialogo .dlg-opcoes"),
+		seguir: Xm("#dialogo .dlg-seguir")
 	}, v = null, y = null;
 	_.painel.addEventListener("click", (e) => {
 		e.target.closest("button") || t.avancarDialogo();
@@ -22663,7 +22709,7 @@ function Ym(e) {
 		S();
 		try {
 			for (let [o, s] of i) {
-				if (n !== a) throw new Gm();
+				if (n !== a) throw new Jm();
 				if (t.pulando && t.emCena) break;
 				_.nome.textContent = b(o), _.nome.dataset.papel = o === "voce" ? "voce" : o === "narrador" ? "narrador" : "outro", _.painel.classList.toggle("narrador", o === "narrador"), o !== "voce" && o !== "narrador" && e.atores.has(o) && e.focarFala(o), _.opcoes.innerHTML = "", _.seguir.hidden = !0, await x(s), _.seguir.hidden = !1, await new Promise((e, n) => {
 					v = e, r.push({
@@ -22818,8 +22864,8 @@ function Ym(e) {
 				if (c.preparar && c.preparar(t), await c.rodar(t), n !== o) return "cancelado";
 				l++;
 			} catch (s) {
-				if (s instanceof Gm || n !== o) return "cancelado";
-				if (s instanceof Km) {
+				if (s instanceof Jm || n !== o) return "cancelado";
+				if (s instanceof Ym) {
 					t.estado = JSON.parse(JSON.stringify(d)), t.estado.stats.quedas++, n++, r = [], a.clear(), t.pararParalelo(), C(), T(), await e.mostrarFalha(s.message), i = null, f = !0;
 					continue;
 				}
@@ -22830,11 +22876,11 @@ function Ym(e) {
 	}, t;
 }
 // public/jogo/js/vida.js
-var Xm = (e, t = 1) => Array.from({ length: t }, () => ({
+var $m = (e, t = 1) => Array.from({ length: t }, () => ({
 	tipo: "animal",
 	especie: e,
 	vagar: e === "galo" ? 1.6 : 2.4
-})), Zm = {
+})), eh = {
 	nome: "Pastor",
 	spec: {
 		humano: "homem-forte",
@@ -22849,7 +22895,7 @@ var Xm = (e, t = 1) => Array.from({ length: t }, () => ({
 	vagar: 2.2,
 	vel: .9,
 	fala: "O Senhor é o meu pastor; nada me faltará."
-}, Qm = (e) => ({
+}, th = (e) => ({
 	nome: "Criança",
 	spec: {
 		crianca: !0,
@@ -22869,47 +22915,47 @@ var Xm = (e, t = 1) => Array.from({ length: t }, () => ({
 	},
 	vagar: 3.2,
 	vel: 1.7
-}), $m = [
+}), nh = [
 	[
-		...Xm("ovelha", 3),
-		...Xm("cabra", 2),
-		...Xm("galo"),
-		Zm,
-		Qm(0),
-		Qm(1),
-		Qm(2)
+		...$m("ovelha", 3),
+		...$m("cabra", 2),
+		...$m("galo"),
+		eh,
+		th(0),
+		th(1),
+		th(2)
 	],
-	[...Xm("cavalo"), ...Xm("cabra")],
+	[...$m("cavalo"), ...$m("cabra")],
 	[
-		...Xm("boi"),
+		...$m("boi"),
 		{
 			tipo: "jumento",
 			vagar: 1.5,
 			nome: "Jumento de carga"
 		},
-		...Xm("ovelha", 3),
-		...Xm("cabra", 2),
-		...Xm("galo", 2),
-		Qm(3),
-		Qm(4)
+		...$m("ovelha", 3),
+		...$m("cabra", 2),
+		...$m("galo", 2),
+		th(3),
+		th(4)
 	],
 	[
-		...Xm("galo"),
-		...Xm("ovelha", 2),
-		Qm(5)
+		...$m("galo"),
+		...$m("ovelha", 2),
+		th(5)
 	],
 	[],
-	[...Xm("galo")],
-	[...Xm("cavalo", 2), Qm(6)],
+	[...$m("galo")],
+	[...$m("cavalo", 2), th(6)],
 	[
-		...Xm("ovelha", 4),
-		...Xm("cabra", 2),
-		Zm,
-		...Xm("boi")
+		...$m("ovelha", 4),
+		...$m("cabra", 2),
+		eh,
+		...$m("boi")
 	]
 ];
-function eh(e, t, n) {
-	let r = $m[e] || [];
+function rh(e, t, n) {
+	let r = nh[e] || [];
 	if (!r.length) return {};
 	let i = Object.values(t.atores || {}).map((e) => e.cel).filter(Boolean), a = n.celDe(n.inicio), o = (e) => e === "C" || e === "#" || e === "=" || e === "M" || e === "J", s = [];
 	for (let e = 1; e < n.H - 2; e++) for (let t = 1; t < n.W - 1; t++) {
@@ -22951,10 +22997,10 @@ function eh(e, t, n) {
 	}), u;
 }
 // public/jogo/js/main.js
-var J = (e) => document.querySelector(e), th = new URLSearchParams(location.search), nh = th.has("promo"), rh = th.has("vitrine"), ih = matchMedia("(prefers-reduced-motion: reduce)").matches, ah = matchMedia("(pointer: coarse)").matches || (navigator.maxTouchPoints || 0) > 0 || "ontouchstart" in window;
-ah && document.body.classList.add("toque");
+var J = (e) => document.querySelector(e), ih = new URLSearchParams(location.search), ah = ih.has("promo"), oh = ih.has("vitrine"), sh = matchMedia("(prefers-reduced-motion: reduce)").matches, ch = matchMedia("(pointer: coarse)").matches || (navigator.maxTouchPoints || 0) > 0 || "ontouchstart" in window;
+ch && document.body.classList.add("toque");
 for (let [e, t] of Object.entries(Ou)) document.documentElement.style.setProperty(`--${e}`, t);
-function oh(e, t) {
+function lh(e, t) {
 	try {
 		return {
 			...t,
@@ -22964,30 +23010,30 @@ function oh(e, t) {
 		return { ...t };
 	}
 }
-function sh(e, t) {
+function uh(e, t) {
 	try {
 		localStorage.setItem(e, JSON.stringify(t));
 	} catch {}
 }
-var ch = (e) => JSON.parse(JSON.stringify(e)), lh = oh("umissao.config", {
+var dh = (e) => JSON.parse(JSON.stringify(e)), fh = lh("umissao.config", {
 	som: !0,
 	brilho: 1,
-	qualidade: ah ? "media" : "alta",
-	controles: ah,
+	qualidade: ch ? "media" : "alta",
+	controles: ch,
 	controlesManual: !1,
 	camera: "3d"
-}), uh = oh("umissao.progresso", {
+}), ph = lh("umissao.progresso", {
 	cap: null,
 	etapa: 0,
 	estado: null,
 	max: 0,
 	inicios: {}
-}), dh = [
+}), mh = [
 	.85,
 	1,
 	1.2,
 	1.45
-], fh = {
+], hh = {
 	baixa: {
 		nome: "baixa",
 		pr: 1,
@@ -23009,7 +23055,7 @@ var ch = (e) => JSON.parse(JSON.stringify(e)), lh = oh("umissao.config", {
 		mapa: 2048,
 		luzes: 5
 	}
-}, ph = fh[lh.qualidade] || fh.alta, mh = {
+}, gh = hh[fh.qualidade] || hh.alta, _h = {
 	vel: 3.4,
 	velFurtivo: 1.8,
 	acel: 16,
@@ -23022,21 +23068,21 @@ var ch = (e) => JSON.parse(JSON.stringify(e)), lh = oh("umissao.config", {
 	cdGolpe: .45,
 	alcanceGolpe: 1.8,
 	regen: 10
-}, hh = J("#cena"), gh;
+}, vh = J("#cena"), yh;
 try {
-	gh = new Bo({
-		canvas: hh,
-		antialias: ph.pr > 1,
+	yh = new Bo({
+		canvas: vh,
+		antialias: gh.pr > 1,
 		powerPreference: "high-performance",
-		preserveDrawingBuffer: nh || rh
+		preserveDrawingBuffer: ah || oh
 	});
 } catch (e) {
 	throw J("#carregando .carregando-txt").textContent = "Este aparelho não tem suporte a WebGL.", e;
 }
-gh.outputColorSpace = Be, gh.toneMapping = 4, gh.toneMappingExposure = dh[lh.brilho] ?? 1, gh.shadowMap.type = 2;
-var _h = new Ho();
-_h.background = ju.nevoa.clone(), _h.fog = new Vo(ju.nevoa.clone(), .03);
-var vh = new Rr(40, 1, .3, 420), yh = () => lh.camera === "3d" && X.modo !== "promo" && X.modo !== "vitrine", bh = new z(new gl(330, 32, 16), new Nr({
+yh.outputColorSpace = Be, yh.toneMapping = 4, yh.toneMappingExposure = mh[fh.brilho] ?? 1, yh.shadowMap.type = 2;
+var bh = new Ho();
+bh.background = ju.nevoa.clone(), bh.fog = new Vo(ju.nevoa.clone(), .03);
+var xh = new Rr(40, 1, .3, 420), Sh = () => fh.camera === "3d" && X.modo !== "promo" && X.modo !== "vitrine", Ch = new z(new gl(330, 32, 16), new Nr({
 	uniforms: {
 		uHoriz: { value: new L() },
 		uZen: { value: new L() }
@@ -23047,30 +23093,30 @@ var vh = new Rr(40, 1, .3, 420), yh = () => lh.camera === "3d" && X.modo !== "pr
 	depthWrite: !1,
 	fog: !1
 }));
-bh.renderOrder = -10, bh.frustumCulled = !1;
-var xh = Tf("osso", 46, .3);
-xh.renderOrder = -9, xh.material.depthTest = !1;
-var Sh = new $l(ju.ceuHemi, ku("tinta"), 1.1), Ch = new fu(ju.luzLua, 1);
-Ch.castShadow = !0, Object.assign(Ch.shadow.camera, {
+Ch.renderOrder = -10, Ch.frustumCulled = !1;
+var wh = Tf("osso", 46, .3);
+wh.renderOrder = -9, wh.material.depthTest = !1;
+var Th = new $l(ju.ceuHemi, ku("tinta"), 1.1), Eh = new fu(ju.luzLua, 1);
+Eh.castShadow = !0, Object.assign(Eh.shadow.camera, {
 	left: -18,
 	right: 18,
 	top: 22,
 	bottom: -22,
 	near: 1,
 	far: 80
-}), Ch.shadow.bias = -6e-4, Ch.shadow.normalBias = .04, _h.add(Sh, Ch, Ch.target, bh, xh);
-var wh = new au(ku("osso"), 26, 16, .3, .85, 1.4);
-_h.add(wh, wh.target);
-var Th = new uu(ku("brasa"), 8, 10, 1.4);
-_h.add(Th);
-function Eh() {
-	gh.setPixelRatio(Math.min(devicePixelRatio || 1, ph.pr)), gh.shadowMap.enabled = ph.sombras, Ch.shadow.mapSize.set(ph.mapa, ph.mapa), Ch.shadow.map && (Ch.shadow.map.dispose(), Ch.shadow.map = null), _h.traverse((e) => {
+}), Eh.shadow.bias = -6e-4, Eh.shadow.normalBias = .04, bh.add(Th, Eh, Eh.target, Ch, wh);
+var Dh = new au(ku("osso"), 26, 16, .3, .85, 1.4);
+bh.add(Dh, Dh.target);
+var Oh = new uu(ku("brasa"), 8, 10, 1.4);
+bh.add(Oh);
+function kh() {
+	yh.setPixelRatio(Math.min(devicePixelRatio || 1, gh.pr)), yh.shadowMap.enabled = gh.sombras, Eh.shadow.mapSize.set(gh.mapa, gh.mapa), Eh.shadow.map && (Eh.shadow.map.dispose(), Eh.shadow.map = null), bh.traverse((e) => {
 		e.material && (Array.isArray(e.material) ? e.material : [e.material]).forEach((e) => {
 			e.needsUpdate = !0;
 		});
-	}), J("#btn-qualidade").textContent = `Gráficos: ${ph.nome}`;
+	}), J("#btn-qualidade").textContent = `Gráficos: ${gh.nome}`;
 }
-var Dh = {
+var Ah = {
 	dia: {
 		zen: H("azinhavre", "osso", .5),
 		fundo: ju.ceuDia,
@@ -23149,14 +23195,14 @@ var Dh = {
 		spot: 14,
 		noite: 0
 	}
-}, Oh = {
+}, jh = {
 	atual: null,
 	de: null,
 	para: null,
 	t: 0,
 	dur: 0
 };
-function kh(e) {
+function Mh(e) {
 	return {
 		...e,
 		zen: e.zen.clone(),
@@ -23166,8 +23212,8 @@ function kh(e) {
 		sol: e.sol.clone()
 	};
 }
-function Ah(e, t, n) {
-	let r = kh(e);
+function Nh(e, t, n) {
+	let r = Mh(e);
 	for (let e of [
 		"zen",
 		"fundo",
@@ -23185,32 +23231,32 @@ function Ah(e, t, n) {
 	]) r[i] = e[i] + (t[i] - e[i]) * n;
 	return r;
 }
-function jh(e, t = 0) {
-	let n = Dh[e] || Dh.noite;
-	!Oh.atual || t <= 0 ? (Oh.atual = kh(n), Oh.para = null, Mh()) : (Oh.de = kh(Oh.atual), Oh.para = n, Oh.t = 0, Oh.dur = t);
+function Ph(e, t = 0) {
+	let n = Ah[e] || Ah.noite;
+	!jh.atual || t <= 0 ? (jh.atual = Mh(n), jh.para = null, Fh()) : (jh.de = Mh(jh.atual), jh.para = n, jh.t = 0, jh.dur = t);
 }
-function Mh() {
-	let e = Oh.atual;
-	_h.background.copy(e.fundo), _h.fog.color.copy(e.fundo), Sh.color.copy(e.ceu), Sh.groundColor.copy(e.chao), Sh.intensity = e.hemi, Ch.color.copy(e.sol), Ch.intensity = e.solI, bh.material.uniforms.uHoriz.value.copy(e.fundo), bh.material.uniforms.uZen.value.copy(e.zen), xh.material.opacity = e.noite > .5 ? .32 : .22;
+function Fh() {
+	let e = jh.atual;
+	bh.background.copy(e.fundo), bh.fog.color.copy(e.fundo), Th.color.copy(e.ceu), Th.groundColor.copy(e.chao), Th.intensity = e.hemi, Eh.color.copy(e.sol), Eh.intensity = e.solI, Ch.material.uniforms.uHoriz.value.copy(e.fundo), Ch.material.uniforms.uZen.value.copy(e.zen), wh.material.opacity = e.noite > .5 ? .32 : .22;
 }
-var Nh = new Mm(hh, J("#joy"));
-function Ph() {
-	document.body.classList.toggle("controles-tela", !!lh.controles), Nh.controlesNaTela = !!lh.controles;
+var Ih = new Mm(vh, J("#joy"));
+function Lh() {
+	document.body.classList.toggle("controles-tela", !!fh.controles), Ih.controlesNaTela = !!fh.controles;
 	let e = document.querySelector("#btn-controles");
-	e && (e.textContent = `Controles na tela: ${lh.controles ? "ligados" : "desligados"}`);
+	e && (e.textContent = `Controles na tela: ${fh.controles ? "ligados" : "desligados"}`);
 }
-Ph(), addEventListener("touchstart", () => {
-	!lh.controles && !lh.controlesManual && (lh.controles = !0, Ph());
+Lh(), addEventListener("touchstart", () => {
+	!fh.controles && !fh.controlesManual && (fh.controles = !0, Lh());
 }, {
 	once: !0,
 	passive: !0
 });
-var Fh = (e) => {
+var Rh = (e) => {
 	try {
 		navigator.vibrate?.(e);
 	} catch {}
-}, Ih = new Wm();
-Ih.ligado = lh.som;
+}, zh = new qm();
+zh.ligado = fh.som;
 {
 	let e = J("#carregando .barra"), t = J("#carregando .carregando-txt");
 	e?.classList.add("progresso"), window.__ASSETS_BASE && sf(window.__ASSETS_BASE), await cf((n, r, i) => {
@@ -23235,7 +23281,7 @@ var Y = {
 	lanternaForca: 1,
 	olhar: null
 };
-Y.pos = Y.p.raiz.position, _h.add(Y.p.raiz);
+Y.pos = Y.p.raiz.position, bh.add(Y.p.raiz);
 var X = {
 	modo: "carregando",
 	fase: null,
@@ -23289,13 +23335,13 @@ var X = {
 	seta: J("#seta"),
 	setaIco: J("#seta svg"),
 	setaTxt: J("#seta span")
-}, Lh = {
-	cena: _h,
-	camera: vh,
+}, Bh = {
+	cena: bh,
+	camera: xh,
 	jogador: Y,
-	som: Ih,
-	entrada: Nh,
-	reduzMov: ih,
+	som: zh,
+	entrada: Ih,
+	reduzMov: sh,
 	atores: /* @__PURE__ */ new Map(),
 	get fase() {
 		return X.fase;
@@ -23308,17 +23354,17 @@ var X = {
 		Q.objTexto.textContent = e || "", Q.objCont.textContent = t || "";
 	},
 	focarFala(e) {
-		let t = Lh.atores.get(e);
+		let t = Bh.atores.get(e);
 		Z.fala = t && t.visivel ? t : null;
 	},
 	aoAbrirDialogo() {
-		Q.controles.hidden = !0, Nh.soltarTudo();
+		Q.controles.hidden = !0, Ih.soltarTudo();
 	},
 	aoFecharDialogo() {
 		Z.fala = null;
 	},
 	entrarCena() {
-		document.body.classList.add("cinema"), Q.hud.hidden = !0, Q.controles.hidden = !0, Q.pular.hidden = !1, Nh.soltarTudo(), Y.vel.set(0, 0, 0), Z.modo = "cena", Z.tween = null, Z.seguir = null, Z.cena = {
+		document.body.classList.add("cinema"), Q.hud.hidden = !0, Q.controles.hidden = !0, Q.pular.hidden = !1, Ih.soltarTudo(), Y.vel.set(0, 0, 0), Z.modo = "cena", Z.tween = null, Z.seguir = null, Z.cena = {
 			alvo: Z.atual.alvo.clone().setY(0),
 			dist: Z.atual.dist,
 			pitch: Z.atual.pitch,
@@ -23326,8 +23372,8 @@ var X = {
 		};
 	},
 	sairCena() {
-		document.body.classList.remove("cinema"), Q.pular.hidden = !0, Lh.legenda("", ""), X.modo === "jogo" && (Q.hud.hidden = !1), Z.modo = "jogo", Z.seguir = null, Z.yaw = Z.atual.yaw, Z.tManual = 1.2, Lh.focoSpot("jogador");
-		for (let e of Lh.atores.values()) e.olhar = null;
+		document.body.classList.remove("cinema"), Q.pular.hidden = !0, Bh.legenda("", ""), X.modo === "jogo" && (Q.hud.hidden = !1), Z.modo = "jogo", Z.seguir = null, Z.yaw = Z.atual.yaw, Z.tManual = 1.2, Bh.focoSpot("jogador");
+		for (let e of Bh.atores.values()) e.olhar = null;
 		Y.olhar = null, Y.rota = null;
 	},
 	cameraCena(e, t) {
@@ -23338,7 +23384,7 @@ var X = {
 			yaw: Z.atual.yaw
 		};
 		let n = {
-			alvo: Rh(e.alvo),
+			alvo: Vh(e.alvo),
 			dist: e.dist ?? Z.cena.dist,
 			pitch: e.pitch == null ? Z.cena.pitch : rt.degToRad(e.pitch),
 			yaw: e.yaw == null ? 0 : rt.degToRad(e.yaw)
@@ -23362,28 +23408,28 @@ var X = {
 		let e = X.legendaPulada;
 		return X.legendaPulada = !1, e;
 	},
-	conto: (e) => mg(e),
+	conto: (e) => _g(e),
 	posicionarJogador(e, t) {
 		Y.pos.set(e.x, 0, e.z), Y.vel.set(0, 0, 0), Y.rota = null, t != null && (Y.p.ang = t);
 	},
 	moverJogador(e) {
 		Y.rota = e.map((e) => e.clone());
 	},
-	ctxAtores: () => cg(0),
+	ctxAtores: () => dg(0),
 	aplicarRegras() {},
-	ambiente: jh,
+	ambiente: Ph,
 	tremor(e, t) {
-		ih || (Z.tremor = e, Z.tTremor = t);
+		sh || (Z.tremor = e, Z.tTremor = t);
 	},
 	focoSpot(e) {
 		X.foco = e;
 	},
-	montarCapitulo: (e) => Bh(e),
+	montarCapitulo: (e) => Uh(e),
 	salvar(e, t, n) {
-		X.modo !== "promo" && X.modo !== "vitrine" && (uh.cap = e, uh.etapa = t, uh.estado = n, uh.max = Math.max(uh.max || 0, e), sh("umissao.progresso", uh));
+		X.modo !== "promo" && X.modo !== "vitrine" && (ph.cap = e, ph.etapa = t, ph.estado = n, ph.max = Math.max(ph.max || 0, e), uh("umissao.progresso", ph));
 	},
 	mostrarFalha(e) {
-		return Ih.apagar(), Q.falha.querySelector(".falha-msg").textContent = e, Q.falha.hidden = !1, Nh.soltarTudo(), new Promise((e) => setTimeout(() => {
+		return zh.apagar(), Q.falha.querySelector(".falha-msg").textContent = e, Q.falha.hidden = !1, Ih.soltarTudo(), new Promise((e) => setTimeout(() => {
 			Q.falha.hidden = !0, e();
 		}, 2300));
 	},
@@ -23395,50 +23441,50 @@ var X = {
 	derrubar(e, t = !0) {
 		wm(e), t && $.estado.stats.derrubados++;
 	}
-}, $ = Ym(Lh);
-function Rh(e) {
-	return e ? e === "jogador" ? Y.pos.clone().setY(0) : typeof e == "string" ? (Lh.atores.get(e)?.pos || Y.pos).clone().setY(0) : Array.isArray(e) ? X.fase.pos(e[0], e[1]) : e.clone() : Z.cena?.alvo?.clone() || Y.pos.clone();
+}, $ = Qm(Bh);
+function Vh(e) {
+	return e ? e === "jogador" ? Y.pos.clone().setY(0) : typeof e == "string" ? (Bh.atores.get(e)?.pos || Y.pos).clone().setY(0) : Array.isArray(e) ? X.fase.pos(e[0], e[1]) : e.clone() : Z.cena?.alvo?.clone() || Y.pos.clone();
 }
-function zh() {
-	X.fase &&= (_h.remove(X.fase.grupo), X.fase.descartar(), null);
-	for (let e of Lh.atores.values()) bm(e);
-	Lh.atores.clear();
+function Hh() {
+	X.fase &&= (bh.remove(X.fase.grupo), X.fase.descartar(), null);
+	for (let e of Bh.atores.values()) bm(e);
+	Bh.atores.clear();
 }
-function Bh(e, t = Lu[e]) {
-	zh();
+function Uh(e, t = Lu[e]) {
+	Hh();
 	let n = ep(t, {
-		maxLuzes: ph.luzes,
+		maxLuzes: gh.luzes,
 		detalhe: {
 			baixa: 0,
 			media: 1,
 			alta: 2
-		}[lh.qualidade] ?? 1
+		}[fh.qualidade] ?? 1
 	});
-	_h.add(n.grupo), X.fase = n, X.cap = e, Ih.musica(t === Lu[e] ? e : "titulo");
-	for (let [e, r] of Object.entries(t.atores || {})) Lh.atores.set(e, vm(e, r, n, _h));
-	if (t === Lu[e] && of.pronto && ph.nome !== "baixa") for (let [r, i] of Object.entries(eh(e, t, n))) Lh.atores.set(r, vm(r, i, n, _h));
-	Lh.posicionarJogador(n.inicio, Math.PI), Y.vida = 100, Y.tSemDano = 99, Y.lanternaForca = 1, Y.olhar = null, Y.tGolpe = 0, $h(!1), tm(Y.p, "pe"), jh(t.ambiente || "noite", 0), Z.modo = "jogo", Z.fala = null, Z.yaw = 0, Z.tManual = 0, X.foco = "jogador", qh(!0);
+	bh.add(n.grupo), X.fase = n, X.cap = e, zh.musica(t === Lu[e] ? e : "titulo");
+	for (let [e, r] of Object.entries(t.atores || {})) Bh.atores.set(e, vm(e, r, n, bh));
+	if (t === Lu[e] && of.pronto && gh.nome !== "baixa") for (let [r, i] of Object.entries(rh(e, t, n))) Bh.atores.set(r, vm(r, i, n, bh));
+	Bh.posicionarJogador(n.inicio, Math.PI), Y.vida = 100, Y.tSemDano = 99, Y.lanternaForca = 1, Y.olhar = null, Y.tGolpe = 0, ng(!1), tm(Y.p, "pe"), Ph(t.ambiente || "noite", 0), Z.modo = "jogo", Z.fala = null, Z.yaw = 0, Z.tManual = 0, X.foco = "jogador", Xh(!0);
 }
-var Vh = new F();
-function Hh(e = !1, t = 0) {
-	let n = innerWidth / Math.max(1, innerHeight), r = Math.tan(rt.degToRad(vh.fov / 2));
+var Wh = new F();
+function Gh(e = !1, t = 0) {
+	let n = innerWidth / Math.max(1, innerHeight), r = Math.tan(rt.degToRad(xh.fov / 2));
 	n < .9 ? (Z.largVis = 8.6, Z.dist = Z.largVis / (2 * r * n)) : (Z.dist = 13 / (2 * r), Z.largVis = 13 * n);
 	let i = X.fase;
 	if (!i) return;
 	let a = Z.dist, o = Z.pitch, s = $.emDialogo && Z.fala;
-	if (s) Vh.copy(Y.pos).add(Z.fala.pos).multiplyScalar(.5), Vh.y = 0, a *= .62, o -= .12;
+	if (s) Wh.copy(Y.pos).add(Z.fala.pos).multiplyScalar(.5), Wh.y = 0, a *= .62, o -= .12;
 	else {
-		Vh.set(Y.pos.x + Y.vel.x * .35, 0, Y.pos.z + Y.vel.z * .35);
+		Wh.set(Y.pos.x + Y.vel.x * .35, 0, Y.pos.z + Y.vel.z * .35);
 		let e = (i.W - 2) * 2 / 2, t = Math.max(0, e - Z.largVis / 2 + 1.2);
-		Vh.x = rt.clamp(Vh.x, -t, t);
-		let n = rt.degToRad(vh.fov / 2), r = Math.sin(o) * a, s = Math.cos(o) * a, c = s - r / Math.tan(o + n), l = s - r / Math.tan(o - n), u = i.cz(i.H - 1) + 1.2 - c, d = Math.min(u, i.cz(0) - 4 - l);
-		Vh.z = rt.clamp(Vh.z, d, u);
+		Wh.x = rt.clamp(Wh.x, -t, t);
+		let n = rt.degToRad(xh.fov / 2), r = Math.sin(o) * a, s = Math.cos(o) * a, c = s - r / Math.tan(o + n), l = s - r / Math.tan(o - n), u = i.cz(i.H - 1) + 1.2 - c, d = Math.min(u, i.cz(0) - 4 - l);
+		Wh.z = rt.clamp(Wh.z, d, u);
 	}
 	let c = Z.atual;
-	e ? (c.alvo.copy(Vh), c.dist = a, c.pitch = o) : (c.alvo.lerp(Vh, 1 - Math.exp(-t * (s ? 2.5 : 3.2))), c.dist += (a - c.dist) * (1 - Math.exp(-t * 2.5)), c.pitch += (o - c.pitch) * (1 - Math.exp(-t * 2.5)));
+	e ? (c.alvo.copy(Wh), c.dist = a, c.pitch = o) : (c.alvo.lerp(Wh, 1 - Math.exp(-t * (s ? 2.5 : 3.2))), c.dist += (a - c.dist) * (1 - Math.exp(-t * 2.5)), c.pitch += (o - c.pitch) * (1 - Math.exp(-t * 2.5)));
 }
-var Uh = (e, t) => Math.atan2(Math.sin(e - t), Math.cos(e - t)), Wh = rt.degToRad(17);
-function Gh(e, t, n, r) {
+var Kh = (e, t) => Math.atan2(Math.sin(e - t), Math.cos(e - t)), qh = rt.degToRad(17);
+function Jh(e, t, n, r) {
 	let i = X.fase, a = Math.sin(t) * Math.cos(n), o = Math.sin(n), s = Math.cos(t) * Math.cos(n), c = i.cx(1) - .6, l = i.cx(i.W - 2) + .6, u = i.cz(1) - .6;
 	for (let t = .6; t <= r; t += .25) {
 		let n = e.x + a * t, r = e.z + s * t;
@@ -23447,25 +23493,25 @@ function Gh(e, t, n, r) {
 	}
 	return r;
 }
-function Kh(e = !1, t = 0) {
+function Yh(e = !1, t = 0) {
 	if (!X.fase) return;
-	let n = innerWidth / Math.max(1, innerHeight) < .9, r = n ? 8.4 : 6.8, i = Wh;
-	Vh.set(Y.pos.x, 1.3, Y.pos.z);
-	let a = eg() || $.emDialogo ? Nh.lerGiro(t) : (Nh.lerGiro(t), 0);
+	let n = innerWidth / Math.max(1, innerHeight) < .9, r = n ? 8.4 : 6.8, i = qh;
+	Wh.set(Y.pos.x, 1.3, Y.pos.z);
+	let a = rg() || $.emDialogo ? Ih.lerGiro(t) : (Ih.lerGiro(t), 0);
 	a ? (Z.yaw += a, Z.tManual = 2.2) : Z.tManual = Math.max(0, Z.tManual - t);
 	let o = Math.hypot(Y.vel.x, Y.vel.z);
 	if (Z.tManual <= 0 && o > 1 && !$.emDialogo) {
-		let e = Uh(Math.atan2(Y.vel.x, Y.vel.z) + Math.PI, Z.yaw);
+		let e = Kh(Math.atan2(Y.vel.x, Y.vel.z) + Math.PI, Z.yaw);
 		Math.abs(e) < 2.2 && (Z.yaw += e * (1 - Math.exp(-t * .9)) * Math.min(1, o / 3));
 	}
 	let s = Z.yaw;
 	if ($.emDialogo && Z.fala) {
 		let e = Z.fala.pos.x - Y.pos.x, t = Z.fala.pos.z - Y.pos.z;
-		Vh.set((Y.pos.x + Z.fala.pos.x) / 2, 1.4, (Y.pos.z + Z.fala.pos.z) / 2);
+		Wh.set((Y.pos.x + Z.fala.pos.x) / 2, 1.4, (Y.pos.z + Z.fala.pos.z) / 2);
 		let a = Math.atan2(-t, e), o = a + Math.PI;
-		s = Math.abs(Uh(a, Z.yaw)) < Math.abs(Uh(o, Z.yaw)) ? a : o, r = (Math.hypot(e, t) * 1.4 + 2.6) * (n ? 1.45 : 1), i = rt.degToRad(8);
+		s = Math.abs(Kh(a, Z.yaw)) < Math.abs(Kh(o, Z.yaw)) ? a : o, r = (Math.hypot(e, t) * 1.4 + 2.6) * (n ? 1.45 : 1), i = rt.degToRad(8);
 	}
-	if ($.emDialogo) r = Gh(Vh, s, i, r);
+	if ($.emDialogo) r = Jh(Wh, s, i, r);
 	else {
 		let e = r;
 		for (let t of [
@@ -23474,7 +23520,7 @@ function Kh(e = !1, t = 0) {
 			.35,
 			.55
 		]) {
-			let n = i + t, a = Gh(Vh, s, n, e);
+			let n = i + t, a = Jh(Wh, s, n, e);
 			if (a >= e - .01 || t === .55) {
 				i = n, r = a;
 				break;
@@ -23482,40 +23528,40 @@ function Kh(e = !1, t = 0) {
 		}
 	}
 	let c = Z.atual;
-	e ? (c.alvo.copy(Vh), c.dist = r, c.pitch = i, c.yaw = s) : (c.alvo.lerp(Vh, 1 - Math.exp(-t * 9)), c.dist += (r - c.dist) * (1 - Math.exp(-t * (r < c.dist ? 16 : 2.5))), c.pitch += (i - c.pitch) * (1 - Math.exp(-t * 3)), c.yaw += Uh(s, c.yaw) * (1 - Math.exp(-t * ($.emDialogo ? 3 : 12))));
+	e ? (c.alvo.copy(Wh), c.dist = r, c.pitch = i, c.yaw = s) : (c.alvo.lerp(Wh, 1 - Math.exp(-t * 9)), c.dist += (r - c.dist) * (1 - Math.exp(-t * (r < c.dist ? 16 : 2.5))), c.pitch += (i - c.pitch) * (1 - Math.exp(-t * 3)), c.yaw += Kh(s, c.yaw) * (1 - Math.exp(-t * ($.emDialogo ? 3 : 12))));
 }
-function qh(e = !1, t = 0) {
-	yh() ? Kh(e, t) : (Z.atual.yaw = 0, Z.yaw = 0, Hh(e, t));
+function Xh(e = !1, t = 0) {
+	Sh() ? Yh(e, t) : (Z.atual.yaw = 0, Z.yaw = 0, Gh(e, t));
 }
-function Jh() {
-	let e = Nh.ler();
-	if (!yh()) return e;
+function Zh() {
+	let e = Ih.ler();
+	if (!Sh()) return e;
 	let t = Z.atual.yaw, n = Math.cos(t), r = Math.sin(t);
 	return {
 		x: e.x * n + e.z * r,
 		z: -e.x * r + e.z * n
 	};
 }
-var Yh = (e) => e < .5 ? 4 * e * e * e : 1 - (-2 * e + 2) ** 3 / 2;
-function Xh(e) {
+var Qh = (e) => e < .5 ? 4 * e * e * e : 1 - (-2 * e + 2) ** 3 / 2;
+function $h(e) {
 	if (Z.cena ||= {
 		alvo: Z.atual.alvo.clone().setY(0),
 		dist: Z.atual.dist,
 		pitch: Z.atual.pitch,
 		yaw: Z.atual.yaw
 	}, Z.seguir) {
-		let t = Rh(Z.seguir);
+		let t = Vh(Z.seguir);
 		Z.tween ? Z.tween.para.alvo.copy(t) : Z.cena.alvo.lerp(t, 1 - Math.exp(-e * 3));
 	}
 	if (Z.tween) {
 		let t = Z.tween;
 		t.t += e;
-		let n = Yh(Math.min(1, t.t / t.dur));
+		let n = Qh(Math.min(1, t.t / t.dur));
 		Z.cena = {
 			alvo: t.de.alvo.clone().lerp(t.para.alvo, n),
 			dist: t.de.dist + (t.para.dist - t.de.dist) * n,
 			pitch: t.de.pitch + (t.para.pitch - t.de.pitch) * n,
-			yaw: t.de.yaw + Uh(t.para.yaw, t.de.yaw) * n
+			yaw: t.de.yaw + Kh(t.para.yaw, t.de.yaw) * n
 		}, t.t >= t.dur && (Z.cena = {
 			alvo: t.para.alvo.clone(),
 			dist: t.para.dist,
@@ -23523,11 +23569,11 @@ function Xh(e) {
 			yaw: t.para.yaw
 		}, Z.tween = null);
 	}
-	Z.atual.alvo.copy(Z.cena.alvo), yh() && (Z.atual.alvo.y = .9), Z.atual.yaw = Z.cena.yaw ?? 0;
-	let t = innerWidth / Math.max(1, innerHeight), n = Math.tan(rt.degToRad(20)) / Math.tan(rt.degToRad(vh.fov / 2));
+	Z.atual.alvo.copy(Z.cena.alvo), Sh() && (Z.atual.alvo.y = .9), Z.atual.yaw = Z.cena.yaw ?? 0;
+	let t = innerWidth / Math.max(1, innerHeight), n = Math.tan(rt.degToRad(20)) / Math.tan(rt.degToRad(xh.fov / 2));
 	Z.atual.dist = Z.cena.dist * n * rt.clamp((1.25 / t) ** .7, 1, 2.2), Z.atual.pitch = Z.cena.pitch;
 }
-function Zh(e) {
+function eg(e) {
 	let t = Z.atual, n = 0, r = 0;
 	if (Z.tTremor > 0) {
 		Z.tTremor -= e;
@@ -23535,26 +23581,26 @@ function Zh(e) {
 		n = (Math.random() - .5) * t, r = (Math.random() - .5) * t;
 	}
 	let i = Math.cos(t.pitch) * t.dist;
-	vh.position.set(t.alvo.x + Math.sin(t.yaw) * i + n, t.alvo.y + Math.sin(t.pitch) * t.dist, t.alvo.z + Math.cos(t.yaw) * i + r), vh.lookAt(t.alvo.x + n, t.alvo.y, t.alvo.z + r), bh.position.copy(vh.position), xh.position.copy(vh.position).addScaledVector(Sf.dirLua, 300), Ch.target.position.copy(t.alvo), Ch.position.copy(t.alvo).addScaledVector(Sf.dirLua, 30), X.modo === "vitrine" && Ch.position.copy(t.alvo).add(new F(-8, 24, 22)), _h.fog.density = yh() ? (Oh.atual?.nevoa ?? .52) * .05 : (Oh.atual?.nevoa ?? .52) / t.dist;
-}
-function Qh() {
-	gh.setSize(innerWidth, innerHeight, !1), vh.aspect = innerWidth / innerHeight, vh.fov = yh() ? vh.aspect < .9 ? 64 : 52 : 40, vh.updateProjectionMatrix(), Hh(!0), X.modo === "jogo" && qh(!0);
-}
-addEventListener("resize", Qh);
-function $h(e) {
-	Y.furtivo = e, Q.furtivo.setAttribute("aria-pressed", String(e)), Y.tGolpe <= 0 && tm(Y.p, e ? "agachado" : "pe");
-}
-function eg() {
-	return X.modo === "jogo" && !$.emCena && !$.emDialogo && Q.falha.hidden;
+	xh.position.set(t.alvo.x + Math.sin(t.yaw) * i + n, t.alvo.y + Math.sin(t.pitch) * t.dist, t.alvo.z + Math.cos(t.yaw) * i + r), xh.lookAt(t.alvo.x + n, t.alvo.y, t.alvo.z + r), Ch.position.copy(xh.position), wh.position.copy(xh.position).addScaledVector(Sf.dirLua, 300), Eh.target.position.copy(t.alvo), Eh.position.copy(t.alvo).addScaledVector(Sf.dirLua, 30), X.modo === "vitrine" && Eh.position.copy(t.alvo).add(new F(-8, 24, 22)), bh.fog.density = Sh() ? (jh.atual?.nevoa ?? .52) * .05 : (jh.atual?.nevoa ?? .52) / t.dist;
 }
 function tg() {
-	if (!eg() || Y.cdEsq > 0) return;
-	let e = Jh(), t = Math.hypot(e.x, e.z);
-	t > .1 ? Y.dirEsq.set(e.x / t, 0, e.z / t) : Y.dirEsq.set(-Math.sin(Y.p.ang), 0, -Math.cos(Y.p.ang)), Y.tEsq = mh.tEsquiva, Y.invul = mh.invul, Y.cdEsq = mh.cdEsquiva, Ih.esquiva();
+	yh.setSize(innerWidth, innerHeight, !1), xh.aspect = innerWidth / innerHeight, xh.fov = Sh() ? xh.aspect < .9 ? 64 : 52 : 40, xh.updateProjectionMatrix(), Gh(!0), X.modo === "jogo" && Xh(!0);
 }
+addEventListener("resize", tg);
 function ng(e) {
+	Y.furtivo = e, Q.furtivo.setAttribute("aria-pressed", String(e)), Y.tGolpe <= 0 && tm(Y.p, e ? "agachado" : "pe");
+}
+function rg() {
+	return X.modo === "jogo" && !$.emCena && !$.emDialogo && Q.falha.hidden;
+}
+function ig() {
+	if (!rg() || Y.cdEsq > 0) return;
+	let e = Zh(), t = Math.hypot(e.x, e.z);
+	t > .1 ? Y.dirEsq.set(e.x / t, 0, e.z / t) : Y.dirEsq.set(-Math.sin(Y.p.ang), 0, -Math.cos(Y.p.ang)), Y.tEsq = _h.tEsquiva, Y.invul = _h.invul, Y.cdEsq = _h.cdEsquiva, zh.esquiva();
+}
+function ag(e) {
 	let t = [];
-	for (let n of Lh.atores.values()) {
+	for (let n of Bh.atores.values()) {
 		if (!n.g || !n.g.ativo || n.g.estado === "caido" || !n.visivel || n.g.vigia) continue;
 		let r = Math.hypot(n.pos.x - Y.pos.x, n.pos.z - Y.pos.z);
 		r < e && t.push({
@@ -23564,11 +23610,11 @@ function ng(e) {
 	}
 	return t.sort((e, t) => e.d - t.d);
 }
-function rg() {
-	for (let { a: e } of ng(1.6)) if (Em(e, Y.pos)) return e;
+function og() {
+	for (let { a: e } of ag(1.6)) if (Em(e, Y.pos)) return e;
 	return null;
 }
-function ig() {
+function sg() {
 	if (X.modo !== "jogo" || !Q.falha.hidden) return;
 	if ($.emDialogo) {
 		$.avancarDialogo();
@@ -23579,33 +23625,33 @@ function ig() {
 		return;
 	}
 	if ($.acionar()) return;
-	let e = rg();
+	let e = og();
 	if (e) {
-		Y.p.angAlvo = Math.atan2(e.pos.x - Y.pos.x, e.pos.z - Y.pos.z), tm(Y.p, "golpe"), Y.tGolpe = .3, Lh.derrubar(e), Ih.derrubar(), Lh.toast("Guarda derrubado em silêncio", "brasa");
+		Y.p.angAlvo = Math.atan2(e.pos.x - Y.pos.x, e.pos.z - Y.pos.z), tm(Y.p, "golpe"), Y.tGolpe = .3, Bh.derrubar(e), zh.derrubar(), Bh.toast("Guarda derrubado em silêncio", "brasa");
 		return;
 	}
 	if (Y.cdGolpe > 0) return;
-	Y.cdGolpe = mh.cdGolpe, Y.tGolpe = .28, tm(Y.p, "golpe"), Ih.golpeAr();
-	let t = cg(0), n = Math.sin(Y.p.ang), r = Math.cos(Y.p.ang), i = ng(mh.alcanceGolpe), a = i.filter(({ a: e, d: t }) => t < 1.1 || ((e.pos.x - Y.pos.x) * n + (e.pos.z - Y.pos.z) * r) / t > .35);
+	Y.cdGolpe = _h.cdGolpe, Y.tGolpe = .28, tm(Y.p, "golpe"), zh.golpeAr();
+	let t = dg(0), n = Math.sin(Y.p.ang), r = Math.cos(Y.p.ang), i = ag(_h.alcanceGolpe), a = i.filter(({ a: e, d: t }) => t < 1.1 || ((e.pos.x - Y.pos.x) * n + (e.pos.z - Y.pos.z) * r) / t > .35);
 	!a.length && i.length && i[0].d < 1.5 && (a = [i[0]]);
 	for (let { a: e } of a.slice(0, 2)) {
 		Y.p.angAlvo = Math.atan2(e.pos.x - Y.pos.x, e.pos.z - Y.pos.z), e.g.estado !== "alerta" && jm(e, t);
 		let n = Tm(e, Y.pos);
-		Ih.golpe(), Fh(25), n && ($.estado.stats.derrubados++, Ih.derrubar());
+		zh.golpe(), Rh(25), n && ($.estado.stats.derrubados++, zh.derrubar());
 	}
 }
-function ag(e) {
-	let t = X.fase, n = eg();
+function cg(e) {
+	let t = X.fase, n = rg();
 	Y.oculto = $.emCena || $.emDialogo || !Q.falha.hidden;
-	let r = n ? Jh() : {
+	let r = n ? Zh() : {
 		x: 0,
 		z: 0
 	};
 	Y.cdEsq = Math.max(0, Y.cdEsq - e), Y.invul = Math.max(0, Y.invul - e), Y.cdGolpe = Math.max(0, Y.cdGolpe - e);
 	let i = Y.vel.x, a = Y.vel.z;
-	if (Y.tEsq > 0) Y.tEsq -= e, Y.vel.copy(Y.dirEsq).multiplyScalar(mh.esquiva);
+	if (Y.tEsq > 0) Y.tEsq -= e, Y.vel.copy(Y.dirEsq).multiplyScalar(_h.esquiva);
 	else {
-		let t = Y.furtivo ? mh.velFurtivo : mh.vel, n = r.x * t - Y.vel.x, i = r.z * t - Y.vel.z, a = Math.hypot(n, i), o = (Math.hypot(r.x, r.z) > .05 ? mh.acel : mh.desacel) * e;
+		let t = Y.furtivo ? _h.velFurtivo : _h.vel, n = r.x * t - Y.vel.x, i = r.z * t - Y.vel.z, a = Math.hypot(n, i), o = (Math.hypot(r.x, r.z) > .05 ? _h.acel : _h.desacel) * e;
 		a <= o ? Y.vel.set(r.x * t, 0, r.z * t) : (Y.vel.x += n / a * o, Y.vel.z += i / a * o);
 	}
 	if ($.emCena && Y.vel.set(0, 0, 0), Y.rota?.length) {
@@ -23613,58 +23659,58 @@ function ag(e) {
 		r < .2 ? Y.rota.shift() : Y.vel.set(t / r * 1.4, 0, n / r * 1.4);
 	}
 	let o = Y.pos.x, s = Y.pos.z;
-	Y.pos.x += Y.vel.x * e, Y.pos.z += Y.vel.z * e, t.resolver(Y.pos, mh.raio) && e > 0 && Y.tEsq <= 0 && (Y.vel.x = (Y.pos.x - o) / e, Y.vel.z = (Y.pos.z - s) / e), e > 0 && (Y.acel.x += ((Y.vel.x - i) / e - Y.acel.x) * Math.min(1, e * 12), Y.acel.z += ((Y.vel.z - a) / e - Y.acel.z) * Math.min(1, e * 12)), Y.iluminacao = t.luzEm(Y.pos), Y.tSemDano += e, Y.tSemDano > 4 && Y.vida < 100 && (Y.vida = Math.min(100, Y.vida + mh.regen * e)), Y.tGolpe > 0 && (Y.tGolpe -= e, Y.tGolpe <= 0 && (tm(Y.p, Y.furtivo ? "agachado" : "pe"), Y.p.angAlvo = null));
+	Y.pos.x += Y.vel.x * e, Y.pos.z += Y.vel.z * e, t.resolver(Y.pos, _h.raio) && e > 0 && Y.tEsq <= 0 && (Y.vel.x = (Y.pos.x - o) / e, Y.vel.z = (Y.pos.z - s) / e), e > 0 && (Y.acel.x += ((Y.vel.x - i) / e - Y.acel.x) * Math.min(1, e * 12), Y.acel.z += ((Y.vel.z - a) / e - Y.acel.z) * Math.min(1, e * 12)), Y.iluminacao = t.luzEm(Y.pos), Y.tSemDano += e, Y.tSemDano > 4 && Y.vida < 100 && (Y.vida = Math.min(100, Y.vida + _h.regen * e)), Y.tGolpe > 0 && (Y.tGolpe -= e, Y.tGolpe <= 0 && (tm(Y.p, Y.furtivo ? "agachado" : "pe"), Y.p.angAlvo = null));
 }
-function og(e) {
-	Y.invul > 0 || $.emCena || !Q.falha.hidden || (Y.vida -= e, Y.tSemDano = 0, Y.invul = .25, Ih.dano(), Fh(60), Lh.tremor(.25, .25), Q.ameaca.style.opacity = "0.9", setTimeout(() => {
+function lg(e) {
+	Y.invul > 0 || $.emCena || !Q.falha.hidden || (Y.vida -= e, Y.tSemDano = 0, Y.invul = .25, zh.dano(), Rh(60), Bh.tremor(.25, .25), Q.ameaca.style.opacity = "0.9", setTimeout(() => {
 		Q.ameaca.style.opacity = "0";
 	}, 260), Y.vida <= 0 && (Y.vida = 0, $.falhar("Os soldados dominaram você.")));
 }
-function sg() {
-	$.estado.stats.vistos++, Ih.alerta(), $.regra.falhaAoSerVisto && $.falhar($.regra.falhaAoSerVisto);
+function ug() {
+	$.estado.stats.vistos++, zh.alerta(), $.regra.falhaAoSerVisto && $.falhar($.regra.falhaAoSerVisto);
 }
-function cg(e) {
+function dg(e) {
 	return {
 		fase: X.fase,
 		jogador: Y,
 		dt: e,
 		t: X.t,
-		reduzMov: ih,
-		noite: (Oh.atual?.noite ?? 1) > .5,
-		camera: vh,
+		reduzMov: sh,
+		noite: (jh.atual?.noite ?? 1) > .5,
+		camera: xh,
 		mostrarCones: !!$.regra.cones && !$.emCena,
-		aoAlerta: sg,
-		aoAcertar: og,
+		aoAlerta: ug,
+		aoAcertar: lg,
 		foco: Z.atual.alvo,
-		atores: [...Lh.atores.values()],
-		porId: (e) => Lh.atores.get(e),
+		atores: [...Bh.atores.values()],
+		porId: (e) => Bh.atores.get(e),
 		pausarIA: $.emCena || $.emDialogo || X.modo !== "jogo" || !Q.falha.hidden
 	};
 }
-var lg = -1;
-function ug() {
+var fg = -1;
+function pg() {
 	Q.barra.style.transform = `scaleX(${(Y.vida / 100).toFixed(3)})`;
 	let e = Y.vida < 30;
 	Q.medidor.classList.toggle("baixa", e), Q.vida.classList.toggle("baixa", e);
 	let t = Math.round(Y.vida / 10) * 10;
-	t !== lg && (Q.medidor.setAttribute("aria-valuenow", t), lg = t);
+	t !== fg && (Q.medidor.setAttribute("aria-valuenow", t), fg = t);
 	let n = "";
-	eg() && (n = $.rotuloAcao() || "", !n && rg() && (n = "Derrubar"), !n && ng(3).some(({ a: e }) => e.g.estado === "alerta") && (n = "Golpear")), Q.rotAcao.textContent !== n && (Q.rotAcao.textContent = n), Ag.classList.toggle("pronto", !!n);
+	rg() && (n = $.rotuloAcao() || "", !n && og() && (n = "Derrubar"), !n && ag(3).some(({ a: e }) => e.g.estado === "alerta") && (n = "Golpear")), Q.rotAcao.textContent !== n && (Q.rotAcao.textContent = n), Ng.classList.toggle("pronto", !!n);
 	let r = n ? `E · ${n}` : "";
 	Q.rotTecla.textContent !== r && (Q.rotTecla.textContent = r), Q.rotTecla.classList.toggle("visivel", !!n);
 	let i = X.modo === "jogo" && !$.emCena && !$.emDialogo && Q.falha.hidden;
-	Q.controles.hidden === i && (Q.controles.hidden = !i, Nh.repouso(i));
+	Q.controles.hidden === i && (Q.controles.hidden = !i, Ih.repouso(i));
 }
-var dg = new F();
-function fg() {
-	let e = eg() ? $._alvoMarcador() : null;
+var mg = new F();
+function hg() {
+	let e = rg() ? $._alvoMarcador() : null;
 	if (!e) {
 		Q.seta.hidden = !0;
 		return;
 	}
 	let t = innerWidth, n = innerHeight;
-	dg.set(e.x, 1, e.z).project(vh);
-	let r = (dg.x + 1) / 2 * t, i = (1 - dg.y) / 2 * n, a = dg.z > 1, o = lh.controles ? 250 : 90;
+	mg.set(e.x, 1, e.z).project(xh);
+	let r = (mg.x + 1) / 2 * t, i = (1 - mg.y) / 2 * n, a = mg.z > 1, o = fh.controles ? 250 : 90;
 	if (!a && r > 44 && r < t - 44 && i > 150 && i < n - o) {
 		Q.seta.hidden = !0;
 		return;
@@ -23676,7 +23722,7 @@ function fg() {
 	let f = `${Math.round(Math.hypot(e.x - Y.pos.x, e.z - Y.pos.z))} m`;
 	Q.setaTxt.textContent !== f && (Q.setaTxt.textContent = f);
 }
-function pg(e) {
+function gg(e) {
 	for (let t of [
 		"titulo",
 		"pausa",
@@ -23684,7 +23730,7 @@ function pg(e) {
 		"conto",
 		"diario"
 	]) Q[t].hidden = t !== e;
-	Q.hud.hidden = !(e === "jogo" && !$.emCena), e !== "jogo" && (Q.controles.hidden = !0), Nh.ativo = e === "jogo", e !== "jogo" && Nh.soltarTudo();
+	Q.hud.hidden = !(e === "jogo" && !$.emCena), e !== "jogo" && (Q.controles.hidden = !0), Ih.ativo = e === "jogo", e !== "jogo" && Ih.soltarTudo();
 	let t = {
 		titulo: "#btn-continuar-jogo:not([hidden]), #btn-novo",
 		pausa: "#btn-continuar",
@@ -23692,45 +23738,45 @@ function pg(e) {
 		conto: "#btn-conto",
 		diario: "#btn-fechar-diario"
 	}[e];
-	t && !ah && requestAnimationFrame(() => document.querySelector(t)?.focus({ preventScroll: !0 }));
+	t && !ch && requestAnimationFrame(() => document.querySelector(t)?.focus({ preventScroll: !0 }));
 }
-function mg(e) {
+function _g(e) {
 	return new Promise((t) => {
-		X.modo = "conto", J(".conto-num").textContent = e.numero, J(".conto-titulo").textContent = e.titulo, J(".conto-ref").textContent = e.ref, J(".conto-texto").textContent = e.texto, pg("conto"), Q.veu.classList.remove("ativo");
+		X.modo = "conto", J(".conto-num").textContent = e.numero, J(".conto-titulo").textContent = e.titulo, J(".conto-ref").textContent = e.ref, J(".conto-texto").textContent = e.texto, gg("conto"), Q.veu.classList.remove("ativo");
 		let n = J("#btn-conto"), r = () => {
-			n.removeEventListener("click", r), X._fecharConto = null, X.modo = "jogo", pg("jogo"), t();
+			n.removeEventListener("click", r), X._fecharConto = null, X.modo = "jogo", gg("jogo"), t();
 		};
 		n.addEventListener("click", r), X._fecharConto = r;
 	});
 }
-async function hg(e, t = 0, n = null, { pularConto: r = !1 } = {}) {
+async function vg(e, t = 0, n = null, { pularConto: r = !1 } = {}) {
 	let i = ++X.sessao;
-	$.cancelar(), $.estado = n ? ch(n) : Jm(), Ih.iniciar(), Ih.alternar(lh.som);
+	$.cancelar(), $.estado = n ? dh(n) : Zm(), zh.iniciar(), zh.alternar(fh.som);
 	for (let n = e; n < Lu.length; n++) {
-		if (i !== X.sessao || (Q.veu.classList.add("ativo"), await new Promise((e) => setTimeout(e, 350)), i !== X.sessao) || (Bh(n), t === 0 && (uh.inicios[n] = ch($.estado), uh.max = Math.max(uh.max || 0, n), sh("umissao.progresso", uh)), t === 0 && !r && await mg(Lu[n].conto), i !== X.sessao) || (X.modo = "jogo", pg("jogo"), Q.veu.classList.remove("ativo"), await $.rodarCapitulo(Lu, n, t) !== "concluido" || i !== X.sessao)) return;
+		if (i !== X.sessao || (Q.veu.classList.add("ativo"), await new Promise((e) => setTimeout(e, 350)), i !== X.sessao) || (Uh(n), t === 0 && (ph.inicios[n] = dh($.estado), ph.max = Math.max(ph.max || 0, n), uh("umissao.progresso", ph)), t === 0 && !r && await _g(Lu[n].conto), i !== X.sessao) || (X.modo = "jogo", gg("jogo"), Q.veu.classList.remove("ativo"), await $.rodarCapitulo(Lu, n, t) !== "concluido" || i !== X.sessao)) return;
 		t = 0, r = !1;
 	}
-	gg();
+	yg();
 }
-function gg() {
-	X.modo = "fim", Ih.vitoria();
+function yg() {
+	X.modo = "fim", zh.vitoria();
 	let e = $.estado;
 	J("#fim-linhas").innerHTML = Ru(e).map(([e, t]) => `<p><b>${e}</b>${t}</p>`).join("");
 	let t = Math.floor(e.stats.tempo / 60);
-	J("#fim-stats").textContent = `Tempo de jogo: ${t} min · Guardas derrubados: ${e.stats.derrubados} · Vezes em que foi visto: ${e.stats.vistos} · Recomeços: ${e.stats.quedas}`, uh.cap = null, sh("umissao.progresso", uh), Q.veu.classList.remove("ativo"), pg("fim");
-}
-function _g() {
-	$.cancelar(), X.sessao++, Bh(0), Ih.musica("titulo"), jh("tarde", 0), X.modo = "titulo";
-	let e = uh.cap != null && uh.estado, t = J("#btn-continuar-jogo");
-	t.hidden = !e, e && (t.textContent = `Continuar · Capítulo ${Lu[uh.cap].conto.numero}`), J("#btn-novo").classList.toggle("btn-principal", !e), J("#btn-capitulos").hidden = !(uh.max > 0), J("#lista-capitulos").hidden = !0, Q.veu.classList.remove("ativo"), pg("titulo");
-}
-var vg = 0;
-function yg(e) {
-	vg += e;
-	let t = X.fase, n = ih ? 0 : Math.sin(vg * .1) * 2;
-	Z.atual.alvo.set(n, 0, t.cz(Math.floor(t.H * .45))), Z.atual.dist = yh() ? 24 : Z.dist * 1.05, Z.atual.pitch = yh() ? rt.degToRad(24) : Z.pitch - .1, Z.atual.yaw = yh() && !ih ? Math.sin(vg * .05) * .9 : 0;
+	J("#fim-stats").textContent = `Tempo de jogo: ${t} min · Guardas derrubados: ${e.stats.derrubados} · Vezes em que foi visto: ${e.stats.vistos} · Recomeços: ${e.stats.quedas}`, ph.cap = null, uh("umissao.progresso", ph), Q.veu.classList.remove("ativo"), gg("fim");
 }
 function bg() {
+	$.cancelar(), X.sessao++, Uh(0), zh.musica("titulo"), Ph("tarde", 0), X.modo = "titulo";
+	let e = ph.cap != null && ph.estado, t = J("#btn-continuar-jogo");
+	t.hidden = !e, e && (t.textContent = `Continuar · Capítulo ${Lu[ph.cap].conto.numero}`), J("#btn-novo").classList.toggle("btn-principal", !e), J("#btn-capitulos").hidden = !(ph.max > 0), J("#lista-capitulos").hidden = !0, Q.veu.classList.remove("ativo"), gg("titulo");
+}
+var xg = 0;
+function Sg(e) {
+	xg += e;
+	let t = X.fase, n = sh ? 0 : Math.sin(xg * .1) * 2;
+	Z.atual.alvo.set(n, 0, t.cz(Math.floor(t.H * .45))), Z.atual.dist = Sh() ? 24 : Z.dist * 1.05, Z.atual.pitch = Sh() ? rt.degToRad(24) : Z.pitch - .1, Z.atual.yaw = Sh() && !sh ? Math.sin(xg * .05) * .9 : 0;
+}
+function Cg() {
 	if (X.modo !== "jogo" && X.modo !== "pausado") return;
 	let e = $.estado, t = (e) => String(e).replace(/[&<>]/g, (e) => ({
 		"&": "&amp;",
@@ -23744,10 +23790,10 @@ function bg() {
     <div><h3>Capítulo ${r?.numero ?? ""} · ${t(r?.titulo ?? "")}</h3><p>${t($.objetivoTexto || "Explore.")}</p></div>
     <div><h3>Pistas</h3>${e.pistas.length ? `<ul>${e.pistas.map((e) => `<li>${t(e.texto)}</li>`).join("")}</ul>` : "<p>Nenhuma ainda.</p>"}</div>
     <div><h3>Confiança</h3>${n("Pedro", "pedro")}${n("João", "joao")}${n("Maria Madalena", "madalena")}</div>
-    <div><h3>Escolhas</h3>${e.escolhas.length ? `<ul>${e.escolhas.map((e) => `<li>${t(e.texto)}</li>`).join("")}</ul>` : "<p>Nenhuma ainda.</p>"}</div>`, X.modo === "jogo" && (Cg = "jogo", X.modo = "pausado", Ih.suspender(), X.retomarPara = "jogo"), pg("diario");
+    <div><h3>Escolhas</h3>${e.escolhas.length ? `<ul>${e.escolhas.map((e) => `<li>${t(e.texto)}</li>`).join("")}</ul>` : "<p>Nenhuma ainda.</p>"}</div>`, X.modo === "jogo" && (Eg = "jogo", X.modo = "pausado", zh.suspender(), X.retomarPara = "jogo"), gg("diario");
 }
-function xg() {
-	Bh(4), $.posicionar("jesus", [
+function wg() {
+	Uh(4), $.posicionar("jesus", [
 		9,
 		3,
 		0,
@@ -23785,9 +23831,9 @@ function xg() {
 			-2.3
 		]
 	]) $.mostrar(e), $.posicionar(e, t, n);
-	$.pose("c1", "guarda"), $.pose("c2", "guarda"), Lh.posicionarJogador(X.fase.pos(9, 6), 0), X.foco = "jesus", gh.toneMappingExposure = 1.3, X.modo = "promo", pg(null), J("#promo").hidden = !1;
+	$.pose("c1", "guarda"), $.pose("c2", "guarda"), Bh.posicionarJogador(X.fase.pos(9, 6), 0), X.foco = "jesus", yh.toneMappingExposure = 1.3, X.modo = "promo", gg(null), J("#promo").hidden = !1;
 }
-function Sg() {
+function Tg() {
 	let e = {
 		ambiente: "dia",
 		piso: "calcario",
@@ -23819,7 +23865,7 @@ function Sg() {
 			ang: 0
 		}]))
 	};
-	th.has("animais") && ([
+	ih.has("animais") && ([
 		"jumento",
 		"cavalo",
 		"boi",
@@ -23843,91 +23889,91 @@ function Sg() {
 		elenco: "centuriao",
 		cel: [13, 2],
 		ang: 0
-	}), Bh(0, e), Lh.posicionarJogador(X.fase.pos(1, 2), 0), X.modo = "vitrine", pg(null);
+	}), Uh(0, e), Bh.posicionarJogador(X.fase.pos(1, 2), 0), X.modo = "vitrine", gg(null);
 }
 J("#btn-novo").addEventListener("click", () => {
-	uh.inicios = {}, uh.max = 0, hg(0, 0, null);
-}), J("#btn-continuar-jogo").addEventListener("click", () => hg(uh.cap, uh.etapa, uh.estado, { pularConto: uh.etapa > 0 })), J("#btn-capitulos").addEventListener("click", () => {
+	ph.inicios = {}, ph.max = 0, vg(0, 0, null);
+}), J("#btn-continuar-jogo").addEventListener("click", () => vg(ph.cap, ph.etapa, ph.estado, { pularConto: ph.etapa > 0 })), J("#btn-capitulos").addEventListener("click", () => {
 	let e = J("#lista-capitulos");
-	e.innerHTML = Lu.slice(0, (uh.max || 0) + 1).map((e, t) => `<button class="btn" data-cap="${t}">${e.conto.numero} · ${e.conto.titulo}<small>${e.conto.ref}</small></button>`).join(""), e.hidden = !e.hidden;
+	e.innerHTML = Lu.slice(0, (ph.max || 0) + 1).map((e, t) => `<button class="btn" data-cap="${t}">${e.conto.numero} · ${e.conto.titulo}<small>${e.conto.ref}</small></button>`).join(""), e.hidden = !e.hidden;
 }), J("#lista-capitulos").addEventListener("click", (e) => {
 	let t = e.target.closest("[data-cap]");
 	if (!t) return;
 	let n = +t.dataset.cap;
-	hg(n, 0, uh.inicios?.[n] || null);
+	vg(n, 0, ph.inicios?.[n] || null);
 }), J("#btn-como").addEventListener("click", (e) => {
 	let t = J("#como");
 	t.hidden = !t.hidden, e.currentTarget.setAttribute("aria-expanded", String(!t.hidden));
 });
-var Cg = "jogo";
-function wg() {
-	X.modo === "jogo" && (Cg = X.modo, X.modo = "pausado", Ih.suspender(), pg("pausa"));
+var Eg = "jogo";
+function Dg() {
+	X.modo === "jogo" && (Eg = X.modo, X.modo = "pausado", zh.suspender(), gg("pausa"));
 }
-function Tg() {
-	X.modo === "pausado" && (X.modo = Cg, Ih.retomar(), pg("jogo"));
+function Og() {
+	X.modo === "pausado" && (X.modo = Eg, zh.retomar(), gg("jogo"));
 }
-J("#btn-pausa").addEventListener("click", wg), J("#btn-diario").addEventListener("click", bg), J("#btn-abrir-diario").addEventListener("click", () => {
-	bg(), X.retomarPara = "pausa";
+J("#btn-pausa").addEventListener("click", Dg), J("#btn-diario").addEventListener("click", Cg), J("#btn-abrir-diario").addEventListener("click", () => {
+	Cg(), X.retomarPara = "pausa";
 }), J("#btn-fechar-diario").addEventListener("click", () => {
-	X.retomarPara === "pausa" ? (X.retomarPara = null, pg("pausa")) : (X.retomarPara = null, Tg());
-}), J("#btn-continuar").addEventListener("click", Tg), J("#btn-reiniciar").addEventListener("click", () => {
-	Ih.retomar(), hg(uh.cap ?? X.cap, uh.etapa || 0, uh.estado, { pularConto: !0 });
+	X.retomarPara === "pausa" ? (X.retomarPara = null, gg("pausa")) : (X.retomarPara = null, Og());
+}), J("#btn-continuar").addEventListener("click", Og), J("#btn-reiniciar").addEventListener("click", () => {
+	zh.retomar(), vg(ph.cap ?? X.cap, ph.etapa || 0, ph.estado, { pularConto: !0 });
 }), J("#btn-sair").addEventListener("click", () => {
-	Ih.retomar(), _g();
+	zh.retomar(), bg();
 }), J("#btn-denovo").addEventListener("click", () => {
-	uh.inicios = {}, hg(0, 0, null);
-}), J("#btn-fim-titulo").addEventListener("click", _g), J("#btn-pular").addEventListener("click", () => $.pular());
-function Eg() {
+	ph.inicios = {}, vg(0, 0, null);
+}), J("#btn-fim-titulo").addEventListener("click", bg), J("#btn-pular").addEventListener("click", () => $.pular());
+function kg() {
 	let e = J("#btn-som");
-	e.querySelector("use").setAttribute("href", lh.som ? "#i-som" : "#i-mudo"), e.querySelector("span").textContent = `Som: ${lh.som ? "ligado" : "desligado"}`;
+	e.querySelector("use").setAttribute("href", fh.som ? "#i-som" : "#i-mudo"), e.querySelector("span").textContent = `Som: ${fh.som ? "ligado" : "desligado"}`;
 }
 addEventListener("pointerdown", () => {
-	lh.som && (Ih.iniciar(), Ih.alternar(!0));
+	fh.som && (zh.iniciar(), zh.alternar(!0));
 }, { once: !0 }), J("#btn-som").addEventListener("click", () => {
-	lh.som = !lh.som, Ih.alternar(lh.som), sh("umissao.config", lh), Eg();
+	fh.som = !fh.som, zh.alternar(fh.som), uh("umissao.config", fh), kg();
 });
-function Dg() {
-	J("#brilho-valor").textContent = `Brilho ${lh.brilho + 1} / ${dh.length}`;
+function Ag() {
+	J("#brilho-valor").textContent = `Brilho ${fh.brilho + 1} / ${mh.length}`;
 }
-function Og(e) {
-	lh.brilho = rt.clamp(lh.brilho + e, 0, dh.length - 1), gh.toneMappingExposure = dh[lh.brilho], sh("umissao.config", lh), Dg(), gh.render(_h, vh);
+function jg(e) {
+	fh.brilho = rt.clamp(fh.brilho + e, 0, mh.length - 1), yh.toneMappingExposure = mh[fh.brilho], uh("umissao.config", fh), Ag(), yh.render(bh, xh);
 }
-J("#btn-brilho-menos").addEventListener("click", () => Og(-1)), J("#btn-brilho-mais").addEventListener("click", () => Og(1)), J("#btn-qualidade").addEventListener("click", () => {
+J("#btn-brilho-menos").addEventListener("click", () => jg(-1)), J("#btn-brilho-mais").addEventListener("click", () => jg(1)), J("#btn-qualidade").addEventListener("click", () => {
 	let e = [
 		"baixa",
 		"media",
 		"alta"
 	];
-	lh.qualidade = e[(e.indexOf(lh.qualidade) + 1) % e.length], ph = fh[lh.qualidade], sh("umissao.config", lh), Eh(), Qh(), gh.render(_h, vh);
+	fh.qualidade = e[(e.indexOf(fh.qualidade) + 1) % e.length], gh = hh[fh.qualidade], uh("umissao.config", fh), kh(), tg(), yh.render(bh, xh);
 });
-function kg() {
-	J("#btn-camera").textContent = `Câmera: ${lh.camera === "3d" ? "3D (atrás do personagem)" : "mapa (vista de cima)"}`;
+function Mg() {
+	J("#btn-camera").textContent = `Câmera: ${fh.camera === "3d" ? "3D (atrás do personagem)" : "mapa (vista de cima)"}`;
 }
 J("#btn-camera").addEventListener("click", () => {
-	lh.camera = lh.camera === "3d" ? "mapa" : "3d", sh("umissao.config", lh), kg(), Qh();
-}), kg(), J("#btn-controles").addEventListener("click", () => {
-	lh.controles = !lh.controles, lh.controlesManual = !0, sh("umissao.config", lh), Ph();
-}), Eg(), Dg(), Ph();
-var Ag = J("#btn-acao");
-Ag.addEventListener("pointerdown", (e) => {
+	fh.camera = fh.camera === "3d" ? "mapa" : "3d", uh("umissao.config", fh), Mg(), tg();
+}), Mg(), J("#btn-controles").addEventListener("click", () => {
+	fh.controles = !fh.controles, fh.controlesManual = !0, uh("umissao.config", fh), Lh();
+}), kg(), Ag(), Lh();
+var Ng = J("#btn-acao");
+Ng.addEventListener("pointerdown", (e) => {
 	e.preventDefault();
 	try {
-		Ag.setPointerCapture?.(e.pointerId);
+		Ng.setPointerCapture?.(e.pointerId);
 	} catch {}
-	Nh.botaoAcao = !0, ig();
+	Ih.botaoAcao = !0, sg();
 });
 for (let e of [
 	"pointerup",
 	"pointercancel",
 	"lostpointercapture"
-]) Ag.addEventListener(e, () => {
-	Nh.botaoAcao = !1;
+]) Ng.addEventListener(e, () => {
+	Ih.botaoAcao = !1;
 });
 J("#btn-esquiva").addEventListener("pointerdown", (e) => {
-	e.preventDefault(), tg();
+	e.preventDefault(), ig();
 }), J("#controles").addEventListener("contextmenu", (e) => e.preventDefault()), Q.furtivo.addEventListener("pointerdown", (e) => {
-	e.preventDefault(), eg() && $h(!Y.furtivo);
-}), hh.addEventListener("pointerdown", () => {
+	e.preventDefault(), rg() && ng(!Y.furtivo);
+}), vh.addEventListener("pointerdown", () => {
 	$.emCena && (X.legendaPulada = !0, $.avancarDialogo());
 }), J("#faixa-baixo").addEventListener("pointerdown", () => {
 	X.legendaPulada = !0;
@@ -23940,76 +23986,76 @@ J("#btn-esquiva").addEventListener("pointerdown", (e) => {
 			J("#btn-fechar-diario").click();
 			return;
 		}
-		X.modo === "pausado" ? Tg() : wg();
-	} else X.modo === "jogo" && (t.startsWith("Digit") && $._teclaEscolha ? $._teclaEscolha(t.slice(5) - 1) : t === "KeyE" || t === "Space" || t === "Enter" ? (e.preventDefault(), ig()) : t === "ShiftLeft" || t === "ShiftRight" ? tg() : t === "KeyC" || t === "ControlLeft" ? eg() && $h(!Y.furtivo) : t === "KeyJ" || t === "Tab" ? (e.preventDefault(), bg()) : t === "KeyX" && $.emCena && $.pular());
+		X.modo === "pausado" ? Og() : Dg();
+	} else X.modo === "jogo" && (t.startsWith("Digit") && $._teclaEscolha ? $._teclaEscolha(t.slice(5) - 1) : t === "KeyE" || t === "Space" || t === "Enter" ? (e.preventDefault(), sg()) : t === "ShiftLeft" || t === "ShiftRight" ? ig() : t === "KeyC" || t === "ControlLeft" ? rg() && ng(!Y.furtivo) : t === "KeyJ" || t === "Tab" ? (e.preventDefault(), Cg()) : t === "KeyX" && $.emCena && $.pular());
 }), document.addEventListener("visibilitychange", () => {
-	document.hidden && wg();
+	document.hidden && Dg();
 });
-var jg = new hu(), Mg = new F();
-function Ng() {
-	requestAnimationFrame(Ng);
-	let e = Math.min(jg.getDelta(), .05);
+var Pg = new hu(), Fg = new F();
+function Ig() {
+	requestAnimationFrame(Ig);
+	let e = Math.min(Pg.getDelta(), .05);
 	if (X.modo === "pausado" || X.modo === "carregando" || !X.fase) return;
 	if (X.t += e, X.modo === "jogo") {
-		Nh.pausaGamepad() && wg();
-		let t = Nh.botoesGamepad();
-		t.acao && ig(), t.esquiva && tg(), t.furtivo && eg() && $h(!Y.furtivo), ag(e), $.tick(e), $.emCena || ($.estado.stats.tempo += e);
+		Ih.pausaGamepad() && Dg();
+		let t = Ih.botoesGamepad();
+		t.acao && sg(), t.esquiva && ig(), t.furtivo && rg() && ng(!Y.furtivo), cg(e), $.tick(e), $.emCena || ($.estado.stats.tempo += e);
 	}
-	if (Om([...Lh.atores.values()], cg(e)), (X.tAmeaca = (X.tAmeaca || 0) - e) <= 0) {
+	if (Om([...Bh.atores.values()], dg(e)), (X.tAmeaca = (X.tAmeaca || 0) - e) <= 0) {
 		X.tAmeaca = .25;
 		let e = 0;
-		if (X.modo === "jogo") for (let t of Lh.atores.values()) t.g?.ativo && t.g.estado !== "caido" && (e = Math.max(e, t.g.estado === "alerta" ? 1 : t.g.suspeita || 0));
-		Ih.ameaca(e);
+		if (X.modo === "jogo") for (let t of Bh.atores.values()) t.g?.ativo && t.g.estado !== "caido" && (e = Math.max(e, t.g.estado === "alerta" ? 1 : t.g.suspeita || 0));
+		zh.ameaca(e);
 	}
 	Y.olhar ? Y.p.angAlvo = Math.atan2(Y.olhar.x - Y.pos.x, Y.olhar.z - Y.pos.z) : Y.tGolpe <= 0 && (Y.p.angAlvo = null), im(Y.p, {
 		vel: Y.vel,
 		acel: Y.acel,
 		dt: e,
 		t: X.t,
-		reduzMov: ih,
-		camera: vh
+		reduzMov: sh,
+		camera: xh
 	});
-	let t = Y.p.lanterna, n = Oh.atual?.lant ?? 1, r = Y.lanternaForca * (Y.furtivo ? .22 : 1), i = ih ? 1 : .93 + .05 * Math.sin(X.t * 11.3) + .03 * Math.sin(X.t * 23.1);
-	t.lt.getWorldPosition(Mg), Y.p.mixer && (Mg.x += Math.sin(Y.p.ang) * .38, Mg.z += Math.cos(Y.p.ang) * .38, Mg.y += .1), Th.position.copy(Mg), Th.intensity = (.6 + 11 * n) * r * i, Th.distance = 3 + 8 * Math.min(1, r), t.halo.material.opacity = Math.min(.75, .6 * r) * i, t.halo.scale.setScalar(.5 + .7 * Math.min(1.6, r)), t.nucleo.scale.setScalar(Math.max(.05, Math.min(1.4, r))), X.fase.atualizar(X.t, e, Y.pos, ih, vh.position), Oh.para && (Oh.t += e, Oh.atual = Ah(Oh.de, Oh.para, Math.min(1, Oh.t / Oh.dur)), Oh.t >= Oh.dur && (Oh.atual = kh(Oh.para), Oh.para = null), Mh()), X.modo === "titulo" || X.modo === "conto" || X.modo === "fim" ? yg(e) : X.modo === "promo" ? (Z.atual.yaw = 0, Z.atual.alvo.copy(X.fase.pos(9, 6)), Z.atual.dist = 15, Z.atual.pitch = rt.degToRad(33)) : X.modo === "vitrine" ? (Z.atual.yaw = +(th.get("vg") || 0), Z.atual.alvo.set(+(th.get("vx") ?? -.8), +(th.get("vy") || 1.7), .3), Z.atual.dist = +(th.get("vd") || 13.2), Z.atual.pitch = rt.degToRad(+(th.get("vp") || 9))) : Z.modo === "cena" ? Xh(e) : qh(!1, e), Zh(e);
-	let a = X.foco === "jogador" ? Y.pos : Lh.atores.get(X.foco)?.pos || Y.pos, o = Z.atual.yaw || 0;
-	wh.position.set(a.x + 1.2 * Math.cos(o) + 3.5 * Math.sin(o), 8, a.z - 1.2 * Math.sin(o) + 3.5 * Math.cos(o)), wh.target.position.set(a.x, .6, a.z), wh.intensity = Oh.atual?.spot ?? 26, X.modo === "jogo" ? (ug(), fg()) : Q.seta.hidden = !0, gh.render(_h, vh);
+	let t = Y.p.lanterna, n = jh.atual?.lant ?? 1, r = Y.lanternaForca * (Y.furtivo ? .22 : 1), i = sh ? 1 : .93 + .05 * Math.sin(X.t * 11.3) + .03 * Math.sin(X.t * 23.1);
+	t.lt.getWorldPosition(Fg), Y.p.mixer && (Fg.x += Math.sin(Y.p.ang) * .38, Fg.z += Math.cos(Y.p.ang) * .38, Fg.y += .1), Oh.position.copy(Fg), Oh.intensity = (.6 + 11 * n) * r * i, Oh.distance = 3 + 8 * Math.min(1, r), t.halo.material.opacity = Math.min(.75, .6 * r) * i, t.halo.scale.setScalar(.5 + .7 * Math.min(1.6, r)), t.nucleo.scale.setScalar(Math.max(.05, Math.min(1.4, r))), X.fase.atualizar(X.t, e, Y.pos, sh, xh.position), jh.para && (jh.t += e, jh.atual = Nh(jh.de, jh.para, Math.min(1, jh.t / jh.dur)), jh.t >= jh.dur && (jh.atual = Mh(jh.para), jh.para = null), Fh()), X.modo === "titulo" || X.modo === "conto" || X.modo === "fim" ? Sg(e) : X.modo === "promo" ? (Z.atual.yaw = 0, Z.atual.alvo.copy(X.fase.pos(9, 6)), Z.atual.dist = 15, Z.atual.pitch = rt.degToRad(33)) : X.modo === "vitrine" ? (Z.atual.yaw = +(ih.get("vg") || 0), Z.atual.alvo.set(+(ih.get("vx") ?? -.8), +(ih.get("vy") || 1.7), .3), Z.atual.dist = +(ih.get("vd") || 13.2), Z.atual.pitch = rt.degToRad(+(ih.get("vp") || 9))) : Z.modo === "cena" ? $h(e) : Xh(!1, e), eg(e);
+	let a = X.foco === "jogador" ? Y.pos : Bh.atores.get(X.foco)?.pos || Y.pos, o = Z.atual.yaw || 0;
+	Dh.position.set(a.x + 1.2 * Math.cos(o) + 3.5 * Math.sin(o), 8, a.z - 1.2 * Math.sin(o) + 3.5 * Math.cos(o)), Dh.target.position.set(a.x, .6, a.z), Dh.intensity = jh.atual?.spot ?? 26, X.modo === "jogo" ? (pg(), hg()) : Q.seta.hidden = !0, yh.render(bh, xh);
 }
-Eh(), Qh(), nh ? xg() : rh ? Sg() : _g(), Qh(), gh.compile(_h, vh), gh.render(_h, vh), requestAnimationFrame(() => {
+kh(), tg(), ah ? wg() : oh ? Tg() : bg(), tg(), yh.compile(bh, xh), yh.render(bh, xh), requestAnimationFrame(() => {
 	let e = J("#carregando");
-	e.classList.add("saindo"), setTimeout(() => e.remove(), 900), Ng(), (nh || rh) && setTimeout(() => {
+	e.classList.add("saindo"), setTimeout(() => e.remove(), 900), Ig(), (ah || oh) && setTimeout(() => {
 		window.__promoPronta = !0;
 	}, 1500);
 }), window.__jogo = {
 	jogo: X,
-	motor: Lh,
+	motor: Bh,
 	HISTORIA: Lu,
 	J: () => $,
 	jogador: Y,
 	cam: Z,
 	MODELOS: ef,
 	irPara: (e, t = 0, n = null) => {
-		let r = Jm();
-		return n && (Object.assign(r.flags, n.flags || {}), Object.assign(r.confianca, n.confianca || {}), r.pistas = n.pistas || []), hg(e, t, r, { pularConto: !0 });
+		let r = Zm();
+		return n && (Object.assign(r.flags, n.flags || {}), Object.assign(r.confianca, n.confianca || {}), r.pistas = n.pistas || []), vg(e, t, r, { pularConto: !0 });
 	},
 	medir: () => {
 		let e = (e, t, n) => {
-			let r = new F(e, t, n).project(vh);
+			let r = new F(e, t, n).project(xh);
 			return {
 				x: (r.x + 1) / 2 * innerWidth,
 				y: (1 - r.y) / 2 * innerHeight
 			};
 		}, t = Y.pos, n = 0;
-		return _h.traverse((e) => {
+		return bh.traverse((e) => {
 			e.isLight && n++;
 		}), {
 			tela: `${innerWidth}x${innerHeight}`,
 			pxPorMetro: +(e(t.x + .5, 0, t.z).x - e(t.x - .5, 0, t.z).x).toFixed(1),
 			pessoaPx: +(e(t.x, 0, t.z).y - e(t.x, 1.75, t.z).y).toFixed(1),
-			triangulos: gh.info.render.triangles,
-			drawCalls: gh.info.render.calls,
+			triangulos: yh.info.render.triangles,
+			drawCalls: yh.info.render.calls,
 			luzes: n,
-			atores: Lh.atores.size,
-			pixelRatio: gh.getPixelRatio()
+			atores: Bh.atores.size,
+			pixelRatio: yh.getPixelRatio()
 		};
 	}
 };

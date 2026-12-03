@@ -1,9 +1,10 @@
 /**
  * Canto no estilo gregoriano, sintetizado em tempo real (Web Audio), sem arquivos nem serviços.
  *
- * Uma schola de vozes masculinas em uníssono (mais uma voz grave à oitava) canta textos litúrgicos
- * latinos de domínio público. As melodias são composições originais nos modos eclesiásticos
- * (1, 2, 4, 6 e 8), com ritmo livre, melismas e finais alongados.
+ * Uma schola de vozes masculinas em uníssono canta textos litúrgicos latinos de domínio público.
+ * A Salve Regina (tom simples) é a melodia tradicional, lida da partitura em GABC (notação de
+ * canto gregoriano usada pelo Gregorio/GregoBase); as demais peças são melodias originais nos
+ * modos eclesiásticos (1, 2, 4, 6 e 8), com ritmo livre, melismas e finais alongados.
  *
  * Como soa "cantado": cada voz é uma fonte glótica (série harmônica 1/n) com afinação própria,
  * vibrato lento e pequeno atraso; a soma passa por um banco de formantes que acompanha as vogais
@@ -92,17 +93,101 @@ const PECAS = {
   },
 };
 
+/**
+ * Salve Regina, tom simples (Liber Usualis, 1961, p. 279) — a antífona mariana cantada todas as
+ * noites no fim das Completas, o canto gregoriano mais conhecido do mundo. Partitura GABC
+ * transcrita por Andrew Hinkley (GregoBase), distribuída no pacote chant21 (MIT, © 2020 Bas
+ * Cornelissen). Clave de dó na 4ª linha: c = dó grave, j = dó agudo.
+ */
+const SALVE_REGINA_GABC = `(c4) SAl(c)ve,(e) Re(g')gí(h)na,(g.) *(,) má(h)ter(j') mi(i)se(h)ri(g)cór(h')di(g)æ :(g.) (;) Ví(j)ta,(g') dul(h)cé(ff)do,(d.) (,) et(e) spes(f) nó(g')stra,(e) sál(ed)ve.(c.) (::) Ad(g) te(h) cla(i')má(j)mus,(g.) (,) éx(h)su(i)les,(j) fí(i')li(h)i(g') Hé(h)væ.(g.) (::) Ad(j) te(g') sus(h)pi(f')rá(d)mus,(e'_) (,) ge(e)mén(g')tes(h) et(j') flén(h)tes(g'_) (,) in(h) hac(g') la(f)cri(e')má(d)rum(e') vál(d)le.(c.) (::) E(g)ia(h') er(i)go,(j'_) (,) Ad(g)vo(h')cá(j)ta(i') nó(h)stra,(g.) (;) íl(j)los(g') tú(h)os(f'_) mi(d)se(e')ri(f)cór(g')des(f) ó(h')cu(g)los(g'_) (\`) ad(f) nos(e') con(d)vér(ed)te.(c.) (::) Et(g) Jé(hi)sum,(jj) (,) be(i)ne(g')dí(h)ctum(g') frúc(g)tum(h') vén(j)tris(i') tú(h)i,(g.) (;) no(c)bis(g'_) post(h) hoc(j') ex(i)sí(h')li(g)um(e'_) o(f)stén(ed)de.(c.) (::) O(e!fwg) clé(ee)mens :(c.) (::) O(g!hwi/ji) pí(hg)a :(g.) (::) O(jjj//ghf'fd) dúl(ef)cis(g'_) *(,) Vir(c)go(f') Ma(e)rí(dc)a.(c.) (::)`;
+
+// pausa (s) depois de cada barra: vírgula de respiração, meia, inteira e dupla
+const BARRAS = { '`': 0.25, ',': 0.45, ';': 0.75, ':': 1.0, '::': 1.6 };
+
+/**
+ * Lê GABC (só o necessário para cantar): sílabas, alturas (a–m, com a clave), pontos de
+ * alongamento (.), episemas (_) e barras, que viram frases com a pausa certa.
+ */
+function lerGabc(gabc) {
+  const corpo = gabc.includes('%%') ? gabc.split('%%')[1] : gabc;
+  const clave = corpo.match(/\(([cf])([1-4])\)/);
+  // posição na pauta (a = 0) da linha da clave: linha n = d, f, h, j
+  const linhaClave = 1 + 2 * (+clave[2]);
+  const ESCALA = [0, 2, 4, 5, 7, 9, 11]; // dó maior; si bemol vem com "x"
+  const altura = (letra, bemol) => {
+    // graus a partir da nota da clave (dó ou fá)
+    const grau = letra.charCodeAt(0) - 97 - linhaClave + (clave[1] === 'f' ? 3 : 0);
+    const oit = Math.floor(grau / 7);
+    const g = ((grau % 7) + 7) % 7;
+    return oit * 12 + ESCALA[g] - (bemol && g === 6 ? 1 : 0);
+  };
+  const frases = [];
+  let atual = [];
+  const bemois = new Set();
+  const re = /([^()]*)\(([^)]*)\)/g;
+  let m;
+  let primeiro = true;
+  for (m = re.exec(corpo); m; m = re.exec(corpo)) {
+    const [, texto, musica] = m;
+    if (/^[cf][1-4]$/.test(musica)) { primeiro = true; continue; }
+    const barra = musica.match(/(::|[,;:`])\s*$/);
+    const notas = [];
+    const sem = musica.replace(/\[[^\]]*\]/g, '');
+    for (let i = 0; i < sem.length; i++) {
+      const c = sem[i];
+      const lc = c.toLowerCase();
+      if (lc < 'a' || lc > 'm') {
+        if (c === '.' && notas.length) notas[notas.length - 1].longa = 1.9;
+        else if (c === '_' && notas.length) notas[notas.length - 1].longa = Math.max(notas[notas.length - 1].longa || 1, 1.35);
+        continue;
+      }
+      if (sem[i + 1] === 'x') { bemois.add(lc); i++; continue; }
+      if (sem[i + 1] === 'y') { bemois.delete(lc); i++; continue; }
+      notas.push({ n: altura(lc, bemois.has(lc)) });
+    }
+    const limpo = texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/æ|œ/gi, 'e').replace(/[^A-Za-z]/g, '');
+    if (notas.length) {
+      if (limpo) {
+        const nova = primeiro || /^\s/.test(texto);
+        const sil = (nova ? '' : '-') + limpo.toLowerCase();
+        atual.push({ sil, notas: notas.map((x) => x.n), longas: notas.map((x) => x.longa || 1), novaPalavra: nova, vogal: vogalDe(sil), ini: inicioDe(sil), fim: fimDe(sil) });
+      } else if (atual.length) {
+        // neuma sem texto: continua a última sílaba
+        const u = atual[atual.length - 1];
+        u.notas.push(...notas.map((x) => x.n));
+        u.longas.push(...notas.map((x) => x.longa || 1));
+      }
+      primeiro = false;
+    }
+    if (barra) {
+      bemois.clear();
+      if (atual.length) { atual.pausa = BARRAS[barra[1]]; frases.push(atual); atual = []; } else if (frases.length) frases[frases.length - 1].pausa = Math.max(frases[frases.length - 1].pausa, BARRAS[barra[1]]);
+    }
+  }
+  if (atual.length) { atual.pausa = 1.6; frases.push(atual); }
+  // a última nota da peça é a final do modo: tudo relativo a ela
+  const ult = frases[frases.length - 1];
+  const fim = ult[ult.length - 1].notas.at(-1);
+  for (const f of frases) for (const sl of f) sl.notas = sl.notas.map((n) => n - fim);
+  return frases;
+}
+
+PECAS.salveRegina = {
+  // a partitura termina em dó; a schola canta esse dó em Ré grave (146,8 Hz): faixa Ré3–Ré4
+  modo: 5, final: 146.83, gabc: SALVE_REGINA_GABC,
+};
+
 // Repertório por capítulo (índice 0–7) e para a tela de título.
 const REPERTORIO = {
-  titulo: ['kyrie', 'adoramus'],
+  titulo: ['salveRegina', 'kyrie'],
   0: ['hosanna', 'kyrie'],
-  1: ['paterNoster', 'adoramus'],
+  1: ['paterNoster', 'salveRegina'],
   2: ['kyrie', 'agnus'],
   3: ['ubiCaritas', 'paterNoster'],
   4: ['christusFactus', 'adoramus'],
   5: ['kyrie', 'christusFactus'],
-  6: ['agnus', 'christusFactus'],
-  7: ['alleluia', 'christusFactus', 'alleluia'],
+  6: ['salveRegina', 'agnus', 'christusFactus'],
+  7: ['alleluia', 'christusFactus', 'salveRegina'],
 };
 
 function vogalDe(sil) {
@@ -132,7 +217,7 @@ function lerFrase(txt) {
     return { sil, notas: ns.split(',').map(Number), novaPalavra: !sil.startsWith('-'), vogal: vogalDe(sil), ini: inicioDe(sil), fim: fimDe(sil) };
   });
 }
-for (const p of Object.values(PECAS)) p.frasesLidas = p.frases.map(lerFrase);
+for (const p of Object.values(PECAS)) p.frasesLidas = p.gabc ? lerGabc(p.gabc) : p.frases.map(lerFrase);
 
 /** Resposta ao impulso de uma nave de pedra: reflexões iniciais e cauda que escurece com o tempo. */
 function impulsoIgreja(ctx, seg = 4.2) {
@@ -179,9 +264,10 @@ export class Canto {
     const seco = (this._seco = ctx.createGain());
     seco.gain.value = 0.35;
     this.barramento = ctx.createGain();
-    const limpa = ctx.createBiquadFilter(); // tira o ronco abaixo da voz grave
+    const limpa = ctx.createBiquadFilter(); // nada de grave contínuo: só a voz passa
     limpa.type = 'highpass';
-    limpa.frequency.value = 85;
+    limpa.frequency.value = 120;
+    limpa.Q.value = 0.6;
     this.barramento.connect(limpa);
     limpa.connect(seco).connect(this.saida);
     limpa.connect(conv).connect(molhado).connect(this.saida);
@@ -252,11 +338,6 @@ export class Canto {
     this._reagendar(1.2);
   }
 
-  /** Nota final do modo da peça em curso (para afinar o bordão com o coro). */
-  get finalAtual() {
-    return PECAS[this.lista[Math.max(0, this.indice - 1) % this.lista.length]].final;
-  }
-
   _reagendar(espera) {
     clearTimeout(this.timer);
     this.timer = setTimeout(() => this._tocarPeca(), espera * 1000);
@@ -267,12 +348,23 @@ export class Canto {
     if (this.ctx.state !== 'running') { this._reagendar(1); return; }
     const peca = PECAS[this.lista[this.indice % this.lista.length]];
     this.indice++;
-    let t = Math.max(this.ctx.currentTime + 0.15, this.fimAgendado);
-    for (const frase of peca.frasesLidas) t = this._cantarFrase(frase, peca.final, t) + 1.1 + Math.random() * 0.6;
-    this.fimAgendado = t;
-    // silêncio entre as peças: o coro vem e vai, como numa igreja ao longe
-    const ate = t - this.ctx.currentTime + 9 + Math.random() * 10;
-    this._reagendar(ate);
+    this._frase(peca, 0, Math.max(this.ctx.currentTime + 0.15, this.fimAgendado));
+  }
+
+  /** Agenda uma frase por vez (poucos osciladores vivos no Android) e a seguinte pouco antes. */
+  _frase(peca, i, t0) {
+    if (!this.ativo) return;
+    const frase = peca.frasesLidas[i];
+    const t = Math.max(t0, this.ctx.currentTime + 0.1);
+    if (!frase) {
+      // silêncio entre as peças: o coro vem e vai, como numa igreja ao longe
+      this._reagendar(t - this.ctx.currentTime + 9 + Math.random() * 10);
+      return;
+    }
+    const fim = this._cantarFrase(frase, peca.final, t) + (frase.pausa ?? 1.1 + Math.random() * 0.6);
+    this.fimAgendado = fim;
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this._frase(peca, i + 1, fim), Math.max(0, fim - this.ctx.currentTime - 1.2) * 1000);
   }
 
   /** Agenda uma frase inteira a partir do instante t0; devolve quando termina. */
@@ -290,6 +382,7 @@ export class Canto {
         if (fimSil && s.notas.length > 1) d = 0.42;
         if (ultima && fimSil) d = 1.5; // final alongado
         else if (ultima) d *= 1.25; // ritardando
+        else if (s.longas) d *= s.longas[j]; // ponto e episema da partitura
         eventos.push({ t, d, f: final * Math.pow(2, n / 12), s, primeira: j === 0, ultimaDaSilaba: fimSil });
         t += d;
       });
@@ -299,18 +392,17 @@ export class Canto {
     // vozes da schola (criadas para a frase e paradas no fim, para poupar CPU)
     const vozes = [];
     const nV = 5;
-    for (let v = 0; v <= nV; v++) {
-      const grave = v === nV;
+    for (let v = 0; v < nV; v++) {
       const o = ctx.createOscillator();
       o.setPeriodicWave(this.onda);
-      o.detune.value = (Math.random() * 2 - 1) * 9 + (grave ? -1200 : 0);
+      o.detune.value = (Math.random() * 2 - 1) * 9;
       const vib = ctx.createOscillator();
       vib.frequency.value = 4.6 + Math.random() * 0.9;
       const gv = ctx.createGain();
       gv.gain.value = 6 + Math.random() * 5; // vibrato discreto (cents)
       vib.connect(gv).connect(o.detune);
       const g = ctx.createGain();
-      g.gain.value = grave ? 0.16 : 0.2;
+      g.gain.value = 0.22;
       o.connect(g).connect(this.fonte);
       const atraso = Math.random() * 0.035;
       o.frequency.setValueAtTime(eventos[0].f, t0 - 0.05);
