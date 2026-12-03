@@ -1444,7 +1444,27 @@ export const kartModelInfo = { loaded: false, loadMs: 0, error: null, decals: {}
 export function loadKartModel() {
   if (_glbPromise) return _glbPromise;
   const t0 = performance.now();
-  _glbPromise = new GLTFLoader().loadAsync(KART_GLB_URL).then((gltf) => {
+  // The model ships as .gltf JSON with the binary buffer embedded as base64 (the artifact host does not serve .glb).
+  // Re-pack it into a GLB in memory so GLTFLoader never has to fetch() a data: URI (blocked by CSP on some hosts).
+  _glbPromise = fetch(KART_GLB_URL).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then((json) => {
+    const buf0 = json.buffers && json.buffers[0];
+    if (!buf0 || !buf0.uri || !buf0.uri.startsWith('data:')) return new GLTFLoader().loadAsync(KART_GLB_URL);
+    const b64 = buf0.uri.slice(buf0.uri.indexOf(',') + 1), bs = atob(b64), bin = new Uint8Array(bs.length);
+    for (let i = 0; i < bs.length; i++) bin[i] = bs.charCodeAt(i);
+    delete buf0.uri;
+    let jb = new TextEncoder().encode(JSON.stringify(json));
+    const jPad = (4 - (jb.length % 4)) % 4, bPad = (4 - (bin.length % 4)) % 4;
+    const total = 12 + 8 + jb.length + jPad + 8 + bin.length + bPad;
+    const out = new ArrayBuffer(total), dv = new DataView(out), u8 = new Uint8Array(out);
+    dv.setUint32(0, 0x46546C67, true); dv.setUint32(4, 2, true); dv.setUint32(8, total, true);
+    dv.setUint32(12, jb.length + jPad, true); dv.setUint32(16, 0x4E4F534A, true); u8.set(jb, 20); u8.fill(0x20, 20 + jb.length, 20 + jb.length + jPad);
+    let o = 20 + jb.length + jPad;
+    dv.setUint32(o, bin.length + bPad, true); dv.setUint32(o + 4, 0x004E4942, true); u8.set(bin, o + 8);
+    // force <img>-based texture decoding: ImageBitmapLoader fetch()es blob: URLs, which connect-src CSP blocks
+    const cib = self.createImageBitmap;
+    try { self.createImageBitmap = undefined; return new GLTFLoader().parseAsync(out, ''); }
+    finally { self.createImageBitmap = cib; }
+  }).then((gltf) => {
     const out = { wheels: {} };
     gltf.scene.traverse((o) => {
       if (!o.isMesh) return;
