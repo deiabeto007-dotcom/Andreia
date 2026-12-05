@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Betão Music</title>
+  <meta name="description" content="Betão Music: música grátis, sem anúncios e sem cadastro. Milhares de músicas e rádios ao vivo em dezenas de estilos — sertanejo, funk, pagode, MPB, forró, gospel, rock, eletrônica e muito mais." />
+  <meta name="theme-color" content="#0a0714" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Betão Music" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta property="og:title" content="Betão Music" />
+  <meta property="og:description" content="Música grátis, sem anúncios e sem cadastro." />
+  <meta property="og:image" content="img/capa.jpg" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="./css/app.css" />
+</head>
+<body>
+  <main id="page" class="page"></main>
+  <div id="mini" class="mini" aria-label="Player"></div>
+  <nav id="nav" class="nav" aria-label="Navegação">
+    <a href="#/" data-tab="inicio"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg><span>Início</span></a>
+    <a href="#/buscar" data-tab="buscar"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3a7.5 7.5 0 0 1 5.9 12.1l4.3 4.3-1.4 1.4-4.3-4.3A7.5 7.5 0 1 1 10.5 3zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z"/></svg><span>Buscar</span></a>
+    <a href="#/biblioteca" data-tab="biblioteca"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h2v18H4zm4 0h2v18H8zm4.6.6 1.9-.6 5.5 17.1-1.9.6z"/></svg><span>Biblioteca</span></a>
+  </nav>
+  <section id="nowplaying" class="np" hidden aria-label="Tocando agora"></section>
+  <audio id="audio" preload="none"></audio>
+  <noscript>O Betão Music precisa de JavaScript ativado.</noscript>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

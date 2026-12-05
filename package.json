@@ -10,7 +10,8 @@
     "preview": "vite preview --port 4173",
     "test": "node --test \"tests/unit/*.test.mjs\"",
     "test:e2e": "node tests/e2e/run.mjs",
-    "check:i18n": "node tests/check-i18n.mjs"
+    "check:i18n": "node tests/check-i18n.mjs",
+    "test:e2e:musica": "node tests/e2e/musica.mjs"
   },
   "dependencies": {
     "@huggingface/tokenizers": "^0.2.0",
