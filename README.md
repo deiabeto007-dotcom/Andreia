@@ -128,3 +128,15 @@ Em **Settings → Pages**, a origem deve ser **Deploy from a branch → `gh-page
 MIT. Baseado no [Open Generative AI](https://github.com/Anil-matcha/Open-Generative-AI)
 (MIT, © Open Generative AI Contributors). Licenças de bibliotecas, modelos e serviços em
 [NOTICE.md](NOTICE.md). A análise do projeto original está em [docs/ANALISE.md](docs/ANALISE.md).
+
+### Spotify no Betão Music (opcional)
+
+A tela `#/spotify` oferece busca de faixas oficiais e reprodução interativa pelo Spotify Web Playback SDK. Para ativar:
+
+1. Crie um aplicativo em https://developer.spotify.com/dashboard.
+2. Copie o **Client ID** (não informe nem publique Client Secret no navegador).
+3. Nas configurações do aplicativo Spotify, cadastre como Redirect URI exatamente o endereço mostrado na tela Spotify do Betão Music (incluindo `/musica/`, se esse for o caminho publicado).
+4. No Betão Music, abra **Spotify**, informe o Client ID e toque em **Conectar Spotify**.
+5. Autorize o acesso e toque em **Ativar player**. Pesquise por artista, faixa ou gênero e selecione uma música.
+
+**Limitações:** a reprodução completa pelo Web Playback SDK exige Spotify Premium e depende das regras, disponibilidade e permissões da plataforma. A conexão do Spotify no Claude é separada: ela não autentica automaticamente o Betão Music. O app usa OAuth Authorization Code com PKCE; não armazena Client Secret. A integração é para reprodução pessoal e interativa, não para retransmitir rádio ou transmitir música em estabelecimentos.
