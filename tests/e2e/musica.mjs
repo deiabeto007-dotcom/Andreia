@@ -92,9 +92,31 @@ await context.route(/https:\/\/\w+\.api\.radio-browser\.info\/.*/, async (route)
   const list = Array.from({ length: 6 }, (_, i) => station(i + 1, tag));
   list.push({ ...station(77, tag), url_resolved: 'http://inseguro/stream', url: 'http://inseguro' }); // ignorada
   list.push({ ...station(88, tag), name: 'Rádio Sertaneja Top', tags: 'sertanejo,hits', clickcount: 9999 }); // só nos estilos do Brasil
+  list.push({ ...station(60, tag), url_resolved: 'https://radio.test/dead/60', url: 'https://radio.test/ok/60' }); // endereço reserva
+  list.push({ ...station(61, tag), codec: 'FLV' }); // formato que o navegador não toca
   await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(list), headers: { 'access-control-allow-origin': '*' } });
 });
 await context.route('https://radio.test/**', (route) => route.fulfill({ status: 200, contentType: 'audio/wav', body: LONG_WAV }));
+await context.route('https://radio.test/dead/**', (route) => route.fulfill({ status: 404, body: '' }));
+await context.route('https://radio.test/hang/**', () => { /* nunca responde */ });
+// Player do YouTube de mentira (mesma interface da IFrame Player API)
+const FAKE_YT = `
+window.YT = { Player: class {
+  constructor(id, o) { this.o = o; this.list = o.playerVars.list; this.i = o.playerVars.index || 0; this.t = 0; window.__ytFake = this;
+    setTimeout(() => o.events.onReady({ target: this }), 30); }
+  s(c) { this.o.events.onStateChange({ data: c }); }
+  go() { this.s(3); setTimeout(() => this.s(1), 40); }
+  getPlaylist() { return ['a', 'b', 'c']; } getPlaylistIndex() { return this.i; }
+  getVideoData() { return { title: 'Clipe ' + (this.i + 1) + ' de ' + this.list }; }
+  getCurrentTime() { return this.t; } getDuration() { return 200; } seekTo(t) { this.t = t; }
+  playVideo() { this.go(); } pauseVideo() { this.s(2); } stopVideo() { this.s(-1); }
+  nextVideo() { if (this.i < 2) { this.i++; this.go(); } else this.s(0); }
+  previousVideo() { if (this.i > 0) { this.i--; this.go(); } }
+  loadPlaylist({ list, index }) { this.list = list; this.i = index || 0; this.go(); }
+} };
+window.onYouTubeIframeAPIReady && window.onYouTubeIframeAPIReady();`;
+await context.route('https://www.youtube.com/iframe_api', (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: FAKE_YT }));
+await context.route('https://i.ytimg.com/**', (route) => route.fulfill({ status: 200, contentType: 'image/gif', body: GIF }));
 await context.route('https://img.test/**', (route) => route.fulfill({ status: 200, contentType: 'image/gif', body: GIF }));
 
 const shot = async (name) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/musica-${name}.png` }); };
@@ -103,7 +125,7 @@ const current = () => page.evaluate(() => window.__betao.player.current?.id ?? n
 
 console.log('Betão Music — testes ponta a ponta');
 
-await step('início carrega capa, em alta, rádios e estilos', async () => {
+await step('início carrega capa, artistas famosos, rádios e estilos', async () => {
   await page.goto(base);
   await page.waitForSelector('.hero-cover');
   assert.ok(await page.locator('.hero-cover').evaluate((img) => img.complete && img.naturalWidth === 1080));
@@ -111,22 +133,51 @@ await step('início carrega capa, em alta, rádios e estilos', async () => {
   await page.waitForSelector('.carousel .card[data-id="rb:st-1"]');
   assert.equal(await page.locator('[data-id="au:T99"]').count(), 0, 'faixa bloqueada não aparece');
   assert.equal(await page.locator('[data-id="rb:st-77"]').count(), 0, 'rádio HTTP não aparece');
+  assert.equal(await page.locator('[data-id="rb:st-61"]').count(), 0, 'rádio FLV não aparece');
   assert.ok(await page.locator('.genre').count() >= 50);
-  assert.equal(await page.locator('.section-title').first().textContent(), 'Sucessos dos anos 80');
+  assert.equal(await page.locator('.section-title').first().textContent(), 'Artistas famosos');
+  assert.ok(await page.locator('.section').first().locator('.card[data-id^="yt:"]').count() >= 10);
+  assert.ok(await page.locator('.card[data-id="yt:PLCD0445C57F2B7F41"]').count() >= 1, 'coletânea dos anos 80');
   assert.equal(await page.locator('.section .card[data-id="rb:st-88"]').count(), 0, 'sem rádio sertaneja na tela inicial');
   assert.equal(await page.locator('.genres').first().locator('.genre').first().getAttribute('href'), '#/estilo/anos80');
   await shot('inicio');
 });
 
+await step('artistas famosos tocam pelo YouTube (vídeo, próxima, tela cheia)', async () => {
+  await page.locator('.section').first().locator('.card').first().click();
+  await page.waitForFunction(() => window.__betao.player.isYt && window.__betao.player.status === 'playing', null, { timeout: 10000 });
+  await page.waitForSelector('#yt-box:not([hidden])');
+  await page.waitForSelector('.mini .mini-title:text-matches("^Clipe 1 de ")');
+  await page.click('.mini [aria-label="Próxima"]');
+  await page.waitForSelector('.mini .mini-title:text-matches("^Clipe 2 de ")');
+  assert.equal(await page.evaluate(() => window.__ytFake.i), 1, 'pula para o próximo vídeo da coletânea');
+  await page.click('.mini-main');
+  await page.waitForSelector('.np.open #yt-slot');
+  await page.waitForSelector('#yt-box.in-np');
+  await page.waitForTimeout(400); // fim da animação
+  const [slot, box] = await page.evaluate(() => ['yt-slot', 'yt-box'].map((id) => { const r = document.getElementById(id).getBoundingClientRect(); return [Math.round(r.top), Math.round(r.width)]; }));
+  assert.deepEqual(box, slot, 'vídeo fica no lugar da capa');
+  await page.click('.play-main[aria-label="Pausar"]');
+  await page.waitForFunction(() => window.__betao.player.status === 'paused');
+  await shot('youtube');
+  await page.click('.np-head [aria-label="Fechar"]');
+  await page.waitForSelector('#yt-box:not(.in-np)');
+});
+
 await step('estilo: lista músicas e toca com mini player', async () => {
   await page.click('a.genre[href="#/estilo/pop"]');
   await page.waitForSelector('.genre-title:text("Pop")');
+  await page.waitForSelector('.tab.on:text("Artistas famosos")');
+  await page.waitForSelector('.list .row[data-id^="yt:"]');
+  await page.click('.tab:text("Independentes")');
   await page.waitForSelector('.list .row[data-id="au:T1"]');
   await page.click('.list .row[data-id="au:T1"]');
   await page.waitForFunction(() => window.__betao.player.status === 'playing', null, { timeout: 10000 });
   assert.equal(await current(), 'au:T1');
   await page.waitForSelector('.mini .mini-title:text("Música de Teste 1")');
   await page.waitForSelector('.row.is-current.is-playing[data-id="au:T1"]');
+  await page.waitForSelector('#yt-box', { state: 'hidden' });
+  assert.equal(await page.evaluate(() => window.__ytFake.o && window.__betao.yt.state), 'idle', 'YouTube parou');
   await shot('estilo');
 });
 
@@ -167,17 +218,22 @@ await step('timer para dormir e fila', async () => {
   await page.waitForSelector('.np', { state: 'hidden' });
 });
 
-await step('anos 80: página só de rádios, sem sertanejo', async () => {
+await step('anos 80: artistas famosos e rádios, sem sertanejo', async () => {
   await page.goto(`${base}#/estilo/anos80`);
   await page.waitForSelector('.genre-title:text("Sucessos dos Anos 80")');
+  await page.waitForSelector('.list .row[data-id="yt:PLCD0445C57F2B7F41"]');
+  assert.deepEqual(await page.locator('.tab').allTextContents(), ['Artistas famosos', 'Rádios ao vivo']);
+  await page.click('.tab:text("Rádios ao vivo")');
   await page.waitForSelector('.list .row[data-id="rb:st-1"]');
-  assert.equal(await page.locator('.tab').count(), 0, 'sem aba de músicas');
   assert.equal(await page.locator('.row[data-id="rb:st-88"]').count(), 0);
   assert.ok(!apiCalls.some((u) => /search\?query=80s/.test(u)), 'não busca no Audius');
   await shot('anos80');
   await page.goto(`${base}#/estilo/sertanejo`);
+  assert.equal(await page.locator('.list .row[data-id^="yt:"]').count(), 1, 'só uma coletânea sertaneja');
+  await page.click('.tab:text("Rádios ao vivo")');
   await page.waitForSelector('.list .row[data-id="rb:st-88"]'); // no estilo Sertanejo ela continua
   await page.goto(`${base}#/estilo/pop`);
+  await page.click('.tab:text("Independentes")');
   await page.waitForSelector('.list .row[data-id="au:T3"]');
 });
 
@@ -199,10 +255,12 @@ await step('curtir música e criar playlist', async () => {
   await page.waitForSelector(`.list .row[data-id="${id}"]`);
 });
 
-await step('busca encontra estilo, músicas e rádios', async () => {
+await step('busca encontra estilo, artistas famosos, músicas e rádios', async () => {
   await page.click('#nav a[data-tab="buscar"]');
   await page.fill('.search-input', 'forro');
   await page.waitForSelector('.genre[href="#/estilo/forro"]');
+  await page.waitForSelector('.section:has(.section-title:text("Artistas famosos")) .row[data-id^="yt:"]');
+  assert.match(await page.locator('a.yt-search').getAttribute('href'), /^https:\/\/www\.youtube\.com\/results\?search_query=forro$/);
   await page.waitForSelector('.row-title:text("forro Música de Teste 50")');
   await page.waitForSelector('.row[data-id="rb:st-1"]');
   assert.match(page.url(), /#\/buscar\/forro$/);
@@ -218,6 +276,22 @@ await step('rádio ao vivo toca e salva nas favoritas', async () => {
   await page.waitForSelector('.row[data-id="rb:st-1"]');
 });
 
+await step('rádio fora do ar: usa o endereço reserva', async () => {
+  await page.goto(`${base}#/buscar/forro`);
+  await page.click('.row[data-id="rb:st-60"]');
+  await page.waitForFunction(() => window.__betao.player.status === 'playing' && window.__betao.player.current?.id === 'rb:st-60', null, { timeout: 10000 });
+  assert.match(await page.evaluate(() => document.getElementById('audio').src), /\/ok\/60$/);
+});
+
+await step('rádio que não responde em 15 s pula para a próxima', async () => {
+  await page.evaluate(() => window.__betao.player.playList([
+    { kind: 'radio', id: 'rb:trava', title: 'Rádio Travada', artist: '', src: 'https://radio.test/hang/1', live: true },
+    { kind: 'radio', id: 'rb:st-1', title: 'Rádio boa', artist: '', src: 'https://radio.test/1', live: true },
+  ], 0));
+  await page.waitForFunction(() => window.__betao.player.current?.id === 'rb:st-1' && window.__betao.player.status === 'playing', null, { timeout: 25000 });
+  await page.evaluate(() => window.__betao.player.playItem({ kind: 'radio', id: 'rb:st-1', title: 'Rádio pop 1', artist: '', src: 'https://radio.test/1', live: true }));
+});
+
 await step('ao reabrir, a fila e a biblioteca continuam lá', async () => {
   await page.reload();
   await page.waitForSelector('.mini .mini-title');
@@ -229,7 +303,7 @@ await step('ao reabrir, a fila e a biblioteca continuam lá', async () => {
 await step('falha de rede mostra erro amigável com "tentar de novo"', async () => {
   await context.route('https://api.audius.co/**', (route) => route.abort());
   await page.evaluate(() => { location.hash = '#/estilo/jazz'; });
-  await page.click('.tab:has-text("Músicas")');
+  await page.click('.tab:has-text("Independentes")');
   await page.waitForSelector('.error button:has-text("Tentar de novo")', { timeout: 15000 });
 });
 

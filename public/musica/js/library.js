@@ -11,7 +11,7 @@ const MAX_HISTORY = 150;
 export function slim(item) {
   if (!item || typeof item !== 'object' || typeof item.id !== 'string' || typeof item.src !== 'string') return null;
   const out = {
-    kind: item.kind === 'radio' ? 'radio' : 'track',
+    kind: item.kind === 'radio' || item.kind === 'yt' ? item.kind : 'track',
     id: item.id.slice(0, 120),
     title: String(item.title ?? '').slice(0, 200),
     artist: String(item.artist ?? '').slice(0, 200),
@@ -23,6 +23,11 @@ export function slim(item) {
   if (typeof item.genre === 'string') out.genre = item.genre.slice(0, 60);
   if (typeof item.link === 'string' && /^https:\/\//.test(item.link)) out.link = item.link.slice(0, 2000);
   if (item.rid != null) out.rid = String(item.rid).slice(0, 120);
+  if (out.kind === 'yt') {
+    if (typeof item.list !== 'string' || !/^[\w-]{10,64}$/.test(item.list)) return null;
+    out.list = item.list;
+  }
+  if (typeof item.alt === 'string' && /^https:\/\//.test(item.alt)) out.alt = item.alt.slice(0, 2000);
   if (out.kind === 'radio') out.live = true;
   return out;
 }

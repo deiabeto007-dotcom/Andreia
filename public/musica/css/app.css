@@ -386,3 +386,19 @@ body.has-mini .mini { display: flex; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
 }
+
+/* ---------- Vídeo do YouTube (artistas famosos) ---------- */
+.yt-box {
+  position: fixed; z-index: 22; right: 10px;
+  bottom: calc(var(--nav-h) + var(--mini-h) + var(--safe-b) + 14px);
+  width: min(62vw, 320px); aspect-ratio: 16 / 9; min-height: 120px;
+  border-radius: 12px; overflow: hidden; background: #000; cursor: pointer;
+  box-shadow: 0 14px 40px rgba(0,0,0,.6), 0 0 0 1px rgba(255,46,151,.5), 0 0 22px rgba(255,46,151,.35);
+}
+.yt-box iframe, .yt-box #yt-player { display: block; width: 100%; height: 100%; border: 0; }
+.yt-box.in-np { z-index: 45; right: auto; bottom: auto; aspect-ratio: auto; min-height: 0; border-radius: 14px; }
+body.np-open .yt-box:not(.in-np) { visibility: hidden; }
+.np-video { padding: 18px 0; }
+.np-video .yt-slot { width: 100%; max-width: 520px; aspect-ratio: 16 / 9; max-height: 46vh; border-radius: 14px; background: rgba(0,0,0,.4); }
+body.has-yt .page { padding-bottom: calc(var(--nav-h) + var(--mini-h) + var(--safe-b) + 220px); }
+.yt-search { margin-top: 10px; }

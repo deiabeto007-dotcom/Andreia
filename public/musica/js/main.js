@@ -7,11 +7,23 @@ import { audius, radio, genreTracks, genreRadios, filterStations, LESS_SERTANEJO
 import { Library } from './library.js';
 import { Player } from './player.js';
 import { shuffled } from './queue.js';
+import { YtEngine, ytForGenre, searchYt } from './yt.js';
 
 const library = new Library();
 const audio = document.getElementById('audio');
 
+/** Coletâneas de artistas famosos de vários estilos (mix da tela inicial). */
+const MIX_GENRES = ['anos80', 'pop', 'hitsbr', 'flashback', 'rock', 'anos90', 'pagode', 'mpb', 'eletronica', 'latina', 'funk', 'romantica'];
+function famousMix(ids = MIX_GENRES) {
+  return shuffled(ids.flatMap((id) => ytForGenre(genreById(id))));
+}
+
 async function moreLike(seed) {
+  if (seed?.kind === 'yt') {
+    const g = GENRES.find((x) => x.name === seed.genre);
+    const same = g ? ytForGenre(g) : [];
+    return shuffled([...same, ...famousMix()].filter((x) => x.id !== seed.id));
+  }
   const genre = genreForAudius(seed?.genre);
   let list = [];
   try {
@@ -22,8 +34,10 @@ async function moreLike(seed) {
   return shuffled(list);
 }
 
+const yt = new YtEngine('yt-player');
 const player = new Player({
   audio,
+  yt,
   library,
   moreLike,
   notify: toast,
@@ -145,7 +159,7 @@ function itemMenu(item, extra = []) {
     { icon: 'plus', label: 'Adicionar a uma playlist', run: () => addToPlaylistMenu(item) },
     { icon: library.isFavorite(item) ? 'heart' : 'heartLine', label: isRadio ? (library.isFavorite(item) ? 'Remover das rádios salvas' : 'Salvar rádio') : (library.isFavorite(item) ? 'Descurtir' : 'Curtir'), run: () => library.toggleFavorite(item) },
     { icon: 'share', label: 'Compartilhar', run: () => shareItem(item) },
-    item.link && { icon: 'external', label: isRadio ? 'Site da rádio' : 'Ver o artista no Audius', run: () => window.open(item.link, '_blank', 'noopener') },
+    item.link && { icon: 'external', label: isRadio ? 'Site da rádio' : item.kind === 'yt' ? 'Abrir no YouTube' : 'Ver o artista no Audius', run: () => window.open(item.link, '_blank', 'noopener') },
     ...extra,
   ]);
 }
@@ -211,7 +225,7 @@ function pageHome() {
   const chips = GENRES.filter((x) => x.section === 'anos80' || x.section === 'momentos');
   const g80 = genreById('anos80');
 
-  let trendingList = [];
+  const famous = famousMix(['anos80', 'pop', 'hitsbr', 'rock', 'flashback', 'pagode', 'anos90', 'mpb']).slice(0, 20);
   return [
     topBar(greeting()),
     h('section', { class: 'hero' },
@@ -220,28 +234,33 @@ function pageHome() {
       h('div', { class: 'hero-text' },
         h('p', { class: 'hero-kicker' }, 'Grátis · sem anúncios · sem cadastro'),
         h('h2', { class: 'hero-title' }, 'Betão Music'),
-        h('p', { class: 'hero-sub' }, `Milhares de músicas e rádios ao vivo em ${GENRES.length} estilos.`),
+        h('p', { class: 'hero-sub' }, `Sucessos dos artistas famosos, rádios ao vivo e ${GENRES.length} estilos.`),
         h('div', { class: 'hero-actions' },
-          h('button', { class: 'btn primary', onclick: async () => {
-            const list = trendingList.length ? trendingList : await audius.trending({ limit: 50 }).catch(() => []);
-            if (list.length) player.playList(list, 0, { shuffle: true }); else toast('Sem conexão agora');
-          } }, icon('play'), 'Tocar mix'),
+          h('button', { class: 'btn primary', onclick: () => player.playList(famousMix(), 0) }, icon('play'), 'Tocar mix'),
           h('a', { class: 'btn ghost', href: '#/estilo/anos80' }, icon('radio'), 'Anos 80')))),
     h('div', { class: 'chips' }, chips.map((m) => h('a', { class: 'chip', href: `#/estilo/${m.id}`, style: { '--c1': m.colors[0], '--c2': m.colors[1] } }, m.name))),
     h('section', { class: 'section' },
       h('div', { class: 'section-head tight' },
+        h('h2', { class: 'section-title' }, 'Artistas famosos'),
+        h('button', { class: 'btn ghost sm', onclick: () => player.playList(famousMix(), 0) }, icon('shuffle'), 'Misturar')),
+      h('p', { class: 'hint' }, 'Coletâneas com os clipes oficiais dos grandes artistas, pelo player do YouTube.'),
+      carousel(famous)),
+    h('section', { class: 'section' },
+      h('div', { class: 'section-head tight' },
         h('h2', { class: 'section-title' }, 'Sucessos dos anos 80'),
         h('a', { class: 'btn ghost sm', href: '#/estilo/anos80' }, 'Ver todas')),
-      h('p', { class: 'hint' }, 'Rádios ao vivo que tocam os hits internacionais originais da época.'),
+      carousel(ytForGenre(g80)),
+      h('p', { class: 'hint' }, 'E rádios ao vivo que só tocam os hits da época:'),
       asyncBlock(() => genreRadios(g80), (list) => (list.length ? carousel(list.slice(0, 24)) : emptyState('Nenhuma rádio encontrada.')), { kind: 'cards' })),
     hist.length ? section('Continuar ouvindo', carousel(hist)) : null,
-    section('Em alta agora',
-      asyncBlock(() => audius.trending({ limit: 30 }), (list) => { trendingList = list; return list.length ? carousel(list) : emptyState('Nada por aqui agora.'); }, { kind: 'cards' })),
     section('Rádios de sucesso no Brasil',
       asyncBlock(async () => filterStations(await radio.top({ country: 'BR', limit: 60 }), { exclude: LESS_SERTANEJO }).slice(0, 24), (list) => (list.length ? carousel(list) : emptyState('Nenhuma rádio encontrada.')), { kind: 'cards' })),
     ...SECTIONS.map((s) => section(s.name, genreGrid(s.id))),
+    section('Novos talentos independentes',
+      asyncBlock(() => audius.trending({ limit: 30 }), (list) => (list.length ? carousel(list) : emptyState('Nada por aqui agora.')), { kind: 'cards' })),
     h('footer', { class: 'credits' },
-      h('p', null, 'Músicas completas de artistas independentes via ', h('a', { href: 'https://audius.co', target: '_blank', rel: 'noopener' }, 'Audius'),
+      h('p', null, 'Artistas famosos pelo player oficial do ', h('a', { href: 'https://www.youtube.com', target: '_blank', rel: 'noopener' }, 'YouTube'),
+        ', músicas de artistas independentes via ', h('a', { href: 'https://audius.co', target: '_blank', rel: 'noopener' }, 'Audius'),
         ' e rádios ao vivo via ', h('a', { href: 'https://www.radio-browser.info', target: '_blank', rel: 'noopener' }, 'Radio Browser'), '.'),
       h('p', null, 'Sua biblioteca fica salva só neste aparelho.')),
   ];
@@ -250,26 +269,31 @@ function pageHome() {
 function pageGenre(id) {
   const g = genreById(id);
   if (!g) return [topBar('Estilo', { back: true }), emptyState('Estilo não encontrado.')];
-  const radioOnly = !g.audius;
-  let tab = radioOnly || g.section === 'brasil' ? 'radios' : 'faixas';
-  const data = { faixas: null, radios: null };
-  const loaders = { faixas: () => genreTracks(g), radios: () => genreRadios(g) };
+  const famous = ytForGenre(g);
+  const tabList = [famous.length && 'artistas', g.audius && 'faixas', 'radios'].filter(Boolean);
+  const radioOnly = tabList.length === 1;
+  let tab = famous.length ? 'artistas' : !g.audius || g.section === 'brasil' ? 'radios' : 'faixas';
+  const data = {};
+  const LABEL = { artistas: 'Artistas famosos', faixas: 'Independentes', radios: 'Rádios ao vivo' };
+  const loaders = { artistas: async () => famous, faixas: () => genreTracks(g), radios: () => genreRadios(g) };
   const promises = {};
   const load = (t) => (promises[t] ??= loaders[t]().then((d) => (data[t] = d)).catch((e) => { delete promises[t]; throw e; }));
 
   const body = h('div');
   const tabs = h('div', { class: 'tabs', role: 'tablist' });
   const paintTabs = () => render(tabs,
-    ['faixas', 'radios'].map((t) => h('button', { class: `tab ${tab === t ? 'on' : ''}`, role: 'tab', 'aria-selected': String(tab === t),
-      onclick: () => { tab = t; paintTabs(); paintBody(); } }, t === 'faixas' ? 'Músicas' : 'Rádios ao vivo')));
-  const paintBody = () => render(body, asyncBlock(() => load(tab), (list) => (list.length
-    ? itemList(list)
-    : emptyState(tab === 'faixas' ? 'Nenhuma música deste estilo agora. Veja as rádios ao vivo!' : 'Nenhuma rádio deste estilo no momento.'))));
+    tabList.map((t) => h('button', { class: `tab ${tab === t ? 'on' : ''}`, role: 'tab', 'aria-selected': String(tab === t),
+      onclick: () => { tab = t; paintTabs(); paintBody(); } }, LABEL[t])));
+  const paintBody = () => render(body,
+    tab === 'artistas' ? h('p', { class: 'hint' }, 'Coletâneas com os clipes oficiais, tocadas pelo player do YouTube. Use ⏭ para pular de música.') : null,
+    asyncBlock(() => load(tab), (list) => (list.length
+      ? itemList(list)
+      : emptyState(tab === 'faixas' ? 'Nenhuma música deste estilo agora. Veja as rádios ao vivo!' : 'Nenhuma rádio deste estilo no momento.'))));
 
   const playActive = async (shuffle) => {
     try {
       let list = await load(tab);
-      if (!list.length && !radioOnly) list = await load(tab === 'faixas' ? 'radios' : 'faixas');
+      if (!list.length) list = await load(tabList.find((t) => t !== tab) ?? tab);
       if (list.length) player.playList(list, 0, { shuffle }); else toast('Nada para tocar agora');
     } catch { toast('Sem conexão agora'); }
   };
@@ -298,7 +322,7 @@ function pageSearch(q0 = '') {
   let timer;
   let token = 0;
   const browse = () => [
-    h('p', { class: 'hint' }, 'Dica: artistas famosos tocam nas rádios ao vivo — busque pelo nome da rádio ou pelo estilo.'),
+    h('p', { class: 'hint' }, 'Dica: busque por um estilo (ex.: anos 80, pagode, rock) para ver as coletâneas dos artistas famosos, ou pelo nome de uma rádio.'),
     ...SECTIONS.map((s) => section(s.name, h('div', { class: 'genres' }, GENRES.filter((x) => x.section === s.id).map(genreCard)))),
   ];
   const run = () => {
@@ -307,9 +331,13 @@ function pageSearch(q0 = '') {
     const my = ++token;
     if (q.length < 2) { render(results, browse()); return; }
     const genres = matchGenres(q);
+    const famous = [...searchYt(q), ...genres.flatMap(ytForGenre)].filter((x, i, a) => a.findIndex((y) => y.id === x.id) === i).slice(0, 20);
+    const ytLink = h('a', { class: 'btn ghost yt-search', href: `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`, target: '_blank', rel: 'noopener' },
+      icon('external'), `Ver “${q}” no YouTube`);
     render(results,
       genres.length ? section('Estilos', h('div', { class: 'genres' }, genres.slice(0, 6).map(genreCard))) : null,
-      section('Músicas', asyncBlock(() => audius.search(q, { limit: 30 }), (list) => (my !== token ? [] : list.length ? itemList(list) : emptyState('Nenhuma música encontrada.')), { n: 5 })),
+      section('Artistas famosos', famous.length ? itemList(famous) : h('p', { class: 'hint' }, 'Nenhuma coletânea com esse nome. Tente um estilo, como “anos 80” ou “sertanejo”.'), ytLink),
+      section('Artistas independentes', asyncBlock(() => audius.search(q, { limit: 30 }), (list) => (my !== token ? [] : list.length ? itemList(list) : emptyState('Nenhuma música encontrada.')), { n: 5 })),
       section('Rádios ao vivo', asyncBlock(async () => {
         const [byName, byTag] = await Promise.allSettled([radio.search(q, { limit: 20 }), radio.byTag(q.toLowerCase(), { limit: 20 })]);
         const all = [...(byName.value ?? []), ...(byTag.value ?? [])];
@@ -438,6 +466,7 @@ function openSettings() {
 
 function sourceLabel(item) {
   if (!item) return '';
+  if (item.kind === 'yt') return 'Artistas famosos · YouTube';
   return item.kind === 'radio' ? 'Rádio ao vivo' : (item.genre ? `Música · ${item.genre}` : 'Música');
 }
 
@@ -450,8 +479,8 @@ function paintMini() {
     h('button', { class: 'mini-main', 'aria-label': 'Abrir player', onclick: openNowPlaying },
       cover(it, 'sm'),
       h('span', { class: 'mini-text' },
-        h('span', { class: 'mini-title' }, it.title),
-        h('span', { class: 'mini-sub' }, it.kind === 'radio' ? h('span', { class: 'live-dot' }, 'AO VIVO') : null, it.artist))),
+        h('span', { class: 'mini-title' }, player.nowTitle),
+        h('span', { class: 'mini-sub' }, it.kind === 'radio' ? h('span', { class: 'live-dot' }, 'AO VIVO') : null, it.kind === 'yt' ? it.title : it.artist))),
     favButton(it),
     h('button', { class: 'icon-btn play-btn', 'aria-label': player.playing ? 'Pausar' : 'Tocar', onclick: () => player.toggle() },
       player.status === 'loading' ? h('span', { class: 'spinner' }) : icon(player.playing ? 'pause' : 'play')),
@@ -475,6 +504,7 @@ function closeNowPlaying(fromPop = false) {
   $np.classList.remove('open');
   document.body.classList.remove('np-open');
   setTimeout(() => { if (!npOpen) $np.hidden = true; }, 260);
+  placeYt();
   if (!fromPop && history.state?.np) history.back();
 }
 window.addEventListener('popstate', () => { if (npOpen) closeNowPlaying(true); });
@@ -496,11 +526,11 @@ function paintNowPlaying() {
         h('button', { class: 'icon-btn', 'aria-label': 'Fechar', onclick: () => closeNowPlaying() }, icon('down')),
         h('div', { class: 'np-head-text' }, h('small', null, 'Tocando agora'), h('strong', null, sourceLabel(it))),
         h('button', { class: 'icon-btn', 'aria-label': 'Mais opções', onclick: () => itemMenu(it) }, icon('more'))),
-      h('div', { class: 'np-art' }, cover(it, 'xl')),
+      it.kind === 'yt' ? h('div', { class: 'np-art np-video' }, h('div', { class: 'yt-slot', id: 'yt-slot' })) : h('div', { class: 'np-art' }, cover(it, 'xl')),
       h('div', { class: 'np-info' },
         h('div', { class: 'np-text' },
-          h('h2', { class: 'np-title' }, it.title),
-          h('p', { class: 'np-artist' }, live ? h('span', { class: 'live-dot' }, 'AO VIVO') : null, it.artist)),
+          h('h2', { class: 'np-title' }, player.nowTitle),
+          h('p', { class: 'np-artist' }, live ? h('span', { class: 'live-dot' }, 'AO VIVO') : null, it.kind === 'yt' ? it.title : it.artist)),
         favButton(it, 'icon-btn big')),
       h('div', { class: 'np-seek' },
         range,
@@ -508,7 +538,7 @@ function paintNowPlaying() {
           h('span', { id: 'np-cur' }, live ? 'Ao vivo' : fmtTime(player.time)),
           h('span', { id: 'np-dur' }, live ? '' : fmtTime(player.duration)))),
       h('div', { class: 'np-controls' },
-        h('button', { class: `icon-btn ${q.shuffle ? 'active' : ''}`, 'aria-label': 'Aleatório', 'aria-pressed': String(q.shuffle), disabled: live,
+        h('button', { class: `icon-btn ${q.shuffle ? 'active' : ''}`, 'aria-label': 'Aleatório', 'aria-pressed': String(q.shuffle), disabled: live || it.kind === 'yt',
           onclick: () => { player.setShuffle(!q.shuffle); toast(q.shuffle ? 'Aleatório ligado' : 'Aleatório desligado'); } }, icon('shuffle')),
         h('button', { class: 'icon-btn big', 'aria-label': 'Anterior', onclick: () => player.prev() }, icon('prev')),
         h('button', { class: 'play-main', 'aria-label': player.playing ? 'Pausar' : 'Tocar', onclick: () => player.toggle() },
@@ -522,7 +552,30 @@ function paintNowPlaying() {
         h('button', { class: 'pill', onclick: queueSheet }, icon('queue'), `Fila${q.upcoming().length ? ` (${q.upcoming().length})` : ''}`),
         h('button', { class: 'pill', onclick: () => addToPlaylistMenu(it) }, icon('plus'), 'Playlist'))));
   paintTime();
+  placeYt();
 }
+
+/* ---- Caixa do vídeo do YouTube (precisa ficar visível enquanto toca) ---- */
+const $yt = document.getElementById('yt-box');
+let ytRaf = 0;
+function placeYt() {
+  const on = player.isYt;
+  $yt.hidden = !on;
+  document.body.classList.toggle('has-yt', on);
+  if (!on) return;
+  const slot = npOpen && document.getElementById('yt-slot');
+  $yt.classList.toggle('in-np', !!slot);
+  if (slot) {
+    const r = slot.getBoundingClientRect();
+    Object.assign($yt.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+    // acompanha a animação da tela cheia e mudanças de layout
+    ytRaf ||= requestAnimationFrame(() => { ytRaf = 0; placeYt(); });
+  } else {
+    $yt.removeAttribute('style');
+  }
+}
+window.addEventListener('resize', placeYt);
+$yt.addEventListener('click', (e) => { if (!$yt.classList.contains('in-np') && e.target === $yt) openNowPlaying(); });
 
 function setRangeFill(el) {
   el.style.setProperty('--fill', `${(el.value / 10).toFixed(1)}%`);
@@ -547,7 +600,7 @@ function paintTime() {
 function sleepMenu() {
   actionSheet('Timer para dormir', [
     ...[15, 30, 45, 60, 90].map((m) => ({ icon: 'timer', label: `${m} minutos`, run: () => { player.setSleep(m); toast(`A música para em ${m} minutos`); } })),
-    !player.isLive && { icon: 'music', label: 'No fim desta música', run: () => { player.setSleep('track'); toast('Para no fim desta música'); } },
+    !player.isLive && !player.isYt && { icon: 'music', label: 'No fim desta música', run: () => { player.setSleep('track'); toast('Para no fim desta música'); } },
     (player.sleepAt || player.sleepEndOfTrack) && { icon: 'close', label: 'Desligar timer', danger: true, run: () => { player.clearSleep(); toast('Timer desligado'); } },
   ]);
 }
@@ -593,9 +646,11 @@ player.addEventListener('change', () => {
     paintMini();
     paintNowPlaying();
     markPlaying();
-    document.title = player.current && player.playing ? `${player.current.title} · Betão Music` : 'Betão Music';
+    placeYt();
+    document.title = player.current && player.playing ? `${player.nowTitle} · Betão Music` : 'Betão Music';
   }
 });
+player.addEventListener('video', () => { paintMini(); paintNowPlaying(); document.title = `${player.nowTitle} · Betão Music`; });
 player.addEventListener('time', paintTime);
 
 /* ================================================================== */
@@ -656,4 +711,4 @@ paintMini();
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
-window.__betao = { player, library }; // útil para depuração e testes
+window.__betao = { player, library, yt }; // útil para depuração e testes

@@ -58,6 +58,9 @@ O Betão Music não hospeda nenhuma música. Ele toca conteúdo de serviços pú
 
 - **[Audius](https://audius.co)** — faixas completas publicadas pelos próprios artistas, pela
   API pública (`api.audius.co`). Os direitos de cada faixa são dos seus artistas.
+- **[YouTube](https://www.youtube.com)** — coletâneas públicas tocadas pelo player oficial incorporado
+  (IFrame Player API), sem baixar nem esconder o vídeo, conforme os Termos do YouTube. A lista de
+  coletâneas fica em `public/musica/js/yt-lists.js`.
 - **[Radio Browser](https://www.radio-browser.info)** — diretório comunitário e aberto de rádios
   na internet. O áudio vem direto do servidor de cada emissora.
 
