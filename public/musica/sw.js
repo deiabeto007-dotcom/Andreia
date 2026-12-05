@@ -1,6 +1,6 @@
 /* Service worker do Betão Music: guarda o app para abrir rápido e offline.
    O áudio e as buscas sempre vêm da rede (nunca são guardados). */
-const VERSION = 'betao-music-v5';
+const VERSION = 'betao-music-v6';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './js/main.js', './js/spotify.js', './js/dom.js', './js/api.js', './js/genres.js', './js/library.js', './js/player.js', './js/queue.js',
@@ -8,7 +8,7 @@ const SHELL = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -27,7 +27,8 @@ self.addEventListener('fetch', (event) => {
   // Rede primeiro (pega atualizações); sem rede, usa a cópia guardada.
   event.respondWith((async () => {
     try {
-      const fresh = await fetch(request);
+      // "no-cache": confere com o servidor sempre, para não ficar preso numa versão antiga
+      const fresh = await fetch(request.url, { cache: 'no-cache', credentials: 'same-origin' });
       if (fresh.ok && fresh.type === 'basic') {
         const copy = fresh.clone();
         caches.open(VERSION).then((c) => c.put(request, copy)).catch(() => {});
