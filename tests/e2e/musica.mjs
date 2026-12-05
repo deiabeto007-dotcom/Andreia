@@ -91,6 +91,7 @@ await context.route(/https:\/\/\w+\.api\.radio-browser\.info\/.*/, async (route)
   const tag = url.searchParams.get('tag') || url.searchParams.get('name') || 'top';
   const list = Array.from({ length: 6 }, (_, i) => station(i + 1, tag));
   list.push({ ...station(77, tag), url_resolved: 'http://inseguro/stream', url: 'http://inseguro' }); // ignorada
+  list.push({ ...station(88, tag), name: 'Rádio Sertaneja Top', tags: 'sertanejo,hits', clickcount: 9999 }); // só nos estilos do Brasil
   await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(list), headers: { 'access-control-allow-origin': '*' } });
 });
 await context.route('https://radio.test/**', (route) => route.fulfill({ status: 200, contentType: 'audio/wav', body: LONG_WAV }));
@@ -110,7 +111,10 @@ await step('início carrega capa, em alta, rádios e estilos', async () => {
   await page.waitForSelector('.carousel .card[data-id="rb:st-1"]');
   assert.equal(await page.locator('[data-id="au:T99"]').count(), 0, 'faixa bloqueada não aparece');
   assert.equal(await page.locator('[data-id="rb:st-77"]').count(), 0, 'rádio HTTP não aparece');
-  assert.ok(await page.locator('.genre').count() >= 40);
+  assert.ok(await page.locator('.genre').count() >= 50);
+  assert.equal(await page.locator('.section-title').first().textContent(), 'Sucessos dos anos 80');
+  assert.equal(await page.locator('.section .card[data-id="rb:st-88"]').count(), 0, 'sem rádio sertaneja na tela inicial');
+  assert.equal(await page.locator('.genres').first().locator('.genre').first().getAttribute('href'), '#/estilo/anos80');
   await shot('inicio');
 });
 
@@ -161,6 +165,20 @@ await step('timer para dormir e fila', async () => {
   await page.evaluate(() => window.__betao.player.clearSleep());
   await page.goBack(); // botão voltar do Android fecha o player
   await page.waitForSelector('.np', { state: 'hidden' });
+});
+
+await step('anos 80: página só de rádios, sem sertanejo', async () => {
+  await page.goto(`${base}#/estilo/anos80`);
+  await page.waitForSelector('.genre-title:text("Sucessos dos Anos 80")');
+  await page.waitForSelector('.list .row[data-id="rb:st-1"]');
+  assert.equal(await page.locator('.tab').count(), 0, 'sem aba de músicas');
+  assert.equal(await page.locator('.row[data-id="rb:st-88"]').count(), 0);
+  assert.ok(!apiCalls.some((u) => /search\?query=80s/.test(u)), 'não busca no Audius');
+  await shot('anos80');
+  await page.goto(`${base}#/estilo/sertanejo`);
+  await page.waitForSelector('.list .row[data-id="rb:st-88"]'); // no estilo Sertanejo ela continua
+  await page.goto(`${base}#/estilo/pop`);
+  await page.waitForSelector('.list .row[data-id="au:T3"]');
 });
 
 await step('curtir música e criar playlist', async () => {

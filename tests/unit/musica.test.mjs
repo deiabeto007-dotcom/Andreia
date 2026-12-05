@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Queue, shuffled } from '../../public/musica/js/queue.js';
 import { Library, slim } from '../../public/musica/js/library.js';
-import { fromAudius, fromRadio, dedupe, interleave, getJSON } from '../../public/musica/js/api.js';
+import { fromAudius, fromRadio, dedupe, interleave, getJSON, filterStations, genreTracks } from '../../public/musica/js/api.js';
 import { GENRES, SECTIONS, matchGenres, genreById, genreForAudius } from '../../public/musica/js/genres.js';
 
 const T = (n) => ({ kind: 'track', id: `au:${n}`, title: `Faixa ${n}`, artist: 'A', src: `https://x.test/${n}` });
@@ -206,7 +206,8 @@ test('estilos: catálogo válido, ids únicos e busca sem acento', () => {
   assert.equal(new Set(GENRES.map((g) => g.id)).size, GENRES.length);
   for (const g of GENRES) {
     assert.ok(SECTIONS.some((s) => s.id === g.section), g.id);
-    assert.ok(g.audius.genre || g.audius.search?.length, `${g.id} sem fonte de músicas`);
+    if (g.section === 'anos80') assert.equal(g.audius, null, `${g.id} deve ser só de rádios`);
+    else assert.ok(g.audius.genre || g.audius.search?.length, `${g.id} sem fonte de músicas`);
     assert.ok(g.radio.tags?.length, `${g.id} sem rádios`);
     assert.equal(g.colors.length, 2);
   }
@@ -215,4 +216,17 @@ test('estilos: catálogo válido, ids únicos e busca sem acento', () => {
   assert.deepEqual(matchGenres(''), []);
   assert.equal(genreById('mpb').name, 'MPB');
   assert.equal(genreForAudius('Hip-Hop/Rap').id, 'hiphop');
+  assert.equal(SECTIONS[0].id, 'anos80', 'anos 80 em destaque');
+  assert.ok(GENRES.filter((g) => g.section === 'anos80').length >= 8);
+  assert.ok(matchGenres('flashback').some((g) => g.id === 'flashback'));
+  const br = GENRES.filter((g) => g.section === 'brasil');
+  assert.equal(br.at(-1).id, 'sertanejo', 'sertanejo vai para o fim da lista');
+});
+
+test('rádios: filtro tira sertanejo, exige etiqueta e prioriza nome', async () => {
+  const st = (id, tags, clicks, title = `Rádio ${id}`) => fromRadio({ stationuuid: id, name: title, url_resolved: 'https://s/x', tags, clickcount: clicks });
+  const list = [st('a', 'sertanejo,hits', 999), st('b', '80s,pop', 10, 'Heart 80s'), st('c', '80s,rock', 50), st('d', 'pop,MPB', 70), st('e', '80s,pop', 60)];
+  assert.deepEqual(filterStations(list, { exclude: ['sertanejo'] }).map((x) => x.rid), ['d', 'e', 'c', 'b']);
+  assert.deepEqual(filterStations(list, { exclude: ['sertanejo', 'mpb'], must: ['pop'], prefer: '80' }).map((x) => x.rid), ['b', 'e']);
+  assert.deepEqual(await genreTracks(genreById('anos80')), []); // só rádios: nenhuma busca no Audius
 });

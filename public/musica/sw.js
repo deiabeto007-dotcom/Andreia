@@ -1,6 +1,6 @@
 /* Service worker do Betão Music: guarda o app para abrir rápido e offline.
    O áudio e as buscas sempre vêm da rede (nunca são guardados). */
-const VERSION = 'betao-music-v1';
+const VERSION = 'betao-music-v2';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './js/main.js', './js/dom.js', './js/api.js', './js/genres.js', './js/library.js', './js/player.js', './js/queue.js',

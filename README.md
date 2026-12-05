@@ -56,10 +56,13 @@ Um segundo app neste repositório, em [`public/musica/`](public/musica/), public
 - **Músicas completas sob demanda** de artistas independentes ([Audius](https://audius.co)).
 - **Milhares de rádios ao vivo** do Brasil e do mundo ([Radio Browser](https://www.radio-browser.info)) —
   é por elas que tocam os grandes sucessos.
-- **48 estilos**: sertanejo, funk, pagode, samba, MPB, forró, piseiro, gospel, axé, bossa nova,
+- **56 estilos**, com destaque para **Anos 80 internacional** (sucessos dos anos 80, flashback, pop,
+  rock, new wave, dance/disco, italo disco, baladas românticas, anos 70 e 90 — rádios que tocam os
+  hits originais da época), além de funk, pagode, samba, MPB, forró, piseiro, gospel, axé, bossa nova,
   rap nacional, brega, rock nacional, pop, rock, hip-hop, eletrônica, house, techno, lo-fi, jazz,
-  blues, clássica, R&B, reggae, reggaeton, K-pop, metal, indie, country, trilhas sonoras… e
-  momentos (relaxar, foco, treino, festa, dormir, romântica, anos 80/90, infantil).
+  blues, clássica, R&B, reggae, reggaeton, K-pop, metal, indie, country, trilhas sonoras, sertanejo… e
+  momentos (relaxar, foco, treino, festa, dormir, romântica, infantil). Fora dos estilos brasileiros,
+  rádios sertanejas ficam de fora.
 - Curtidas, rádios salvas, **playlists**, histórico, busca, fila (tocar a seguir, aleatório,
   repetir), **rádio infinita** (continua com músicas parecidas), **timer para dormir**,
   controles na tela de bloqueio/fone Bluetooth, retomada de onde parou, backup da biblioteca.

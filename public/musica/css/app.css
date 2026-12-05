@@ -115,6 +115,8 @@ body.has-mini .page { padding-bottom: calc(var(--nav-h) + var(--mini-h) + var(--
 .section-title { font-size: 20px; font-weight: 800; margin: 0 0 12px; letter-spacing: -.01em; }
 .section-head { display: flex; align-items: center; justify-content: space-between; margin-top: 22px; }
 .section-head .section-title { margin: 0; }
+.section-head.tight { margin-top: 0; }
+.section-head.tight + .hint { margin: 4px 0 10px; }
 .hint { color: var(--muted); font-size: 13px; margin: 6px 0 4px; }
 .count { color: var(--muted); margin: -4px 0 10px; }
 

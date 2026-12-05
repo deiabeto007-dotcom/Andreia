@@ -3,7 +3,7 @@
  */
 import { h, render, icon, cover, fmtTime, fmtCount, toast, sheet, actionSheet, promptSheet } from './dom.js';
 import { GENRES, SECTIONS, genreById, matchGenres, genreForAudius } from './genres.js';
-import { audius, radio, genreTracks, genreRadios } from './api.js';
+import { audius, radio, genreTracks, genreRadios, filterStations, LESS_SERTANEJO } from './api.js';
 import { Library } from './library.js';
 import { Player } from './player.js';
 import { shuffled } from './queue.js';
@@ -208,7 +208,8 @@ function topBar(title, { back = false } = {}) {
 function pageHome() {
   const hist = library.history.slice(0, 12);
   const genreGrid = (sec) => h('div', { class: 'genres' }, GENRES.filter((x) => x.section === sec).map(genreCard));
-  const momentos = GENRES.filter((x) => x.section === 'momentos');
+  const chips = GENRES.filter((x) => x.section === 'anos80' || x.section === 'momentos');
+  const g80 = genreById('anos80');
 
   let trendingList = [];
   return [
@@ -225,13 +226,19 @@ function pageHome() {
             const list = trendingList.length ? trendingList : await audius.trending({ limit: 50 }).catch(() => []);
             if (list.length) player.playList(list, 0, { shuffle: true }); else toast('Sem conexão agora');
           } }, icon('play'), 'Tocar mix'),
-          h('a', { class: 'btn ghost', href: '#/buscar' }, icon('search'), 'Buscar')))),
-    h('div', { class: 'chips' }, momentos.map((m) => h('a', { class: 'chip', href: `#/estilo/${m.id}`, style: { '--c1': m.colors[0], '--c2': m.colors[1] } }, m.name))),
+          h('a', { class: 'btn ghost', href: '#/estilo/anos80' }, icon('radio'), 'Anos 80')))),
+    h('div', { class: 'chips' }, chips.map((m) => h('a', { class: 'chip', href: `#/estilo/${m.id}`, style: { '--c1': m.colors[0], '--c2': m.colors[1] } }, m.name))),
+    h('section', { class: 'section' },
+      h('div', { class: 'section-head tight' },
+        h('h2', { class: 'section-title' }, 'Sucessos dos anos 80'),
+        h('a', { class: 'btn ghost sm', href: '#/estilo/anos80' }, 'Ver todas')),
+      h('p', { class: 'hint' }, 'Rádios ao vivo que tocam os hits internacionais originais da época.'),
+      asyncBlock(() => genreRadios(g80), (list) => (list.length ? carousel(list.slice(0, 24)) : emptyState('Nenhuma rádio encontrada.')), { kind: 'cards' })),
     hist.length ? section('Continuar ouvindo', carousel(hist)) : null,
     section('Em alta agora',
       asyncBlock(() => audius.trending({ limit: 30 }), (list) => { trendingList = list; return list.length ? carousel(list) : emptyState('Nada por aqui agora.'); }, { kind: 'cards' })),
-    section('Rádios mais ouvidas do Brasil',
-      asyncBlock(() => radio.top({ country: 'BR', limit: 24 }), (list) => (list.length ? carousel(list) : emptyState('Nenhuma rádio encontrada.')), { kind: 'cards' })),
+    section('Rádios de sucesso no Brasil',
+      asyncBlock(async () => filterStations(await radio.top({ country: 'BR', limit: 60 }), { exclude: LESS_SERTANEJO }).slice(0, 24), (list) => (list.length ? carousel(list) : emptyState('Nenhuma rádio encontrada.')), { kind: 'cards' })),
     ...SECTIONS.map((s) => section(s.name, genreGrid(s.id))),
     h('footer', { class: 'credits' },
       h('p', null, 'Músicas completas de artistas independentes via ', h('a', { href: 'https://audius.co', target: '_blank', rel: 'noopener' }, 'Audius'),
@@ -243,7 +250,8 @@ function pageHome() {
 function pageGenre(id) {
   const g = genreById(id);
   if (!g) return [topBar('Estilo', { back: true }), emptyState('Estilo não encontrado.')];
-  let tab = g.section === 'brasil' ? 'radios' : 'faixas';
+  const radioOnly = !g.audius;
+  let tab = radioOnly || g.section === 'brasil' ? 'radios' : 'faixas';
   const data = { faixas: null, radios: null };
   const loaders = { faixas: () => genreTracks(g), radios: () => genreRadios(g) };
   const promises = {};
@@ -261,12 +269,13 @@ function pageGenre(id) {
   const playActive = async (shuffle) => {
     try {
       let list = await load(tab);
-      if (!list.length) list = await load(tab === 'faixas' ? 'radios' : 'faixas');
+      if (!list.length && !radioOnly) list = await load(tab === 'faixas' ? 'radios' : 'faixas');
       if (list.length) player.playList(list, 0, { shuffle }); else toast('Nada para tocar agora');
     } catch { toast('Sem conexão agora'); }
   };
 
-  paintTabs();
+  if (radioOnly) render(tabs, h('p', { class: 'hint' }, 'Rádios ao vivo que tocam os sucessos originais — toque em uma para ouvir. Use ⏭ para trocar de rádio.'));
+  else paintTabs();
   paintBody();
   return [
     h('header', { class: 'genre-hero', style: { '--c1': g.colors[0], '--c2': g.colors[1] } },
