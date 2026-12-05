@@ -402,3 +402,8 @@ body.np-open .yt-box:not(.in-np) { visibility: hidden; }
 .np-video .yt-slot { width: 100%; max-width: 520px; aspect-ratio: 16 / 9; max-height: 46vh; border-radius: 14px; background: rgba(0,0,0,.4); }
 body.has-yt .page { padding-bottom: calc(var(--nav-h) + var(--mini-h) + var(--safe-b) + 220px); }
 .yt-search { margin-top: 10px; }
+
+/* Spotify integration */
+.spotify-shortcut{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0;padding:14px 16px;border:1px solid #285b42;border-radius:16px;background:linear-gradient(110deg,#10291d,#17102a)}
+.spotify-shortcut strong,.spotify-shortcut small{display:block}.spotify-shortcut strong,.spotify-mark{font-weight:800;color:#1ed760}.spotify-shortcut small{margin-top:3px;color:var(--muted);font-size:12px}
+.spotify-panel{padding:18px 16px 28px}.spotify-panel h2{font-size:22px;margin:8px 0}.spotify-mark{font-size:15px;letter-spacing:.04em}.setting-label{display:block;margin:16px 0 7px;color:var(--text);font-size:13px;font-weight:700}.spotify-volume{width:100%;accent-color:#1ed760}.spotify-track{text-align:left;width:100%;border:0;background:transparent;color:inherit;cursor:pointer}.spotify-play{color:#1ed760;padding:8px}.spotify-panel .search-box{margin:16px 0;gap:8px}.spotify-panel .search-box .input{min-width:0;flex:1}

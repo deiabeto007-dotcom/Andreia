@@ -8,6 +8,7 @@ import { Library } from './library.js';
 import { Player } from './player.js';
 import { shuffled } from './queue.js';
 import { YtEngine, ytForGenre, searchYt } from './yt.js';
+import { spotifyConfig, spotifyConnected, spotifyConnect, spotifyDisconnect, spotifyHandleCallback, spotifySearch, spotifyInit, spotifyPlay, spotifyToggle, spotifyNext, spotifyPrevious, spotifyVolume, spotifyRedirectUri } from './spotify.js';
 
 const library = new Library();
 const audio = document.getElementById('audio');
@@ -192,6 +193,50 @@ async function shareItem(item) {
   } catch { /* cancelado */ }
 }
 
+/* ---- Spotify: catálogo oficial e reprodução autorizada ---- */
+function pageSpotify(q0 = '') {
+  const cfg = spotifyConfig();
+  const client = h('input', { class: 'input', type: 'text', placeholder: 'Cole aqui o Client ID do Spotify', value: cfg.client_id || '', autocomplete: 'off', spellcheck: 'false' });
+  const query = h('input', { class: 'input', type: 'search', placeholder: 'Ex.: Led Zeppelin, Nirvana, Queen, Marília Mendonça', value: q0, enterkeyhint: 'search' });
+  const results = h('div', { class: 'list' });
+  const status = h('p', { class: 'hint', 'aria-live': 'polite' }, spotifyConnected() ? 'Conta Spotify conectada. Inicialize o player para começar.' : 'Conecte sua conta Spotify para buscar e tocar músicas oficiais.');
+  const connect = h('button', { class: 'btn primary', onclick: async () => { try { await spotifyConnect(client.value); } catch (e) { toast(e.message); } } }, icon('external'), 'Conectar Spotify');
+  const disconnect = h('button', { class: 'btn ghost', onclick: () => { spotifyDisconnect(); toast('Spotify desconectado'); location.hash = '#/spotify'; } }, 'Desconectar');
+  const controls = h('div', { class: 'hero-actions' },
+    h('button', { class: 'btn primary', onclick: async () => { try { status.textContent = 'Conectando player Spotify…'; await spotifyInit((e) => { if (e.error) status.textContent = e.error; else if (e.ready) status.textContent = 'Player pronto. Escolha uma música.'; }); status.textContent = 'Player conectado. Escolha uma música.'; } catch (e) { status.textContent = e.message; } } }, icon('play'), 'Ativar player'),
+    h('button', { class: 'btn ghost', onclick: async () => { try { await spotifyToggle(); } catch (e) { status.textContent = e.message; } } }, icon('pause'), 'Tocar / pausar'),
+    h('button', { class: 'btn ghost', onclick: async () => { try { await spotifyPrevious(); } catch (e) { status.textContent = e.message; } } }, 'Anterior'),
+    h('button', { class: 'btn ghost', onclick: async () => { try { await spotifyNext(); } catch (e) { status.textContent = e.message; } } }, 'Próxima'));
+  const volume = h('input', { class: 'spotify-volume', type: 'range', min: '0', max: '100', value: '80', 'aria-label': 'Volume Spotify', oninput: async (e) => { try { await spotifyVolume(Number(e.target.value) / 100); } catch (err) { status.textContent = err.message; } } });
+  const runSearch = async () => {
+    if (!spotifyConnected()) { status.textContent = 'Conecte sua conta antes de pesquisar.'; return; }
+    if (query.value.trim().length < 2) { status.textContent = 'Digite pelo menos 2 caracteres.'; return; }
+    render(results, skeleton('rows', 5));
+    try {
+      const tracks = await spotifySearch(query.value);
+      render(results, tracks.length ? tracks.map((t) => h('button', { class: 'row spotify-track', onclick: async () => { try { status.textContent = `Solicitando: ${t.title} — ${t.artist}`; player.pause(); await spotifyPlay(t.uri); status.textContent = `Tocando pelo Spotify: ${t.title} — ${t.artist}`; } catch (e) { status.textContent = e.message; } } },
+        h('div', { class: 'row-art' }, t.art ? h('img', { class: 'cover sm', src: t.art, alt: '' }) : cover({ title: t.title }, 'sm')),
+        h('div', { class: 'row-text' }, h('div', { class: 'row-title' }, t.title), h('div', { class: 'row-sub' }, `${t.artist} · ${t.album}`)),
+        h('span', { class: 'spotify-play' }, icon('play')))) : emptyState('Nenhuma faixa encontrada no Spotify.'));
+    } catch (e) { render(results, emptyState(e.message)); status.textContent = e.message; }
+  };
+  query.addEventListener('keydown', (e) => { if (e.key === 'Enter') runSearch(); });
+  return [topBar('Spotify'),
+    h('section', { class: 'spotify-panel' },
+      h('div', { class: 'spotify-mark' }, 'Spotify'),
+      h('h2', null, 'Músicas oficiais, direto no Betão Music'),
+      h('p', { class: 'hint' }, 'A integração usa sua própria conta Spotify. O conector do Claude não transfere acesso de reprodução para este aplicativo.'),
+      h('label', { class: 'setting-label' }, 'Client ID do Spotify'), client,
+      h('p', { class: 'hint' }, `Cadastre este endereço como Redirect URI no Spotify Developer Dashboard: ${spotifyRedirectUri()}`),
+      h('div', { class: 'hero-actions' }, connect, spotifyConnected() ? disconnect : null),
+      status,
+      spotifyConnected() ? controls : null,
+      spotifyConnected() ? h('label', { class: 'setting-label' }, 'Volume', volume) : null,
+      spotifyConnected() ? h('div', { class: 'search-box' }, icon('search'), query, h('button', { class: 'btn primary', onclick: runSearch }, 'Buscar')) : null,
+      results,
+      h('p', { class: 'hint' }, 'Observação: reprodução completa dentro do app exige Spotify Premium e aprovação/credenciais de desenvolvedor. Com conta gratuita, os recursos de áudio podem ficar limitados.'))];
+}
+
 /* ================================================================== */
 /* Páginas                                                              */
 /* ================================================================== */
@@ -228,6 +273,7 @@ function pageHome() {
   const famous = famousMix(['anos80', 'pop', 'hitsbr', 'rock', 'flashback', 'pagode', 'anos90', 'mpb']).slice(0, 20);
   return [
     topBar(greeting()),
+    h('section', { class: 'spotify-shortcut' }, h('div', null, h('strong', null, 'Spotify'), h('small', null, 'Busque artistas famosos e toque pelo seu Spotify')), h('a', { class: 'btn primary sm', href: '#/spotify' }, 'Abrir')),
     h('section', { class: 'hero' },
       h('div', { class: 'hero-bg', 'aria-hidden': 'true' }),
       h('img', { class: 'hero-cover', src: 'img/capa.jpg', alt: 'Capa do Betão Music', width: '1080', height: '1080' }),
@@ -310,7 +356,8 @@ function pageGenre(id) {
       g.desc ? h('p', { class: 'genre-desc' }, g.desc) : null,
       h('div', { class: 'hero-actions' },
         h('button', { class: 'btn primary', onclick: () => playActive(false) }, icon('play'), 'Tocar'),
-        h('button', { class: 'btn ghost', onclick: () => playActive(true) }, icon('shuffle'), 'Aleatório'))),
+        h('button', { class: 'btn ghost', onclick: () => playActive(true) }, icon('shuffle'), 'Aleatório'),
+        h('a', { class: 'btn ghost', href: `#/spotify/${encodeURIComponent(g.name)}` }, 'Buscar no Spotify'))),
     tabs,
     body,
   ];
@@ -666,6 +713,7 @@ function route() {
   switch (name) {
     case '': case 'inicio': content = pageHome(); break;
     case 'buscar': content = pageSearch(arg); tab = 'buscar'; break;
+    case 'spotify': content = pageSpotify(arg); tab = 'buscar'; break;
     case 'biblioteca': content = pageLibrary(); tab = 'biblioteca'; break;
     case 'estilo': content = pageGenre(arg); tab = 'buscar'; break;
     case 'playlist': content = pagePlaylist(arg); tab = 'biblioteca'; break;
@@ -706,6 +754,7 @@ document.addEventListener('keydown', (e) => {
 });
 
 /* ---- Início ---- */
+spotifyHandleCallback().then((done) => { if (done) { toast('Spotify conectado!'); route(); } }).catch((e) => toast(e.message));
 route();
 paintMini();
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
