@@ -51,3 +51,15 @@ usuário e segue a licença do seu autor.
   (O Pollinations, usado na primeira versão, deixou de oferecer acesso gratuito sem chave e foi removido.)
 - **jsDelivr** (`cdn.jsdelivr.net`): entrega os arquivos WebAssembly do ONNX Runtime.
 - **Hugging Face** (`huggingface.co`): hospedagem dos pesos dos modelos.
+
+## Betão Music (`public/musica/`)
+
+O Betão Music não hospeda nenhuma música. Ele toca conteúdo de serviços públicos e gratuitos:
+
+- **[Audius](https://audius.co)** — faixas completas publicadas pelos próprios artistas, pela
+  API pública (`api.audius.co`). Os direitos de cada faixa são dos seus artistas.
+- **[Radio Browser](https://www.radio-browser.info)** — diretório comunitário e aberto de rádios
+  na internet. O áudio vem direto do servidor de cada emissora.
+
+A capa (`public/musica/img/capa.jpg`) é gerada por `tools/capa/` a partir da foto do Betão,
+com arte original (sem logotipos ou marcas de terceiros).

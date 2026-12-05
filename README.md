@@ -45,6 +45,30 @@ abre em tela cheia, funciona offline e aparece no menu **Compartilhar** do Andro
 pelas ferramentas locais nunca saem do aparelho. Só há envio de dados quando você escolhe a
 "Nuvem grátis" (AI Horde) ou o seu próprio servidor.
 
+## 🎵 Betão Music — app de música grátis
+
+<p align="center"><img src="public/musica/img/capa.jpg" width="320" alt="Capa do Betão Music"></p>
+
+Um segundo app neste repositório, em [`public/musica/`](public/musica/), publicado em
+**https://deiabeto007-dotcom.github.io/Andreia/musica/** (Chrome do Android: menu **⋮ → Instalar app**).
+
+- **Grátis, sem anúncios e sem cadastro** — nada de assinatura "premium".
+- **Músicas completas sob demanda** de artistas independentes ([Audius](https://audius.co)).
+- **Milhares de rádios ao vivo** do Brasil e do mundo ([Radio Browser](https://www.radio-browser.info)) —
+  é por elas que tocam os grandes sucessos.
+- **48 estilos**: sertanejo, funk, pagode, samba, MPB, forró, piseiro, gospel, axé, bossa nova,
+  rap nacional, brega, rock nacional, pop, rock, hip-hop, eletrônica, house, techno, lo-fi, jazz,
+  blues, clássica, R&B, reggae, reggaeton, K-pop, metal, indie, country, trilhas sonoras… e
+  momentos (relaxar, foco, treino, festa, dormir, romântica, anos 80/90, infantil).
+- Curtidas, rádios salvas, **playlists**, histórico, busca, fila (tocar a seguir, aleatório,
+  repetir), **rádio infinita** (continua com músicas parecidas), **timer para dormir**,
+  controles na tela de bloqueio/fone Bluetooth, retomada de onde parou, backup da biblioteca.
+- Funciona como app instalado (PWA) e sua biblioteca fica **só no seu aparelho**.
+
+Sem build: são arquivos estáticos (HTML/CSS/JS puros). Testes: `npm test` (lógica) e
+`npm run build && npm run test:e2e:musica` (ponta a ponta, com serviços simulados).
+A capa é gerada com `node tools/capa/render.mjs`.
+
 ## Tecnologias
 
 - **Vite + JavaScript puro (ES modules)** — sem framework, carregamento por página sob demanda.

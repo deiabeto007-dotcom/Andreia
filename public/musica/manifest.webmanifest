@@ -1,0 +1,25 @@
+{
+  "id": "./",
+  "name": "Betão Music",
+  "short_name": "Betão Music",
+  "description": "Música grátis, sem anúncios e sem cadastro: milhares de músicas e rádios ao vivo em dezenas de estilos.",
+  "lang": "pt-BR",
+  "start_url": "./#/",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a0714",
+  "theme_color": "#0a0714",
+  "categories": ["music", "entertainment"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Buscar", "url": "./#/buscar", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Músicas curtidas", "url": "./#/curtidas", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Rádios salvas", "url": "./#/radios", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

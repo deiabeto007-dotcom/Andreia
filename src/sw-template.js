@@ -61,6 +61,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  // O Betão Music (pasta musica/) é outro app, com o próprio service worker.
+  if (url.pathname.startsWith(new URL('./musica/', self.location).pathname)) return;
 
   if (request.mode === 'navigate') {
     // Rede primeiro (para receber atualizações), com fallback offline.

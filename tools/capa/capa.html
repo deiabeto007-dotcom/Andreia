@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Capa — Betão Music</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #000; }
+  .cover {
+    position: relative; width: 1080px; height: 1080px; overflow: hidden;
+    background: #07060c; font-family: 'Inter', 'Inter Display', sans-serif;
+  }
+  .panel {
+    position: absolute; overflow: hidden; border: 6px solid #07060c;
+    box-shadow: 0 0 0 2px rgba(255,255,255,.08) inset;
+  }
+  .panel svg, .panel img { display: block; width: 100%; height: 100%; }
+
+  /* Painel do retrato: pôr do sol atrás, foto em "screen" (o fundo escuro some) */
+  .p-portrait { left: 0; top: 0; width: 620px; height: 1080px; clip-path: polygon(0 0, 100% 0, 88% 100%, 0 100%); }
+  .p-portrait .sky {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(circle at 50% 62%, rgba(255,214,120,.95) 0 9%, rgba(255,120,70,.0) 26%),
+      linear-gradient(180deg, #120a3a 0%, #4a1a8c 26%, #c2257f 52%, #ff6a3d 70%, #ffb347 82%, #2a0d4f 100%);
+  }
+  .p-portrait .photo {
+    position: absolute; left: -60px; top: -30px; width: 760px; height: auto;
+    filter: contrast(1.2) saturate(1.15) brightness(1.08);
+    -webkit-mask-image: radial-gradient(ellipse 44% 52% at 50% 38%, #000 58%, transparent 100%);
+            mask-image: radial-gradient(ellipse 44% 52% at 50% 38%, #000 58%, transparent 100%);
+  }
+  .p-portrait .tint {
+    position: absolute; inset: 0;
+    background: linear-gradient(115deg, #23d5ff 0%, rgba(35,213,255,0) 38%, rgba(255,46,151,0) 62%, #ff2e97 100%);
+    mix-blend-mode: soft-light; opacity: .9;
+  }
+  .p-portrait .rim {
+    position: absolute; inset: 0;
+    background: linear-gradient(90deg, rgba(35,213,255,.35), transparent 30%, transparent 70%, rgba(255,90,60,.4));
+    mix-blend-mode: color-dodge;
+  }
+  .p-portrait .scan {
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(0deg, rgba(0,0,0,.16) 0 2px, transparent 2px 5px);
+    mix-blend-mode: multiply;
+  }
+  .p-portrait .glow {
+    position: absolute; inset: 0;
+    background: linear-gradient(0deg, rgba(7,6,12,.95) 0%, rgba(7,6,12,0) 32%);
+  }
+
+  .p-sunset { left: 560px; top: 0; width: 520px; height: 400px; clip-path: polygon(12% 0, 100% 0, 100% 100%, 0 100%); }
+  .p-city   { left: 530px; top: 388px; width: 550px; height: 352px; clip-path: polygon(0 0, 100% 0, 100% 100%, 4% 100%); }
+  .p-car    { left: 500px; top: 728px; width: 580px; height: 352px; clip-path: polygon(6% 0, 100% 0, 100% 100%, 0 100%); }
+
+  /* Logotipo */
+  .logo {
+    position: absolute; left: 70px; bottom: 74px; transform: rotate(-4deg);
+    display: flex; flex-direction: column; align-items: flex-start; gap: 0;
+    filter: drop-shadow(0 10px 30px rgba(0,0,0,.7));
+  }
+  .logo .betao {
+    font-weight: 900; font-size: 170px; line-height: .86; letter-spacing: -6px;
+    font-style: italic; text-transform: uppercase;
+    color: #fff;
+    -webkit-text-stroke: 7px #07060c; paint-order: stroke fill;
+    text-shadow: 0 0 0 #07060c, 6px 6px 0 #ff2e97, 12px 12px 0 #07060c;
+  }
+  .logo .music {
+    margin-top: 6px; margin-left: 180px; padding: 4px 22px 10px;
+    background: linear-gradient(90deg, #ff2e97, #ff7a3c);
+    border: 6px solid #07060c; border-radius: 16px;
+    font-weight: 900; font-size: 84px; line-height: 1; letter-spacing: 6px;
+    font-style: italic; color: #fff; text-transform: uppercase;
+    -webkit-text-stroke: 3px #07060c; paint-order: stroke fill;
+    box-shadow: 8px 8px 0 #23d5ff;
+  }
+  .tag {
+    position: absolute; right: 26px; bottom: 22px; color: #fff; opacity: .9;
+    font: 800 20px/1 'JetBrains Mono', monospace; letter-spacing: 4px;
+    background: #07060c; padding: 8px 12px; border: 2px solid #23d5ff; border-radius: 6px;
+    text-shadow: 0 0 10px #23d5ff;
+  }
+</style>
+</head>
+<body>
+<div class="cover" id="cover">
+
+  <!-- Retrato -->
+  <div class="panel p-portrait">
+    <div class="sky"></div>
+    <img class="photo" src="betao.jpg" alt="">
+    <div class="tint"></div>
+    <div class="rim"></div>
+    <div class="scan"></div>
+    <div class="glow"></div>
+  </div>
+
+  <!-- Pôr do sol com palmeiras -->
+  <div class="panel p-sunset">
+    <svg viewBox="0 0 520 400" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="sk" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#1b0b4d"/><stop offset=".45" stop-color="#b3218a"/>
+          <stop offset=".75" stop-color="#ff6b3d"/><stop offset="1" stop-color="#ffc25a"/>
+        </linearGradient>
+        <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#fff07a"/><stop offset="1" stop-color="#ff3d8a"/>
+        </linearGradient>
+        <clipPath id="sunclip">
+          <rect x="0" y="0" width="520" height="210"/>
+          <rect x="0" y="218" width="520" height="12"/><rect x="0" y="238" width="520" height="10"/>
+          <rect x="0" y="256" width="520" height="8"/><rect x="0" y="272" width="520" height="6"/>
+        </clipPath>
+        <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#3a1466"/><stop offset="1" stop-color="#0b0620"/>
+        </linearGradient>
+      </defs>
+      <rect width="520" height="400" fill="url(#sk)"/>
+      <circle cx="300" cy="250" r="130" fill="url(#sun)" clip-path="url(#sunclip)"/>
+      <rect y="292" width="520" height="108" fill="url(#sea)"/>
+      <g stroke="#ff6fb5" stroke-width="2" opacity=".55">
+        <line x1="0" y1="300" x2="520" y2="300"/><line x1="0" y1="312" x2="520" y2="312"/>
+        <line x1="0" y1="330" x2="520" y2="330"/><line x1="0" y1="356" x2="520" y2="356"/>
+        <line x1="0" y1="392" x2="520" y2="392"/>
+        <line x1="300" y1="292" x2="-200" y2="400"/><line x1="300" y1="292" x2="60" y2="400"/>
+        <line x1="300" y1="292" x2="300" y2="400"/><line x1="300" y1="292" x2="540" y2="400"/>
+        <line x1="300" y1="292" x2="800" y2="400"/>
+      </g>
+      <!-- palmeiras -->
+      <g fill="#0a0414">
+        <path d="M92 400 C 98 320, 110 250, 132 170 L 140 172 C 120 250, 110 320, 108 400 Z"/>
+        <path d="M136 168 C 90 140, 50 150, 18 186 C 60 160, 96 160, 134 176 Z"/>
+        <path d="M136 168 C 120 120, 80 96, 40 100 C 84 112, 112 136, 132 174 Z"/>
+        <path d="M136 168 C 160 120, 210 104, 250 116 C 208 120, 172 140, 140 176 Z"/>
+        <path d="M136 168 C 180 150, 226 166, 252 204 C 214 176, 176 168, 138 178 Z"/>
+        <path d="M136 168 C 140 120, 130 86, 104 62 C 140 82, 150 124, 142 172 Z"/>
+        <path d="M136 168 C 104 176, 76 208, 70 250 C 90 214, 112 190, 140 178 Z"/>
+        <path d="M452 400 C 448 330, 440 280, 424 222 L 430 220 C 448 280, 458 330, 466 400 Z"/>
+        <path d="M426 220 C 394 196, 360 200, 336 226 C 368 210, 396 210, 424 228 Z"/>
+        <path d="M426 220 C 440 186, 476 172, 510 180 C 478 186, 452 200, 430 228 Z"/>
+        <path d="M426 220 C 462 214, 494 234, 506 266 C 482 240, 456 230, 428 230 Z"/>
+        <path d="M426 220 C 420 186, 400 164, 372 154 C 404 172, 420 196, 428 226 Z"/>
+      </g>
+    </svg>
+  </div>
+
+  <!-- Cidade neon -->
+  <div class="panel p-city">
+    <svg viewBox="0 0 550 352" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="night" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#050318"/><stop offset=".7" stop-color="#2b0f5e"/><stop offset="1" stop-color="#7a1a7a"/>
+        </linearGradient>
+        <filter id="neon" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+      <rect width="550" height="352" fill="url(#night)"/>
+      <g fill="#fff" opacity=".7">
+        <circle cx="40" cy="30" r="1.4"/><circle cx="120" cy="60" r="1"/><circle cx="210" cy="22" r="1.2"/>
+        <circle cx="330" cy="48" r="1"/><circle cx="420" cy="18" r="1.5"/><circle cx="500" cy="66" r="1"/>
+      </g>
+      <g fill="#0d0826" stroke="#23d5ff" stroke-width="2" filter="url(#neon)">
+        <path d="M10 352 V180 H60 V352"/>
+        <path d="M70 352 V120 L95 96 L120 120 V352"/>
+        <path d="M132 352 V200 H180 V352"/>
+        <path d="M190 352 V70 H214 V40 H226 V70 H250 V352"/>
+        <path d="M262 352 V150 H320 V352"/>
+        <path d="M330 352 V100 Q 360 60 390 100 V352"/>
+        <path d="M402 352 V190 H450 V352"/>
+        <path d="M460 352 V130 H520 V352"/>
+      </g>
+      <g fill="#ff2e97" opacity=".9">
+        <rect x="80" y="140" width="8" height="8"/><rect x="100" y="170" width="8" height="8"/><rect x="80" y="210" width="8" height="8"/>
+        <rect x="200" y="100" width="8" height="8"/><rect x="230" y="140" width="8" height="8"/><rect x="200" y="190" width="8" height="8"/>
+        <rect x="345" y="130" width="8" height="8"/><rect x="368" y="170" width="8" height="8"/><rect x="345" y="220" width="8" height="8"/>
+        <rect x="475" y="160" width="8" height="8"/><rect x="498" y="200" width="8" height="8"/>
+      </g>
+      <g fill="#ffc25a" opacity=".85">
+        <rect x="20" y="200" width="8" height="8"/><rect x="40" y="240" width="8" height="8"/>
+        <rect x="145" y="220" width="8" height="8"/><rect x="162" y="260" width="8" height="8"/>
+        <rect x="275" y="170" width="8" height="8"/><rect x="298" y="210" width="8" height="8"/>
+        <rect x="415" y="210" width="8" height="8"/><rect x="432" y="250" width="8" height="8"/>
+      </g>
+      <text x="275" y="300" text-anchor="middle" font-family="Inter" font-weight="900" font-style="italic"
+            font-size="46" fill="none" stroke="#ff2e97" stroke-width="2.5" filter="url(#neon)" letter-spacing="4">ON AIR</text>
+    </svg>
+  </div>
+
+  <!-- Carro esportivo / estrada -->
+  <div class="panel p-car">
+    <svg viewBox="0 0 580 352" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ff7a3c"/><stop offset=".55" stop-color="#d62a7c"/><stop offset="1" stop-color="#1a0838"/>
+        </linearGradient>
+        <linearGradient id="road" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#1a0b33"/><stop offset="1" stop-color="#05030c"/>
+        </linearGradient>
+        <linearGradient id="body" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#23d5ff"/><stop offset="1" stop-color="#7c5cff"/>
+        </linearGradient>
+        <filter id="neon2" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+      <rect width="580" height="352" fill="url(#dusk)"/>
+      <rect y="190" width="580" height="162" fill="url(#road)"/>
+      <g stroke="#ffc25a" stroke-width="6" opacity=".8">
+        <line x1="0" y1="300" x2="70" y2="300"/><line x1="130" y1="300" x2="200" y2="300"/>
+        <line x1="260" y1="300" x2="330" y2="300"/><line x1="390" y1="300" x2="460" y2="300"/><line x1="520" y1="300" x2="580" y2="300"/>
+      </g>
+      <!-- rastros de luz -->
+      <g stroke="#ff2e97" stroke-width="3" filter="url(#neon2)" opacity=".9">
+        <line x1="0" y1="232" x2="170" y2="232"/><line x1="0" y1="246" x2="150" y2="246"/><line x1="0" y1="258" x2="190" y2="258"/>
+      </g>
+      <!-- carro -->
+      <g filter="url(#neon2)">
+        <path d="M150 262 C 160 236, 200 226, 250 222 L 300 196 C 330 184, 380 182, 410 192 L 460 214 C 500 218, 530 228, 540 250 L 540 266 L 150 270 Z"
+              fill="url(#body)" stroke="#fff" stroke-width="2"/>
+        <path d="M306 200 C 330 190, 372 189, 400 198 L 424 214 L 290 218 Z" fill="#0a0420" stroke="#ff2e97" stroke-width="2"/>
+        <circle cx="220" cy="268" r="24" fill="#05030c" stroke="#ff2e97" stroke-width="4"/>
+        <circle cx="470" cy="268" r="24" fill="#05030c" stroke="#ff2e97" stroke-width="4"/>
+        <rect x="528" y="236" width="14" height="8" rx="3" fill="#fff07a"/>
+      </g>
+      <!-- equalizador -->
+      <g fill="#23d5ff" opacity=".85">
+        <rect x="40" y="70" width="14" height="60"/><rect x="62" y="40" width="14" height="90"/><rect x="84" y="80" width="14" height="50"/>
+        <rect x="106" y="20" width="14" height="110"/><rect x="128" y="60" width="14" height="70"/><rect x="150" y="90" width="14" height="40"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="logo">
+    <div class="betao">Betão</div>
+    <div class="music">Music</div>
+  </div>
+  <div class="tag">VOL. 1 ★ 2026</div>
+</div>
+</body>
+</html>
