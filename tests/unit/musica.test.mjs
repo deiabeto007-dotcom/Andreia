@@ -5,7 +5,6 @@ import { Library, slim } from '../../public/musica/js/library.js';
 import { fromAudius, fromRadio, dedupe, interleave, getJSON, filterStations, genreTracks } from '../../public/musica/js/api.js';
 import { GENRES, SECTIONS, matchGenres, genreById, genreForAudius } from '../../public/musica/js/genres.js';
 import { fromRadio as _fr, isReliable } from '../../public/musica/js/api.js';
-import { YT_LISTS } from '../../public/musica/js/yt-lists.js';
 
 const T = (n) => ({ kind: 'track', id: `au:${n}`, title: `Faixa ${n}`, artist: 'A', src: `https://x.test/${n}` });
 const seq = (q) => { const out = [q.current.id]; let n; while ((n = q.next(true))) out.push(n.id); return out; };
@@ -233,36 +232,10 @@ test('rádios: filtro tira sertanejo, exige etiqueta e prioriza nome', async () 
   assert.deepEqual(await genreTracks(genreById('anos80')), []); // só rádios: nenhuma busca no Audius
 });
 
-test('YouTube: catálogo de coletâneas válido e só uma de sertanejo', async () => {
-  globalThis.window ??= globalThis; // yt.js só usa window ao tocar
-  const { ytItem, ytForGenre, searchYt } = await import('../../public/musica/js/yt.js');
-  const ids = new Set(GENRES.map((g) => g.id));
-  let total = 0;
-  for (const [genre, lists] of Object.entries(YT_LISTS)) {
-    assert.ok(ids.has(genre), `estilo existe: ${genre}`);
-    for (const e of lists) {
-      total++;
-      assert.match(e.list, /^[\w-]{10,64}$/);
-      assert.match(e.thumb, /^https:\/\/i\.ytimg\.com\//);
-      assert.ok(e.title && e.author);
-    }
-  }
-  assert.ok(total >= 60);
-  assert.equal(YT_LISTS.sertanejo.length, 1);
-  assert.ok(YT_LISTS.anos80.length >= 3);
-  const it = ytItem(YT_LISTS.anos80[0], 'Anos 80');
-  assert.equal(it.kind, 'yt');
-  assert.equal(it.id, `yt:${YT_LISTS.anos80[0].list}`);
-  // a biblioteca guarda e devolve a coletânea
-  const s = slim(it);
-  assert.equal(s.kind, 'yt');
-  assert.equal(s.list, it.list);
-  assert.equal(slim({ ...it, list: 'x"><script>' }), null);
-  assert.ok(ytForGenre(genreById('pop')).length >= 1);
-  assert.deepEqual(ytForGenre(genreById('jazz')), []);
-  assert.ok(searchYt('anos 80').length >= 3);
-  assert.ok(searchYt('forró').length >= 1, 'busca sem acento');
-  assert.deepEqual(searchYt('x'), []);
+test('biblioteca descarta itens antigos do YouTube', () => {
+  assert.equal(slim({ kind: 'yt', id: 'yt:PLCD0445C57F2B7F41', list: 'PLCD0445C57F2B7F41', title: 'x', artist: 'y', src: 'https://www.youtube.com/playlist?list=PLCD0445C57F2B7F41' }), null);
+  const lib = Library.sanitize({ likes: [{ kind: 'yt', id: 'yt:a', title: 'a', src: 'https://www.youtube.com/x' }, { kind: 'track', id: 'au:1', title: 'b', src: 'https://x/1' }] });
+  assert.deepEqual(lib.likes.map((x) => x.id), ['au:1']);
 });
 
 test('rádios: tira FLV, guarda endereço reserva e prefere porta padrão', () => {

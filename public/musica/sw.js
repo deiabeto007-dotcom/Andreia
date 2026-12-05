@@ -1,9 +1,9 @@
 /* Service worker do Betão Music: guarda o app para abrir rápido e offline.
    O áudio e as buscas sempre vêm da rede (nunca são guardados). */
-const VERSION = 'betao-music-v4';
+const VERSION = 'betao-music-v5';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
-  './js/main.js', './js/spotify.js', './js/dom.js', './js/api.js', './js/genres.js', './js/library.js', './js/player.js', './js/queue.js', './js/yt.js', './js/yt-lists.js',
+  './js/main.js', './js/spotify.js', './js/dom.js', './js/api.js', './js/genres.js', './js/library.js', './js/player.js', './js/queue.js',
   './img/capa.jpg', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/favicon-32.png',
 ];
 

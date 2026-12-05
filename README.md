@@ -53,8 +53,6 @@ Um segundo app neste repositório, em [`public/musica/`](public/musica/), public
 **https://deiabeto007-dotcom.github.io/Andreia/musica/** (Chrome do Android: menu **⋮ → Instalar app**).
 
 - **Grátis, sem anúncios e sem cadastro** — nada de assinatura "premium".
-- **Artistas famosos**: mais de 70 coletâneas com os clipes oficiais (anos 80, pop, rock, pagode, MPB, funk…),
-  tocadas pelo player oficial incorporado do [YouTube](https://www.youtube.com) — o vídeo fica visível, como o YouTube exige.
 - **Músicas completas sob demanda** de artistas independentes ([Audius](https://audius.co)).
 - **Milhares de rádios ao vivo** do Brasil e do mundo ([Radio Browser](https://www.radio-browser.info)) —
   é por elas que tocam os grandes sucessos.
