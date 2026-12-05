@@ -49,6 +49,8 @@ export function fromRadio(s) {
   if (!src) return null; // página HTTPS não toca stream HTTP (conteúdo misto)
   if (Number(s.hls) === 1 || /\.m3u8(\?|$)/i.test(src)) return null;
   if (s.lastcheckok === 0) return null;
+  if (/flv/i.test(String(s.codec ?? ''))) return null; // formato que o navegador não toca
+  const alt = https(s.url) && s.url !== src && !/\.(m3u8|pls|m3u|asx)(\?|$)/i.test(s.url) ? s.url : undefined;
   const tags = String(s.tags ?? '').split(',').map((t) => t.trim().toLowerCase()).filter(Boolean);
   const place = [s.state, s.countrycode || s.country].filter(Boolean).join(' · ');
   const title = String(s.name ?? '').replace(/\s+/g, ' ').trim();
@@ -61,6 +63,7 @@ export function fromRadio(s) {
     artist: [place, tags.slice(0, 3).join(', ')].filter(Boolean).join(' — ') || 'Rádio ao vivo',
     art: https(s.favicon),
     src,
+    alt,
     live: true,
     tags,
     clicks: Number(s.clickcount) || 0,
@@ -189,12 +192,22 @@ export const LESS_SERTANEJO = ['sertanejo', 'sertaneja'];
  * Filtra rádios pelas etiquetas: `exclude` descarta, `must` exige ao menos uma,
  * `prefer` (expressão) põe primeiro as de nome correspondente; o resto por audiência.
  */
-export function filterStations(list, { exclude = [], must = [], prefer } = {}) {
+export function filterStations(list, { exclude = [], must = [], prefer, reliableFirst = false } = {}) {
   const has = (st, words) => (st.tags ?? []).some((t) => words.some((w) => t.includes(w)));
   const out = list.filter((st) => !has(st, exclude) && (!must.length || has(st, must)));
   const re = prefer ? new RegExp(prefer, 'i') : null;
   const rank = (st) => (re && re.test(st.title) ? 1 : 0);
-  return out.sort((a, b) => rank(b) - rank(a) || b.clicks - a.clicks);
+  const rel = (st) => (reliableFirst && isReliable(st.src) ? 1 : 0);
+  return out.sort((a, b) => rank(b) - rank(a) || rel(b) - rel(a) || b.clicks - a.clicks);
+}
+
+/**
+ * Transmissões na porta HTTPS padrão (CDNs como Zeno, StreamTheWorld) costumam
+ * funcionar em qualquer rede; servidores em portas especiais (ex.: :8050) às
+ * vezes são bloqueados por operadoras e redes Wi-Fi.
+ */
+export function isReliable(src) {
+  try { const u = new URL(src); return u.protocol === 'https:' && (u.port === '' || u.port === '443'); } catch { return false; }
 }
 
 /** Faixas sob demanda de um estilo (gênero do Audius e/ou buscas por termo). */
@@ -219,5 +232,5 @@ export async function genreRadios(genre) {
   const lists = (await Promise.allSettled(jobs)).filter((x) => x.status === 'fulfilled').map((x) => x.value);
   if (!lists.length && jobs.length) throw new Error('Não foi possível carregar as rádios.');
   const exclude = r.exclude ?? (genre.section === 'brasil' ? [] : LESS_SERTANEJO);
-  return filterStations(dedupe(lists.flat()), { exclude, must: r.must, prefer: r.prefer }).slice(0, 120);
+  return filterStations(dedupe(lists.flat()), { exclude, must: r.must, prefer: r.prefer, reliableFirst: !!r.country }).slice(0, 120);
 }

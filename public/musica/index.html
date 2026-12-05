@@ -2,10 +2,10 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.youtube.com https://s.ytimg.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Betão Music</title>
-  <meta name="description" content="Betão Music: música grátis, sem anúncios e sem cadastro. Milhares de músicas e rádios ao vivo em dezenas de estilos — sertanejo, funk, pagode, MPB, forró, gospel, rock, eletrônica e muito mais." />
+  <meta name="description" content="Betão Music: música grátis, sem anúncios e sem cadastro. Sucessos dos artistas famosos, músicas e rádios ao vivo em dezenas de estilos — sertanejo, funk, pagode, MPB, forró, gospel, rock, eletrônica e muito mais." />
   <meta name="theme-color" content="#0a0714" />
   <meta name="color-scheme" content="dark" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -30,6 +30,7 @@
     <a href="#/biblioteca" data-tab="biblioteca"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h2v18H4zm4 0h2v18H8zm4.6.6 1.9-.6 5.5 17.1-1.9.6z"/></svg><span>Biblioteca</span></a>
   </nav>
   <section id="nowplaying" class="np" hidden aria-label="Tocando agora"></section>
+  <div id="yt-box" class="yt-box" hidden><div id="yt-player"></div></div>
   <audio id="audio" preload="none"></audio>
   <noscript>O Betão Music precisa de JavaScript ativado.</noscript>
   <script type="module" src="./js/main.js"></script>

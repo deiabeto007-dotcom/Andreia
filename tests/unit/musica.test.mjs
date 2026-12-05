@@ -4,6 +4,8 @@ import { Queue, shuffled } from '../../public/musica/js/queue.js';
 import { Library, slim } from '../../public/musica/js/library.js';
 import { fromAudius, fromRadio, dedupe, interleave, getJSON, filterStations, genreTracks } from '../../public/musica/js/api.js';
 import { GENRES, SECTIONS, matchGenres, genreById, genreForAudius } from '../../public/musica/js/genres.js';
+import { fromRadio as _fr, isReliable } from '../../public/musica/js/api.js';
+import { YT_LISTS } from '../../public/musica/js/yt-lists.js';
 
 const T = (n) => ({ kind: 'track', id: `au:${n}`, title: `Faixa ${n}`, artist: 'A', src: `https://x.test/${n}` });
 const seq = (q) => { const out = [q.current.id]; let n; while ((n = q.next(true))) out.push(n.id); return out; };
@@ -229,4 +231,51 @@ test('rádios: filtro tira sertanejo, exige etiqueta e prioriza nome', async () 
   assert.deepEqual(filterStations(list, { exclude: ['sertanejo'] }).map((x) => x.rid), ['d', 'e', 'c', 'b']);
   assert.deepEqual(filterStations(list, { exclude: ['sertanejo', 'mpb'], must: ['pop'], prefer: '80' }).map((x) => x.rid), ['b', 'e']);
   assert.deepEqual(await genreTracks(genreById('anos80')), []); // só rádios: nenhuma busca no Audius
+});
+
+test('YouTube: catálogo de coletâneas válido e só uma de sertanejo', async () => {
+  globalThis.window ??= globalThis; // yt.js só usa window ao tocar
+  const { ytItem, ytForGenre, searchYt } = await import('../../public/musica/js/yt.js');
+  const ids = new Set(GENRES.map((g) => g.id));
+  let total = 0;
+  for (const [genre, lists] of Object.entries(YT_LISTS)) {
+    assert.ok(ids.has(genre), `estilo existe: ${genre}`);
+    for (const e of lists) {
+      total++;
+      assert.match(e.list, /^[\w-]{10,64}$/);
+      assert.match(e.thumb, /^https:\/\/i\.ytimg\.com\//);
+      assert.ok(e.title && e.author);
+    }
+  }
+  assert.ok(total >= 60);
+  assert.equal(YT_LISTS.sertanejo.length, 1);
+  assert.ok(YT_LISTS.anos80.length >= 3);
+  const it = ytItem(YT_LISTS.anos80[0], 'Anos 80');
+  assert.equal(it.kind, 'yt');
+  assert.equal(it.id, `yt:${YT_LISTS.anos80[0].list}`);
+  // a biblioteca guarda e devolve a coletânea
+  const s = slim(it);
+  assert.equal(s.kind, 'yt');
+  assert.equal(s.list, it.list);
+  assert.equal(slim({ ...it, list: 'x"><script>' }), null);
+  assert.ok(ytForGenre(genreById('pop')).length >= 1);
+  assert.deepEqual(ytForGenre(genreById('jazz')), []);
+  assert.ok(searchYt('anos 80').length >= 3);
+  assert.ok(searchYt('forró').length >= 1, 'busca sem acento');
+  assert.deepEqual(searchYt('x'), []);
+});
+
+test('rádios: tira FLV, guarda endereço reserva e prefere porta padrão', () => {
+  const base = { stationuuid: 'u1', name: 'R', url_resolved: 'https://a.test:8050/live', url: 'https://a.test/pls', lastcheckok: 1 };
+  assert.equal(_fr({ ...base, codec: 'FLV' }), null);
+  assert.equal(_fr(base).alt, 'https://a.test/pls');
+  assert.equal(_fr({ ...base, url: 'https://a.test/x.m3u' }).alt, undefined);
+  assert.equal(_fr({ ...base, url: base.url_resolved }).alt, undefined);
+  assert.equal(isReliable('https://stream.zeno.fm/abc'), true);
+  assert.equal(isReliable('https://x.test:443/a'), true);
+  assert.equal(isReliable('https://x.test:8050/a'), false);
+  const st = (id, src, clicks) => ({ id, title: id, src, clicks, tags: [] });
+  const out = filterStations([st('porta', 'https://x:8050/', 900), st('cdn', 'https://cdn/', 10)], { reliableFirst: true });
+  assert.deepEqual(out.map((x) => x.id), ['cdn', 'porta']);
+  assert.deepEqual(filterStations([st('porta', 'https://x:8050/', 900), st('cdn', 'https://cdn/', 10)]).map((x) => x.id), ['porta', 'cdn']);
 });
