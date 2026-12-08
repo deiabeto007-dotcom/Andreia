@@ -63,3 +63,26 @@ O Betão Music não hospeda nenhuma música. Ele toca conteúdo de serviços pú
 
 A capa (`public/musica/img/capa.jpg`) é gerada por `tools/capa/` a partir da foto do Betão,
 com arte original (sem logotipos ou marcas de terceiros).
+
+## Faísca 3D (`public/3d/`)
+
+Código próprio (MIT). Bibliotecas e recursos incluídos em `public/3d/vendor/`:
+
+| Componente | Autor | Licença |
+|---|---|---|
+| three.js r171 (núcleo, OrbitControls, loaders e exporters) | three.js authors | MIT (`vendor/three/LICENSE`) |
+| @gradio/client 2.9.0 | Hugging Face / Gradio | ISC |
+| Fontes Droid Sans Bold e Droid Serif Bold (formato typeface) | Android Open Source Project | Apache-2.0 (`vendor/fonts/NOTICE`) |
+
+Modelos e serviços usados sob demanda (nada é hospedado aqui):
+
+| Uso | Modelo / serviço | Licença / termos |
+|---|---|---|
+| Profundidade no aparelho | Depth Anything V2 Small (`onnx-community/depth-anything-v2-small`) via transformers.js (jsDelivr) | Apache-2.0 |
+| Foto → 3D (nuvem) | TRELLIS (Microsoft), Space `trellis-community/TRELLIS` | MIT |
+| Foto → 3D (nuvem) | TripoSR (Stability AI + Tripo), Space `stabilityai/TripoSR` | MIT |
+| Foto → 3D (nuvem) | Hunyuan3D-2 (Tencent), Space `tencent/Hunyuan3D-2` | Tencent Hunyuan Community License (veja restrições de uso comercial e territoriais) |
+| Texto → imagem | AI Horde (`aihorde.net`) | serviço comunitário gratuito |
+
+Os Spaces do Hugging Face são gratuitos com cota diária de GPU por pessoa (maior com um token
+gratuito). O Faísca 3D não cria contas automáticas nem contorna limites de serviços pagos.
