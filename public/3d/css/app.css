@@ -181,3 +181,5 @@ details .field { margin-top: 10px; }
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .toast.error { background: #4a1f2a; }
+.warn-note { margin: 12px 0; color: var(--text); font-size: 14px; }
+.warn-note a { font-weight: 700; }
