@@ -4,6 +4,7 @@ import {
   luminance, blur, normalize, reliefHeights, lithophaneHeights, boundaryRing,
   buildSolid, solidTriangles, checkClosed, stlBinary, gridSize, safeFileName,
 } from '../../public/3d/js/mesh.js';
+import { subjectBox, projectColors, nextFront, projectionAxes } from '../../public/3d/js/paint.js';
 import { findModelFile, fillParams, describeCloudError, CLOUD_ENGINES, prompt3D, runEngine, pickEndpoint, isSpaceUnavailable } from '../../public/3d/js/cloud-utils.js';
 
 /** Campo de teste: uma "bolha" no meio. */
@@ -234,4 +235,59 @@ test('nuvem: cota esgotada não fica trocando de Space', async () => {
 test('nuvem: todas as cópias fora do ar devolve o último erro', async () => {
   const engine = CLOUD_ENGINES.find((e) => e.id === 'trellis');
   await assert.rejects(runEngine({ engine, image: 'IMG', connect: async (s) => { throw new Error(`Space metadata could not be loaded (${s})`); } }), /JeffreyXiang/);
+});
+
+test('nuvem: pintura desligada nos dois Spaces → gera só a forma (para pintar com a foto)', async () => {
+  const engine = CLOUD_ENGINES.find((e) => e.id === 'hunyuan');
+  const calls = [];
+  const status = [];
+  const res = await runEngine({
+    engine, image: 'IMG', onStatus: (t) => status.push(t),
+    connect: async (space) => fakeClient({
+      '/generation_all': new Error("name 'texgen_worker' is not defined"),
+      '/shape_generation': [{ url: `https://h/${space.replace('/', '_')}/white_mesh.glb` }],
+    }, calls),
+  });
+  assert.deepEqual(calls.map((c) => c[0]), ['/generation_all', '/generation_all', '/shape_generation']);
+  assert.equal(res.textured, false);
+  assert.equal(res.space, 'tencent/Hunyuan3D-2');
+  assert.ok(status.some((t) => /pinta com a sua foto/.test(t)));
+  assert.match(describeCloudError(new Error("name 'texgen_worker' is not defined")), /textura desligada/);
+});
+
+/* ---------------- Pintar com a foto ---------------- */
+
+/** Foto 10×10 com fundo branco e um quadrado colorido de (2,2) a (7,7): metade esquerda vermelha, direita azul. */
+function photo() {
+  const w = 10, h = 10, rgba = new Uint8ClampedArray(w * h * 4).fill(255);
+  for (let y = 2; y < 8; y++) for (let x = 2; x < 8; x++) {
+    const i = (y * w + x) * 4;
+    rgba.set(x < 5 ? [220, 20, 20, 255] : [20, 20, 220, 255], i);
+  }
+  return { rgba, w, h };
+}
+
+test('acha o objeto na foto com fundo liso', () => {
+  const { rgba, w, h } = photo();
+  assert.deepEqual(subjectBox(rgba, w, h), { x0: 0.2, y0: 0.2, x1: 0.8, y1: 0.8 });
+  assert.deepEqual(subjectBox(new Uint8ClampedArray(400).fill(255), 10, 10), { x0: 0, y0: 0, x1: 1, y1: 1 });
+});
+
+test('projeta a foto de frente: esquerda/direita certas, espelhar inverte, costas ficam com a cor média', () => {
+  // Dois vértices na frente (x = -1 e x = +1) e um atrás.
+  const positions = new Float32Array([-1, 0, 1, 1, 0, 1, -1, 0, -1]);
+  const normals = new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, -1]);
+  const [c] = projectColors([{ positions, normals }], photo(), { front: '+z' });
+  assert.ok(c[0] > 0.8 && c[2] < 0.2, 'esquerda deveria ser vermelha');
+  assert.ok(c[5] > 0.8 && c[3] < 0.2, 'direita deveria ser azul');
+  assert.ok(Math.abs(c[6] - c[8]) < 0.01, 'costas: cor média (sem lado)');
+  const [m] = projectColors([{ positions, normals }], photo(), { front: '+z', mirror: true });
+  assert.ok(m[2] > 0.8 && m[3] > 0.8, 'espelhado: esquerda azul, direita vermelha');
+});
+
+test('direções de frente giram em ciclo e têm eixos coerentes', () => {
+  assert.equal(nextFront('+z'), '+x');
+  assert.equal(nextFront('-x'), '+z');
+  assert.deepEqual(projectionAxes('+z').right, [1, 0, 0]);
+  assert.deepEqual(projectionAxes('+x').right.map((v) => v + 0), [0, 0, -1]);
 });

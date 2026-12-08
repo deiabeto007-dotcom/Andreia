@@ -13,6 +13,7 @@ import { OBJExporter } from '../vendor/three/addons/OBJExporter.js';
 import { FontLoader } from '../vendor/three/addons/FontLoader.js';
 import { TextGeometry } from '../vendor/three/addons/TextGeometry.js';
 import { h, icon } from './dom.js';
+import { projectColors } from './paint.js';
 
 export { THREE };
 
@@ -322,6 +323,55 @@ export function hasColors(obj) {
     for (const m of [].concat(o.material || [])) if (m?.map || m?.emissiveMap) found = true;
   });
   return found;
+}
+
+/**
+ * Pinta o modelo com a foto projetada de frente (cores por vértice).
+ * @param {HTMLCanvasElement} photo
+ * @param {{front?:string, mirror?:boolean}} o
+ */
+export function paintWithPhoto(obj, photo, { front = '+z', mirror = false } = {}) {
+  const k = Math.min(1, 512 / Math.max(photo.width, photo.height));
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(photo.width * k));
+  c.height = Math.max(1, Math.round(photo.height * k));
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(photo, 0, 0, c.width, c.height);
+  const img = { rgba: ctx.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height };
+  obj.updateMatrixWorld(true);
+  const meshes = [];
+  obj.traverse((o) => { if (o.isMesh && o.geometry?.getAttribute('position')) meshes.push(o); });
+  const v = new THREE.Vector3();
+  const nm = new THREE.Matrix3();
+  const parts = meshes.map((m) => {
+    if (!m.geometry.getAttribute('normal')) m.geometry.computeVertexNormals();
+    const pos = m.geometry.getAttribute('position');
+    const nor = m.geometry.getAttribute('normal');
+    nm.getNormalMatrix(m.matrixWorld);
+    const positions = new Float32Array(pos.count * 3);
+    const normals = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld);
+      positions.set([v.x, v.y, v.z], i * 3);
+      v.fromBufferAttribute(nor, i).applyMatrix3(nm).normalize();
+      normals.set([v.x, v.y, v.z], i * 3);
+    }
+    return { positions, normals };
+  });
+  const colors = projectColors(parts, img, { front, mirror });
+  const col = new THREE.Color();
+  meshes.forEach((m, j) => {
+    const srgb = colors[j];
+    const lin = new Float32Array(srgb.length);
+    for (let i = 0; i < srgb.length; i += 3) {
+      col.setRGB(srgb[i], srgb[i + 1], srgb[i + 2], THREE.SRGBColorSpace);
+      lin[i] = col.r; lin[i + 1] = col.g; lin[i + 2] = col.b;
+    }
+    m.geometry.setAttribute('color', new THREE.BufferAttribute(lin, 3));
+    for (const old of [].concat(m.material || [])) old?.dispose?.();
+    m.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0 });
+  });
+  return obj;
 }
 
 /* ---------------- Abrir e exportar arquivos ---------------- */

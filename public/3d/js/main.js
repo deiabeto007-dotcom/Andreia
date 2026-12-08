@@ -475,13 +475,24 @@ async function runCloud(engineId, onUpdate) {
     const meta = { upAxis: 'y', kind: 'ia', engine: engine.name, space };
     const obj = await viewerMod.loadModel(blob, ext);
     meta.colored = viewerMod.hasColors(obj);
-    const glb = ext === 'glb' ? blob : await viewerMod.exportGLB(obj, meta);
+    let glb = ext === 'glb' ? blob : null;
+    if (!meta.colored) {
+      // O servidor devolveu só a forma: pinta com a própria foto, projetada de frente.
+      job.status = 'Pintando o modelo com a sua foto…';
+      notify();
+      viewerMod.paintWithPhoto(obj, state.photo.canvas, { front: '+z', mirror: false });
+      meta.colored = 'foto';
+      meta.paint = { front: '+z', mirror: false };
+      glb = null;
+    }
+    glb ??= await viewerMod.exportGLB(obj, meta);
+    const photo = await new Promise((res) => state.photo.canvas.toBlob(res, 'image/jpeg', 0.9));
     const title = `${state.photo.name || 'Modelo'} (${engine.name})`;
-    const item = await gallery.add({ title, kind: 'ia', glb, thumb: null, meta });
+    const item = await gallery.add({ title, kind: 'ia', glb, thumb: null, meta, photo });
     job.done = true;
     job.itemId = item.id;
     job.status = 'Pronto! Salvo na galeria.';
-    toast(meta.colored ? 'Modelo 3D pronto e salvo na galeria' : 'Pronto, mas o Space devolveu o modelo sem cores (veja a dica)');
+    toast(meta.colored === 'foto' ? 'Pronto! O modelo foi pintado com a sua foto' : 'Modelo 3D pronto e salvo na galeria');
   } catch (err) {
     job.error = err.name === 'AbortError' ? 'Cancelado.' : describeCloudError(err);
     job.status = '';
@@ -644,6 +655,7 @@ async function pageModel(id) {
     settings = saveSettings({ printSize: sizeParams.printSize });
     paintDims();
   });
+  const paintPanel = h('section', { class: 'panel', hidden: true });
   render(page,
     h('header', { class: 'topbar' },
       h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Voltar', onclick: () => go('#/galeria') }, icon('back')),
@@ -669,13 +681,11 @@ async function pageModel(id) {
           },
         }, icon('trash')))),
     slot,
+    paintPanel,
     st.el,
     dims,
     sizeField,
     exportButtons(() => model.obj && model),
-    model.meta.kind === 'ia' && model.meta.colored === false ? h('p', { class: 'note warn-note' },
-      'Este modelo veio só com a forma, sem as cores da foto (o Space não devolveu a textura). Para ter a imagem real: gere de novo com Hunyuan3D-2 ou TRELLIS, ou use ',
-      h('a', { href: '#/relevo' }, 'Foto → Relevo 3D'), ', que sempre usa as cores da própria foto.') : null,
     model.meta.kind === 'ia' ? h('p', { class: 'tip' }, 'Modelos de IA podem precisar de reparo antes de imprimir: abra o STL no fatiador (Cura, PrusaSlicer, Bambu Studio) e use "reparar malha", se ele pedir.') : null);
   await mountViewer(slot);
   viewerMod ??= await import('./viewer.js');
@@ -686,6 +696,7 @@ async function pageModel(id) {
     state.onCurrent = null;
     viewer?.setObject(model.obj, model.meta);
     paintDims();
+    if (model.meta.kind === 'ia' || model.meta.colored === 'foto') setupPaint(item, model, paintPanel);
     if (!item.thumb && viewer) {
       requestAnimationFrame(async () => {
         const thumb = await viewer.thumbnail();
@@ -697,6 +708,65 @@ async function pageModel(id) {
   } finally {
     viewer?.setBusy('');
   }
+}
+
+/** Painel "Cores da foto": pinta o modelo com a foto e deixa acertar o lado. */
+async function setupPaint(item, model, panel) {
+  const ps = { front: model.meta.paint?.front || '+z', mirror: !!model.meta.paint?.mirror };
+  let photo = item.photo ? await loadImageCanvas(item.photo, 1024).catch(() => null) : null;
+  let photoBlob = item.photo || null;
+  const { nextFront } = await import('./paint.js');
+  const info = h('p', { class: 'hint' });
+  const saveBtn = h('button', { class: 'btn primary', type: 'button', disabled: true }, icon('save'), 'Salvar cores');
+  const turnBtn = h('button', { class: 'btn', type: 'button' }, icon('rotate'), 'Girar a foto');
+  const mirrorBtn = h('button', { class: 'btn', type: 'button' }, icon('photo'), 'Espelhar');
+  const pickIn = h('input', { type: 'file', accept: 'image/*', hidden: true });
+  const pickBtn = h('button', { class: 'btn', type: 'button', onclick: () => pickIn.click() }, icon('image'), photo ? 'Outra foto' : 'Escolher a foto');
+  const paint = () => {
+    if (!photo) return;
+    viewerMod.paintWithPhoto(model.obj, photo, ps);
+    viewer?.setWireframe(viewer.wire);
+    viewer?.requestRender();
+    model.meta = { ...model.meta, colored: 'foto', paint: { ...ps } };
+    saveBtn.disabled = false;
+    paintInfo();
+  };
+  const paintInfo = () => {
+    turnBtn.disabled = mirrorBtn.disabled = !photo;
+    info.textContent = !photo
+      ? 'Este modelo veio sem cores. Escolha a foto usada para gerar e o app pinta o modelo com ela.'
+      : model.meta.colored === 'foto'
+        ? 'As cores vêm da sua foto, projetada de frente. Se o rosto ficou de lado ou de costas, toque em "Girar a foto"; se ficou invertido, em "Espelhar".'
+        : 'Pinte o modelo com as cores da foto.';
+  };
+  turnBtn.addEventListener('click', () => { ps.front = nextFront(ps.front); paint(); });
+  mirrorBtn.addEventListener('click', () => { ps.mirror = !ps.mirror; paint(); });
+  pickIn.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    photo = await loadImageCanvas(file, 1024);
+    photoBlob = await new Promise((res) => photo.toBlob(res, 'image/jpeg', 0.9));
+    render(pickBtn, icon('image'), 'Outra foto');
+    paint();
+  });
+  saveBtn.addEventListener('click', async () => {
+    saveBtn.disabled = true;
+    try {
+      const glb = await viewerMod.exportGLB(model.obj, model.meta);
+      const thumb = viewer ? await viewer.thumbnail() : item.thumb;
+      await gallery.update(item.id, { glb, thumb, meta: model.meta, photo: photoBlob });
+      item.glb = glb;
+      toast('Cores salvas na galeria');
+    } catch (err) {
+      saveBtn.disabled = false;
+      toast(`Não foi possível salvar: ${err.message}`, { error: true });
+    }
+  });
+  render(panel, h('h2', null, 'Cores da foto'), info, h('div', { class: 'actions' }, turnBtn, mirrorBtn, pickBtn, saveBtn), pickIn);
+  panel.hidden = false;
+  paintInfo();
+  if (photo && model.meta.colored !== 'foto') paint();
 }
 
 /* ----- Ajustes ----- */
