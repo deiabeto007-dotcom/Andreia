@@ -72,6 +72,38 @@ Sem build: são arquivos estáticos (HTML/CSS/JS puros). Testes: `npm test` (ló
 `npm run build && npm run test:e2e:musica` (ponta a ponta, com serviços simulados).
 A capa é gerada com `node tools/capa/render.mjs`.
 
+## 🧊 Faísca 3D — modelos 3D grátis
+
+<p align="center">
+<img src="docs/screenshots/3d-inicio.png" width="200" alt="Faísca 3D — início">
+<img src="docs/screenshots/3d-relevo.png" width="200" alt="Foto → relevo 3D">
+<img src="docs/screenshots/3d-letras.png" width="200" alt="Letras 3D e chaveiros">
+</p>
+
+Um terceiro app neste repositório, em [`public/3d/`](public/3d/), publicado em
+**https://deiabeto007-dotcom.github.io/Andreia/3d/** (Chrome do Android: menu **⋮ → Instalar app**).
+
+| Ferramenta | O que faz | Onde roda |
+|---|---|---|
+| **Foto → Relevo 3D** | Qualquer foto vira uma peça em relevo, com as cores da foto. Profundidade por IA (Depth Anything V2) ou pelo brilho da foto (sem internet). | No aparelho |
+| **Foto → Modelo 3D com IA** | Um objeto da foto vira um modelo 3D completo (360°) com **TRELLIS**, **TripoSR** ou **Hunyuan3D-2** | Nuvem grátis (Spaces do Hugging Face) |
+| **Texto → Modelo 3D com IA** | Descreva o objeto; a AI Horde desenha e depois vira 3D | Nuvem grátis |
+| **Letras 3D e chaveiros** | Nomes, placas e chaveiros com furo para argola | No aparelho |
+| **Litofania** | Foto que aparece quando a peça é colocada contra a luz | No aparelho |
+| **Abrir arquivo 3D** | Visualiza e converte GLB/GLTF/STL/OBJ | No aparelho |
+
+- Exporta **STL** (impressão 3D: Z para cima, apoiado na mesa, em milímetros — relevo,
+  letras e litofania saem como sólidos fechados), **GLB** e **OBJ**; compartilha pelo menu do Android.
+- Galeria salva só no aparelho (IndexedDB), visualizador 3D com toque (girar, zoom, malha).
+- **Grátis de verdade:** sem cadastro, sem créditos, sem anúncios. Os modelos de IA são de código
+  aberto e rodam nos servidores gratuitos do Hugging Face/AI Horde, com cota diária por pessoa
+  (um token gratuito do Hugging Face, em Ajustes, aumenta a cota). Nada de contas falsas ou
+  truques para burlar limites de serviços pagos.
+
+Sem build (HTML/CSS/JS puros, three.js incluído em `public/3d/vendor/`). Testes:
+`npm test` (geometria: o sólido gerado é conferido como fechado/estanque) e
+`npm run build && npm run test:e2e:3d` (ponta a ponta, com a internet simulada).
+
 ## Tecnologias
 
 - **Vite + JavaScript puro (ES modules)** — sem framework, carregamento por página sob demanda.

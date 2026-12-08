@@ -37,6 +37,10 @@ jobs:
         run: npm run test:e2e:musica
         env:
           SCREENSHOTS: screenshots
+      - name: Testes E2E do Faísca 3D
+        run: npm run test:e2e:3d
+        env:
+          SCREENSHOTS: screenshots
       - uses: actions/upload-artifact@v4
         if: always()
         with:
