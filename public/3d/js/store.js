@@ -57,7 +57,7 @@ const SETTINGS_KEY = 'faisca3d:settings';
 const DEFAULTS = {
   hfToken: '',
   hordeKey: '',
-  cloudEngine: 'trellis',
+  cloudEngine: 'hunyuan',
   spaces: {},
   printSize: 80,
 };

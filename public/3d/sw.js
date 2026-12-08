@@ -1,6 +1,6 @@
 /* Service worker do Faísca 3D: guarda o app para abrir rápido e offline.
    Rede primeiro (sempre pega a versão nova); sem rede, usa a cópia guardada. */
-const VERSION = 'faisca-3d-v1';
+const VERSION = 'faisca-3d-v2';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './js/main.js', './js/dom.js', './js/store.js', './js/mesh.js', './js/image.js', './js/viewer.js',

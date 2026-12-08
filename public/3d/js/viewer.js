@@ -313,6 +313,17 @@ export async function textObject({ text, font = 'sans', size = 12, depth = 4, be
   return group;
 }
 
+/** O modelo tem cor (textura ou cores por vértice)? */
+export function hasColors(obj) {
+  let found = false;
+  obj.traverse((o) => {
+    if (found || !o.isMesh) return;
+    if (o.geometry?.getAttribute('color')) found = true;
+    for (const m of [].concat(o.material || [])) if (m?.map || m?.emissiveMap) found = true;
+  });
+  return found;
+}
+
 /* ---------------- Abrir e exportar arquivos ---------------- */
 
 /** Abre um arquivo 3D. meta.unit 'mm': o GLB foi salvo em metros e volta para mm. */

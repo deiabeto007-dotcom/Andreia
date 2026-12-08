@@ -466,21 +466,22 @@ async function runCloud(engineId, onUpdate) {
   try {
     const { generateCloud } = await import('./cloud.js');
     const image = await new Promise((res) => state.photo.canvas.toBlob(res, 'image/png'));
-    const { blob, ext } = await generateCloud({
+    const { blob, ext, space } = await generateCloud({
       engineId, image, settings, signal: controller.signal,
       onStatus: (t) => { job.status = t; notify(); },
     });
     await ensureViewer();
     viewerMod ??= await import('./viewer.js');
-    const meta = { upAxis: 'y', kind: 'ia', engine: engine.name };
+    const meta = { upAxis: 'y', kind: 'ia', engine: engine.name, space };
     const obj = await viewerMod.loadModel(blob, ext);
+    meta.colored = viewerMod.hasColors(obj);
     const glb = ext === 'glb' ? blob : await viewerMod.exportGLB(obj, meta);
     const title = `${state.photo.name || 'Modelo'} (${engine.name})`;
     const item = await gallery.add({ title, kind: 'ia', glb, thumb: null, meta });
     job.done = true;
     job.itemId = item.id;
     job.status = 'Pronto! Salvo na galeria.';
-    toast('Modelo 3D pronto e salvo na galeria');
+    toast(meta.colored ? 'Modelo 3D pronto e salvo na galeria' : 'Pronto, mas o Space devolveu o modelo sem cores (veja a dica)');
   } catch (err) {
     job.error = err.name === 'AbortError' ? 'Cancelado.' : describeCloudError(err);
     job.status = '';
@@ -672,6 +673,9 @@ async function pageModel(id) {
     dims,
     sizeField,
     exportButtons(() => model.obj && model),
+    model.meta.kind === 'ia' && model.meta.colored === false ? h('p', { class: 'note warn-note' },
+      'Este modelo veio só com a forma, sem as cores da foto (o Space não devolveu a textura). Para ter a imagem real: gere de novo com Hunyuan3D-2 ou TRELLIS, ou use ',
+      h('a', { href: '#/relevo' }, 'Foto → Relevo 3D'), ', que sempre usa as cores da própria foto.') : null,
     model.meta.kind === 'ia' ? h('p', { class: 'tip' }, 'Modelos de IA podem precisar de reparo antes de imprimir: abra o STL no fatiador (Cura, PrusaSlicer, Bambu Studio) e use "reparar malha", se ele pedir.') : null);
   await mountViewer(slot);
   viewerMod ??= await import('./viewer.js');

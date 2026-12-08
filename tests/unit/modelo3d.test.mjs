@@ -4,7 +4,7 @@ import {
   luminance, blur, normalize, reliefHeights, lithophaneHeights, boundaryRing,
   buildSolid, solidTriangles, checkClosed, stlBinary, gridSize, safeFileName,
 } from '../../public/3d/js/mesh.js';
-import { findModelFile, fillParams, describeCloudError, CLOUD_ENGINES, prompt3D } from '../../public/3d/js/cloud-utils.js';
+import { findModelFile, fillParams, describeCloudError, CLOUD_ENGINES, prompt3D, runEngine, pickEndpoint, isSpaceUnavailable } from '../../public/3d/js/cloud-utils.js';
 
 /** Campo de teste: uma "bolha" no meio. */
 function bump(w, h) {
@@ -136,11 +136,102 @@ test('mensagens de erro da nuvem em português', () => {
   assert.match(describeCloudError(new Error('Failed to fetch')), /conex/i);
   assert.match(describeCloudError(new Error('Space metadata could not be loaded. ')), /conectar ao Space/);
   assert.ok(CLOUD_ENGINES.length >= 2);
-  for (const e of CLOUD_ENGINES) assert.ok(e.space && e.steps.length);
+  for (const e of CLOUD_ENGINES) assert.ok(e.space && e.spaces.includes(e.space) && e.steps.length);
 });
 
 test('prompt para 3D pede objeto isolado e fundo limpo', () => {
   const p = prompt3D('  um   gato  de cerâmica ');
   assert.match(p, /^um gato de cerâmica, /);
   assert.match(p, /white background/);
+});
+
+test('prefere a malha com textura à malha branca', () => {
+  const data = [
+    { url: 'https://t.hf.space/file=/tmp/x/white_mesh.glb', orig_name: 'white_mesh.glb' },
+    { url: 'https://t.hf.space/file=/tmp/x/textured_mesh.glb', orig_name: 'textured_mesh.glb' },
+    '<html>', 'stats',
+  ];
+  assert.equal(findModelFile(data).url, 'https://t.hf.space/file=/tmp/x/textured_mesh.glb');
+});
+
+test('escolhe o endpoint disponível em ordem de preferência', () => {
+  const api = { named_endpoints: { '/shape_generation': {}, '/generation_all': {} } };
+  assert.equal(pickEndpoint(api, ['/generation_all', '/shape_generation']), '/generation_all');
+  assert.equal(pickEndpoint({ named_endpoints: { '/shape_generation': {} } }, ['/generation_all', '/shape_generation']), '/shape_generation');
+  assert.equal(pickEndpoint({ named_endpoints: {} }, '/x'), null);
+  assert.equal(pickEndpoint(null, ['/a', '/b']), '/a');
+  assert.ok(isSpaceUnavailable(new Error('Space metadata could not be loaded.')));
+  assert.ok(!isSpaceUnavailable(new Error('You have exceeded your GPU quota')));
+});
+
+/** Cliente Gradio falso: endpoints → resposta (ou erro). */
+function fakeClient(endpoints, calls) {
+  return {
+    view_api: async () => ({ named_endpoints: Object.fromEntries(Object.keys(endpoints).map((k) => [k, { parameters: [{ parameter_name: 'image' }, { parameter_name: 'seed', parameter_has_default: true, parameter_default: 0 }] }])) }),
+    submit(endpoint, args) {
+      calls.push([endpoint, args]);
+      const out = endpoints[endpoint];
+      return (async function* () {
+        yield { type: 'status', stage: 'pending', queue: true, position: 2 };
+        if (out instanceof Error) yield { type: 'status', stage: 'error', message: out.message };
+        yield { type: 'data', data: out };
+        yield { type: 'status', stage: 'complete' };
+      })();
+    },
+  };
+}
+
+test('nuvem: Hunyuan usa o modo com textura e cai para a cópia quando o Space está fora do ar', async () => {
+  const engine = CLOUD_ENGINES.find((e) => e.id === 'hunyuan');
+  const calls = [];
+  const tried = [];
+  const status = [];
+  const res = await runEngine({
+    engine, image: 'IMG', seed: 5, onStatus: (t) => status.push(t),
+    connect: async (space) => {
+      tried.push(space);
+      if (space === 'tencent/Hunyuan3D-2') throw new Error('Space metadata could not be loaded.');
+      return fakeClient({
+        '/shape_generation': [{ url: 'https://h/white_mesh.glb' }],
+        '/generation_all': [{ url: 'https://h/white_mesh.glb' }, { url: 'https://h/textured_mesh.glb' }, 'html', {}, 5],
+      }, calls);
+    },
+  });
+  assert.deepEqual(tried, ['tencent/Hunyuan3D-2', 'tencent/Hunyuan3D-2.1']);
+  assert.deepEqual(calls.map((c) => c[0]), ['/generation_all']);
+  assert.deepEqual(calls[0][1], { image: 'IMG', seed: 5 });
+  assert.equal(res.file.url, 'https://h/textured_mesh.glb');
+  assert.equal(res.space, 'tencent/Hunyuan3D-2.1');
+  assert.ok(status.some((t) => /posição na fila: 2/.test(t)));
+});
+
+test('nuvem: TRELLIS segue os passos e repassa a imagem recortada', async () => {
+  const engine = CLOUD_ENGINES.find((e) => e.id === 'trellis');
+  const calls = [];
+  const res = await runEngine({
+    engine, image: 'ORIG',
+    connect: async () => fakeClient({
+      '/preprocess_image': [{ url: 'https://t/cut.png', path: 'cut.png' }],
+      '/image_to_3d': [{ url: 'https://t/video.mp4' }],
+      '/extract_glb': [{ url: 'https://t/model.glb' }, { url: 'https://t/model.glb' }],
+    }, calls),
+  });
+  assert.deepEqual(calls.map((c) => c[0]), ['/preprocess_image', '/image_to_3d', '/extract_glb']); // sem /start_session: é opcional
+  assert.deepEqual(calls[1][1].image, { url: 'https://t/cut.png', path: 'cut.png' });
+  assert.equal(res.file.url, 'https://t/model.glb');
+});
+
+test('nuvem: cota esgotada não fica trocando de Space', async () => {
+  const engine = CLOUD_ENGINES.find((e) => e.id === 'hunyuan');
+  let n = 0;
+  await assert.rejects(runEngine({
+    engine, image: 'IMG',
+    connect: async () => { n++; return fakeClient({ '/generation_all': new Error('You have exceeded your GPU quota (90s requested vs. 30s left)') }, []); },
+  }), /quota/);
+  assert.equal(n, 1);
+});
+
+test('nuvem: todas as cópias fora do ar devolve o último erro', async () => {
+  const engine = CLOUD_ENGINES.find((e) => e.id === 'trellis');
+  await assert.rejects(runEngine({ engine, image: 'IMG', connect: async (s) => { throw new Error(`Space metadata could not be loaded (${s})`); } }), /JeffreyXiang/);
 });
