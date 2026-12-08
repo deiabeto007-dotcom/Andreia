@@ -78,7 +78,7 @@ h2 { font-size: 16px; margin: 0 0 10px; }
   touch-action: none;
 }
 .viewer-slot.tall { position: static; }
-.viewer-slot.tall .viewer { height: min(58vh, 560px); }
+.viewer-slot.tall .viewer { height: min(52vh, 560px); }
 .viewer canvas { width: 100%; height: 100%; display: block; }
 .viewer-off { display: grid; place-items: center; padding: 20px; text-align: center; color: var(--muted); height: auto; min-height: 120px; }
 .viewer-empty, .viewer-busy { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 8px; color: var(--muted); pointer-events: none; text-align: center; }
@@ -183,3 +183,6 @@ details .field { margin-top: 10px; }
 .toast.error { background: #4a1f2a; }
 .warn-note { margin: 12px 0; color: var(--text); font-size: 14px; }
 .warn-note a { font-weight: 700; }
+.viewer-slot.tall + .panel { margin-top: 0; }
+.viewer-slot.tall + .panel h2 { margin: 0; }
+.panel > p.hint { margin: 0; }

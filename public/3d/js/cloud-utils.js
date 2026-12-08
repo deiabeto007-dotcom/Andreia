@@ -22,7 +22,7 @@ export const CLOUD_ENGINES = [
     by: 'Tencent · licença comunitária',
     space: 'tencent/Hunyuan3D-2',
     spaces: ['tencent/Hunyuan3D-2', 'tencent/Hunyuan3D-2.1'],
-    note: 'Forma muito detalhada e textura pintada com as cores da foto. Leva de 1 a 4 minutos.',
+    note: 'Forma muito detalhada. Se o servidor não pintar a textura, o app colore com a sua foto. Leva de 1 a 4 minutos.',
     steps: [
       {
         // "generation_all" = forma + textura; "shape_generation" = só a forma (cinza).
@@ -135,6 +135,7 @@ export function describeCloudError(err) {
   if (/sleep|paused|building|not running|RUNTIME_ERROR|BUILD_ERROR|No GPU|space_status/i.test(msg)) {
     return 'Este Space está dormindo, pausado ou em manutenção agora. Tente outro modelo da lista ou mais tarde.';
   }
+  if (/texgen|is not defined/i.test(msg)) return 'O servidor deste modelo está com a pintura de textura desligada agora. Tente de novo (o app pinta com a sua foto) ou use o Relevo 3D.';
   if (/queue.*full|too many|429/i.test(msg)) return 'A fila deste Space está cheia. Tente de novo em alguns minutos.';
   if (/metadata could not be loaded|Could not resolve app config|Could not get space status|Could not load|connection/i.test(msg)) {
     return 'Não foi possível conectar ao Space no Hugging Face. Verifique a internet; se ela estiver ok, o Space pode estar fora do ar ou ter mudado de endereço (dá para trocar em Ajustes) — ou tente outro modelo da lista.';
@@ -167,43 +168,82 @@ export function isSpaceUnavailable(err) {
 
 const abortError = () => Object.assign(new Error('Cancelado'), { name: 'AbortError' });
 
+/** O Space está no ar, mas desligou esta função (ex.: "name 'texgen_worker' is not defined"). */
+export function isFeatureUnavailable(err) {
+  return /texgen|texture|paint|is not defined|not available|disabled/i.test(String(err?.message || err || ''));
+}
+
 /**
- * Roda um modelo da nuvem, tentando cada Space da lista até um funcionar.
+ * Roda um modelo da nuvem. Tenta, em ordem de preferência, cada endpoint do
+ * passo final (ex.: com textura, depois só a forma) em cada Space da lista
+ * (o oficial e as cópias). Cota esgotada ou cancelamento param na hora.
  * `connect(space)` devolve um cliente Gradio ({ view_api(), submit(endpoint, args) }).
- * @returns {Promise<{file:{url:string,ext:string}, space:string, textured:boolean|null}>}
+ * @returns {Promise<{file:{url:string,ext:string}, space:string, textured:boolean}>}
  */
 export async function runEngine({ engine, spaces, image, seed = rand(), connect, onStatus = () => {}, signal }) {
   const list = (spaces?.length ? spaces : engine.spaces || [engine.space]).filter((v, i, a) => v && a.indexOf(v) === i);
+  const finalStep = engine.steps.find((st) => st.final);
+  const tiers = [].concat(finalStep.endpoint);
+  const clients = new Map(); // space → { client, api } | Error
   let lastErr = null;
-  for (const [n, space] of list.entries()) {
-    if (signal?.aborted) throw abortError();
+  let announcedShape = false;
+
+  async function open(space, n) {
+    if (clients.has(space)) return clients.get(space);
+    let entry;
     try {
-      onStatus(n ? `Space principal indisponível. Tentando a cópia ${space}…` : `Conectando ao Space ${space}…`);
+      onStatus(n ? `Tentando a cópia ${space}…` : `Conectando ao Space ${space}…`);
       const client = await connect(space);
       let api = null;
       try { api = await client.view_api(); } catch { /* segue com os nomes conhecidos */ }
-      const ctx = { image, seed };
-      let result = null, usedEndpoint = null;
-      for (const step of engine.steps) {
-        if (signal?.aborted) throw abortError();
-        const endpoint = pickEndpoint(api, step.endpoint);
-        if (!endpoint) {
-          if (step.optional) continue;
-          throw new Error(`No endpoint ${[].concat(step.endpoint).join(' / ')} in ${space}`);
-        }
-        if (step.label) onStatus(`${step.label}…`);
-        const data = await runJob(client.submit(endpoint, fillParams(api?.named_endpoints?.[endpoint], step.args(ctx))), step, onStatus, signal);
-        if (step.keep && data[0]) ctx[step.keep] = data[0];
-        if (step.final) { result = data; usedEndpoint = endpoint; }
-      }
-      const file = findModelFile(result);
-      if (!file) throw new Error('O Space não devolveu um arquivo 3D.');
-      const textured = usedEndpoint === '/shape_generation' ? false : null;
-      return { file, space, textured };
+      entry = { client, api };
     } catch (err) {
-      if (err?.name === 'AbortError' || signal?.aborted) throw abortError();
-      lastErr = err;
-      if (!isSpaceUnavailable(err)) throw err;
+      entry = err instanceof Error ? err : new Error(String(err));
+    }
+    clients.set(space, entry);
+    return entry;
+  }
+
+  for (const [t, tierEndpoint] of tiers.entries()) {
+    for (const [n, space] of list.entries()) {
+      if (signal?.aborted) throw abortError();
+      const entry = await open(space, n);
+      if (entry instanceof Error) {
+        if (entry.name === 'AbortError') throw abortError();
+        lastErr = entry;
+        if (!isSpaceUnavailable(entry)) throw entry;
+        continue;
+      }
+      const { client, api } = entry;
+      // Nesta rodada só vale o endpoint desta preferência.
+      if (api?.named_endpoints && !api.named_endpoints[tierEndpoint]) continue;
+      if (t > 0 && !announcedShape) {
+        onStatus('A pintura de textura está desligada nos servidores grátis agora. Gerando só a forma; depois o app pinta com a sua foto…');
+        announcedShape = true;
+      }
+      try {
+        const ctx = { image, seed };
+        let result = null;
+        for (const step of engine.steps) {
+          if (signal?.aborted) throw abortError();
+          const endpoint = step.final ? tierEndpoint : pickEndpoint(api, step.endpoint);
+          if (!endpoint) {
+            if (step.optional) continue;
+            throw new Error(`No endpoint ${[].concat(step.endpoint).join(' / ')} in ${space}`);
+          }
+          if (step.label) onStatus(`${t > 0 && step.final ? 'Gerando a forma 3D' : step.label}…`);
+          const data = await runJob(client.submit(endpoint, fillParams(api?.named_endpoints?.[endpoint], step.args(ctx))), step, onStatus, signal);
+          if (step.keep && data[0]) ctx[step.keep] = data[0];
+          if (step.final) result = data;
+        }
+        const file = findModelFile(result);
+        if (!file) throw new Error('O Space não devolveu um arquivo 3D.');
+        return { file, space, textured: t === 0 };
+      } catch (err) {
+        if (err?.name === 'AbortError' || signal?.aborted) throw abortError();
+        lastErr = err;
+        if (!isSpaceUnavailable(err) && !isFeatureUnavailable(err)) throw err;
+      }
     }
   }
   throw lastErr || new Error('Nenhum Space respondeu.');

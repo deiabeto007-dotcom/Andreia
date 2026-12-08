@@ -176,6 +176,37 @@ await step('abrir arquivo STL vira item da galeria', async () => {
   await page.locator('.dims').filter({ hasText: '30 × 30 × 2 mm' }).waitFor();
 });
 
+await step('modelo de IA sem cores é pintado com a foto e dá para girar e salvar', async () => {
+  const id = await page.evaluate(async () => {
+    const v = await import('./js/viewer.js');
+    const { THREE } = v;
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), new THREE.MeshStandardMaterial({ color: 0x888888 })));
+    const glb = await v.exportGLB(g, {});
+    const photo = await (await fetch('./icons/icon-512.png')).blob();
+    const item = await window.__faisca3d.gallery.add({ title: 'Cabeça teste', kind: 'ia', glb, thumb: null, meta: { upAxis: 'y', kind: 'ia', colored: false }, photo });
+    return item.id;
+  });
+  await page.goto(`${base}#/modelo/${id}`);
+  await page.getByRole('heading', { name: 'Cores da foto' }).waitFor();
+  await page.getByText(/projetada de frente/).waitFor();
+  await page.getByRole('button', { name: 'Girar a foto' }).click();
+  await page.waitForTimeout(300);
+  await shot(page, 'pintar');
+  await page.getByRole('button', { name: 'Salvar cores' }).click();
+  await page.getByText('Cores salvas na galeria').waitFor();
+  const saved = await page.evaluate(async (itemId) => {
+    const v = await import('./js/viewer.js');
+    const it = await window.__faisca3d.gallery.get(itemId);
+    const obj = await v.loadModel(it.glb, 'glb', it.meta);
+    return { meta: it.meta, colored: v.hasColors(obj), thumb: !!it.thumb };
+  }, id);
+  assert.equal(saved.meta.colored, 'foto');
+  assert.deepEqual(saved.meta.paint, { front: '+x', mirror: false });
+  assert.ok(saved.colored, 'o GLB salvo deveria ter cores por vértice');
+  assert.ok(saved.thumb);
+});
+
 await step('galeria lista, abre, renomeia e exclui', async () => {
   await page.goto(`${base}#/galeria`);
   await page.locator('.tile').first().waitFor();
